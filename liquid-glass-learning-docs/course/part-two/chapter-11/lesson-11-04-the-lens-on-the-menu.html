@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 11.4 — Build: the lens on the menu.</title>
+<script>
+/* Theme block of the part-two pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1648px;margin:0 auto}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+    .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{font-size:27px;margin:20px 0 2px}h2{font-size:21px;margin:46px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:26px 0 6px}p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:16px 0}canvas{display:block;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}.stage{position:relative}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:14px 18px;margin:20px 0}
+  .before h2{font-size:18px;border:0;margin:0 0 8px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:6px 0}.before a{color:var(--blue)}
+  #tip{position:fixed;z-index:60;max-width:440px;max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+  #tip ul{margin:6px 0 0;padding-left:18px}#tip li{font-size:13.5px;margin:3px 0;line-height:1.4}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;margin:8px 0 0;background:var(--tipBox);border:1px solid var(--tipLine);border-radius:6px;padding:8px 10px;color:var(--tipInk)}
+  .ptdot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--dot);cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.sm{width:15px;height:15px;border-width:2.5px}.ptdot.xs{width:10px;height:10px;border-width:2px}
+  .ptdot.onscreen{border-color:#f1f5f9}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+   .ptlab{position:absolute;z-index:4;border:0;background:none;padding:0;cursor:pointer}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink);max-width:1550px}pre.code .cm{color:var(--cap)}
+  table.trace .lg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--cap);font-size:12.5px;white-space:normal}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:56px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}.btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}details details{margin:8px 0;background:var(--soft)}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+   .stepcap h3{margin:0 0 8px}
+   .calc{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}
+  .verdict{font-size:15px;margin-top:8px;font-weight:600}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .navfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}.small{font-size:14px;color:var(--cap)}[hidden]{display:none!important}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .heroGrid,.ideaGrid,.traceGrid,.exq{display:grid;grid-template-columns:minmax(0,600px) minmax(0,720px);gap:24px;align-items:start}
+  .heroGrid{grid-template-columns:repeat(2,minmax(0,600px))}
+  .exq{grid-template-columns:minmax(0,580px) minmax(0,600px)}
+  .ideaGrid figure,.traceGrid figure,.exq figure{margin-top:0}
+  .stepcap{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  canvas{width:100%;height:auto;border:0;border-radius:8px}
+  .stage{width:100%;box-shadow:0 0 0 1px var(--line);border-radius:8px}
+  #tip.open{display:block}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .codebar button{flex-shrink:0}
+  .step .calc,.trace{overflow-wrap:anywhere}
+  .navfoot{flex-wrap:wrap;gap:8px}
+  .heroGrid,.ideaGrid,.traceGrid{grid-template-columns:repeat(2,minmax(0,570px))}
+  .stepnav,.stepcap,.worked{max-width:1164px}
+  .worked .ideaGrid{margin-top:14px}
+  .stage{overflow:hidden}
+  .pointStage{touch-action:pan-y}
+  .ptdot{width:13px;height:13px;border:2px solid #111827}
+  .ptdot.xs{width:9px;height:9px;border-color:#111827}
+  .ptlab{transform:translate(-50%,-50%);white-space:nowrap;font:600 14px/1.25 system-ui,sans-serif;
+    padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink)}
+  .ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  #tip{width:min(440px,calc(100vw - 16px))}
+  .reading{max-width:920px}
+  .reading th:first-child{width:9em}
+  .trace td,.trace th{overflow-wrap:anywhere}
+  .eq{display:block}
+  .axisInput{width:min(300px,100%);accent-color:var(--blue)}
+  .orbitCtl{margin:0 0 10px;gap:6px}
+  .orbitCtl .btn{padding-inline:9px}
+  @media(max-width:950px){.heroGrid,.ideaGrid,.traceGrid,.exq{grid-template-columns:minmax(0,570px)}}
+  @media(max-width:520px){.wrap{padding-inline:14px}.stepCard{padding:6px}.reading th:first-child{width:auto}.calc{font-size:13px}}
+  .worked figcaption{min-height:3.1em}
+  .edgeTables{display:grid;grid-template-columns:repeat(2,minmax(0,570px));gap:24px;align-items:start;margin:10px 0}
+  .edgeTables table{margin-top:4px}
+  .edgeTables h4{margin:0;font-size:15px}
+  .wide th:first-child{width:auto}
+  pre.code code{background:none;border:0;padding:0}
+  .keyLines th:first-child{width:17em}
+  @media(max-width:950px){.edgeTables{grid-template-columns:minmax(0,570px)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../../liquid-glass-course.html">Course home</a>
+  <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-11--the-lens-of-the-menus-glass">Chapter 11 plan</a>
+  <a href="../../glossary.html">Glossary</a>
+  <a href="../../reference-number-forms.html">How numbers are written</a>
+  <a href="../../../cheatsheet/chapter-11-the-lens-of-the-menus-glass.html">Chapter 11 cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 11.4 — Build: the lens on the menu.</h1>
+<p class="lead">Both pictures show the top-left corner of the resting menu. Under its glass lies a test picture of numbered stripes. In this build you write the Metal that bends the stripes: three short functions that take one pixel and return the color that it shows. The two pictures differ only in the two rim settings that the functions get.</p>
+<figure class="heroGrid">
+  <div>
+    <div class="stage"><canvas id="heroRest" width="570" height="300" role="img" aria-label="Top-left corner of the menu over numbered stripes with the resting rim. Under the top edge the first stripe is 4, drawn taller than the others."></canvas></div>
+    <figcaption><b>The resting rim: 14 pt wide, maximum push 6 pt.</b> Each stripe is 4 pt high. Its number says how many pt its upper side lies below the menu’s top edge. Under the top edge the first stripe on the screen is 4, drawn taller. Stripe 0 is not shown.</figcaption>
+  </div>
+  <div>
+    <div class="stage"><canvas id="heroFlight" width="570" height="300" role="img" aria-label="The same corner with the in-flight rim. Next to the top edge a 16 stands upside down, then comes a tall stripe 12, then 16 again."></canvas></div>
+    <figcaption><b>The in-flight rim: 28 pt wide, maximum push 24 pt.</b> The same stripes under the same outline. Next to the top edge a 16 stands upside down. Under it comes a tall stripe 12, and then 16 again, the right way up.</figcaption>
+  </div>
+</figure>
+<p><b>Where this is used.</b> The opening build (Lesson 14.3) calls these functions for every frame of the opening. It moves the outline and changes the two rim settings smoothly from the in-flight pair to the resting pair. The rows of the menu then fold over the edge while the glass flies, and stand straight when it rests.</p>
+
+<aside class="before">
+  <h2>What comes together</h2>
+  <ul>
+    <li>The glass picture, and <code>layer.sample</code>, which returns its four premultiplied numbers at a position: red, green, blue and alpha. <a href="lesson-11-01-glass-picture.html#s3">Lesson 11.1</a></li>
+    <li>The height of the rim over a pixel, the share left, the push and the source point. <code>readRim</code> holds them in one function. <a href="lesson-11-02-the-push.html#s4">Lesson 11.2</a></li>
+    <li>The fold line, and the two orders: mirrored and normal. <code>markMirroredBand</code> tints the band before the fold line. <a href="lesson-11-03-the-upside-down-band.html#s3">Lesson 11.3</a></li>
+    <li><code>roundedRectSd</code> gives the signed distance from the outline, and <code>outwardAt</code> gives the arrow that points straight out. The coverage turns the signed distance into a soft edge. <a href="../chapter-10/lesson-10-46-which-way-is-out.html">Lesson 10.46</a> · <a href="../chapter-10/lesson-10-48-resting-menu.html#s1">Lesson 10.48</a></li>
+  </ul>
+</aside>
+
+<h2 id="s1"><span class="tag">Section 1 · worked build</span>Which stripe does P show?</h2>
+<p>In this lesson a position counts from the top-left corner of the menu’s own rectangle, <span class="kn">261 × 188 pt</span>: x to the right and y toward the bottom, in points (pt). The lab’s shader gets its positions this way, and the glass picture uses the same coordinates. On the 402 × 874 pt screen that corner lies at (108.3, 648.6) pt. So the pixel <b>P</b> = <span class="kn">(17.76, 11.68) pt</span> of this lesson is the pixel P = (126.06, 660.28) pt of Lesson 11.2. <span class="kn">Green</span> marks values we have before a calculation. ≈ marks a rounded result.</p>
+<div class="worked">
+  <nav class="stepnav" aria-label="Steps from the pixel to its color">
+    <div class="stepControls">
+      <button class="btn" type="button" id="stepBack">← Back</button>
+      <span class="stepCount" id="stepCount" aria-live="polite"></span>
+      <button class="btn" type="button" id="stepNext">Next →</button>
+    </div>
+    <ol class="stepCards" id="steps"></ol>
+  </nav>
+  <div class="ideaGrid">
+    <figure>
+      <div class="stage pointStage"><canvas id="srcView" width="570" height="390" role="img" aria-label="The glass picture of numbered stripes around the top-left corner of the menu, with the outline and the pixel P"></canvas></div>
+      <figcaption id="srcCaption"></figcaption>
+    </figure>
+    <figure id="orbitFigure">
+      <div class="stage" id="orbitStage"><canvas id="orbit" width="570" height="390" role="img" aria-label="Turnable model of the rim of the glass over the same corner, with the upright slice through Q and P"></canvas></div>
+      <figcaption>The rim of the glass over the same corner. The upright sheet is the slice through Q and P. Drag the model to turn it. Control-scroll or Command-scroll to zoom.</figcaption>
+      <div class="ctl orbitCtl" id="viewBar" role="group" aria-label="3D view presets"></div>
+    </figure>
+    <figure id="outFigure" hidden>
+      <div class="stage pointStage"><canvas id="outView" width="570" height="390" role="img" aria-label="The screen around the top-left corner of the menu: the numbered stripes through the lens"></canvas></div>
+      <figcaption id="outCaption"></figcaption>
+    </figure>
+  </div>
+  <div class="stepcap" id="stepText">
+    <section class="step">
+      <h3>Find how deep P lies in the glass</h3>
+      <p>For every pixel, the caller gives <code>lensColor</code> the pixel’s <code>position</code> and the glass picture, <code>layer</code>. Here the glass picture holds the numbered stripes. It is a plain rectangle. The purple line is the menu’s outline. <b>P</b> lies in stripe 8, which covers y from 8 to 12 pt.</p>
+      <p>The two helpers from <code>RestingMenuHelpers.h</code> take a position counted from the menu’s center, <span class="kn">(130.5, 94) pt</span>. So the function first subtracts the center from the position. The code calls the result <code>p</code>.</p>
+      <div class="calc" id="centerCalc"></div>
+      <p><code>roundedRectSd</code> returns the signed distance <code>sd</code> = <span class="kn">−5.6 pt</span> for this <code>p</code>. The minus says that P is inside the outline. <b>Q</b> is the point of the outline nearest to P, so P lies 5.6 pt from Q. The functions call this distance <code>depth</code>.</p>
+      <div class="calc"><span class="eq">Depth = −(<span class="kn">−5.6</span>) = 5.6 pt</span></div>
+    </section>
+    <section class="step" hidden>
+      <h3>Find the height and the push</h3>
+      <p><code>rimHeight</code> gets the depth and the rim width, <code>bevel</code>: <span class="kn">14 pt</span> at rest. Seen from the side, the rim is a quarter circle with this radius. <b>K</b> lies on the screen under the start of the flat top, and <b>H</b> is the point of the rim over P. The triangle △PKH has a square corner at P, and its side KH is a radius of the quarter circle.</p>
+      <div class="calc" id="heightCalc"></div>
+      <p>From K on inward the glass is flat and 14 pt high. The quarter circle ends over K, so this calculation holds only up to there. The function first asks whether the depth is at least <code>bevel</code>. If it is, the function returns <code>bevel</code>.</p>
+      <p><code>rimPush</code> turns the height into the push. <code>edgePush</code> is the maximum push, the push of a pixel on the outline: <span class="kn">6 pt</span> at rest.</p>
+      <div class="calc" id="pushCalc"></div>
+      <p>On the flat top the share left is 0. The push is 0 there, and a pixel reads its own place.</p>
+    </section>
+    <section class="step" hidden>
+      <h3>Find the source point</h3>
+      <p><code>outwardAt</code> gets the same <code>p</code> and returns the arrow 1 long that points straight out of the glass at P: about <span class="kn">(−0.6, −0.8)</span>. The amber arrow shows it, drawn longer so that you can see it. The read goes the other way. Multiply each part of the arrow by the push, and subtract the result from the position.</p>
+      <div class="calc" id="sourceCalc"></div>
+      <p>Subtract from <code>position</code>, not from <code>p</code>. <code>layer.sample</code> counts from the top-left corner, like <code>position</code>.</p>
+      <p><b>S</b> is the source point. Its y, 12.64 pt, lies between 12 and 16, so S is in stripe 12. P itself is in stripe 8. On the screen, P shows a piece of stripe 12. The right picture shows the screen when every pixel inside the outline reads this way.</p>
+    </section>
+    <section class="step" hidden>
+      <h3>Cut the outline</h3>
+      <p><code>layer.sample(S)</code> returns the four numbers of the glass picture at S. In the last picture the corner of the rectangle was still on the screen: <code>readRim</code> left the outline to other code. <code>lensColor</code> cuts the outline itself, with the <b>coverage</b> of Lesson 10.48: the share of the pixel that the glass covers. One pixel of the iPhone 16 Pro is <span class="kn">⅓ pt</span> wide. The caller passes this width as <code>pixelPt</code>.</p>
+      <div class="calc" id="coverCalc"></div>
+      <p>The function multiplies all four numbers by the coverage. The three color numbers are premultiplied, so they shrink together with alpha. At P the coverage is 1, and P shows stripe 12 in full.</p>
+      <p><b>E</b> is a pixel in the corner of the rectangle. <code>roundedRectSd</code> returns <span class="kn">+5 pt</span> for it: E lies 5 pt outside the outline.</p>
+      <div class="calc" id="clearCalc"></div>
+      <p>All four numbers become 0. E is clear, and the screen shows the page behind the menu there. A pixel with the coverage 0 needs no read, so the function returns four zeros for it at once.</p>
+      <p>Within half a pixel of the outline the coverage lies between 0 and 1, and the edge looks smooth. Some of these pixels have their center just outside the outline, where <code>−sd</code> is below 0. The quarter circle has no height for a depth below 0. So the function takes <code>max(−sd, 0)</code> as the depth: the larger of the two numbers. Such a pixel counts as a pixel on the outline.</p>
+    </section>
+    <section class="step" hidden>
+      <h3>Switch to the in-flight rim</h3>
+      <p>The lab has a switch named <b>Rim</b>. It changes two numbers that the caller passes: <code>bevel</code> from 14 to <span class="kn">28 pt</span>, and <code>edgePush</code> from 6 to <span class="kn">24 pt</span>. Your functions stay as they are. P still lies 5.6 pt inside the outline.</p>
+      <div class="calc" id="flightCalc"></div>
+      <p>S is now in stripe 16, because 19.36 lies between 16 and 20.</p>
+      <p>In flight the fold line lies about <span class="kn">6.741 pt</span> inside the outline (Lesson 11.3). P, 5.6 pt inside, lies before it. Around P the screen shows the glass picture in mirrored order. The right picture tints the band before the fold line and draws the fold line dashed. At rest the fold line lies about 1.132 pt inside the outline, and the band is too narrow to notice.</p>
+    </section>
+  </div>
+</div>
+
+<h2 id="s2"><span class="tag">Section 2 · explorer</span>Move P over the menu</h2>
+<p>The first picture is the whole menu on the screen, as the lab’s preview shows it. Drag P, or focus its dot and use the arrow keys. The two close-ups follow P. The left one shows the glass picture with the read from P to S. The right one shows the screen.</p>
+<div class="ctl" role="group" aria-label="Picture under the glass">
+  <span class="ctlname">Picture</span>
+  <button class="btn" type="button" data-picture="stripes" aria-pressed="true">Numbered stripes</button>
+  <button class="btn" type="button" data-picture="glass" aria-pressed="false">Glass picture</button>
+</div>
+<div class="ctl" role="group" aria-label="Rim settings">
+  <span class="ctlname">Rim</span>
+  <button class="btn" type="button" data-rim="rest" aria-pressed="true">At rest · 14, 6</button>
+  <button class="btn" type="button" data-rim="flight" aria-pressed="false">In flight · 28, 24</button>
+</div>
+<div class="ctl" id="presets" role="group" aria-label="Move P to a preset"><span class="ctlname">Move P</span></div>
+<div class="traceGrid">
+  <figure>
+    <div class="stage pointStage"><canvas id="liveMap" width="570" height="430" role="img" aria-label="The whole menu on the screen through the lens, with the movable pixel P"></canvas></div>
+    <figcaption>The screen: the menu over the page. The dashed frame shows what the two close-ups hold.</figcaption>
+  </figure>
+  <div>
+    <p id="liveReadout" aria-live="polite"></p>
+    <table class="trace reading" id="liveTrace"><thead><tr><th scope="col">Step</th><th scope="col">At P</th></tr></thead><tbody></tbody></table>
+    <p class="small">The table rounds every result to three decimals and goes on with the rounded value.</p>
+  </div>
+</div>
+<div class="traceGrid">
+  <figure>
+    <div class="stage pointStage"><canvas id="liveSource" width="570" height="360" role="img" aria-label="Close-up of the glass picture around P with the read arrow from P to S"></canvas></div>
+    <figcaption>The glass picture around P. The purple line is the outline. The gray dashed line is the start of the flat top. The green arrow is the read.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage pointStage"><canvas id="liveResult" width="570" height="360" role="img" aria-label="Close-up of the screen around P"></canvas></div>
+    <figcaption>The screen around P, same place and same size. The orange dashed line is the fold line.</figcaption>
+  </figure>
+</div>
+
+<h2 id="s3"><span class="tag">Section 3 · check your understanding</span>Which stripe does R show?</h2>
+<div class="exq">
+  <div>
+    <p><b>R</b> is a pixel in the middle of the bottom edge, at <span class="kn">(130.5, 182.4) pt</span>. The straight bottom edge is at <span class="kn">y = 188 pt</span>, so R lies 5.6 pt inside the outline, like P. The rim is the in-flight one. Its push 5.6 pt inside the outline is <span class="kn">9.6 pt</span>, from Step 5. The outward arrow at R is <span class="kn">(0, 1)</span>: it points straight toward the bottom of the screen. Find the stripe that R shows.</p>
+    <div class="choices" role="group" aria-label="Answer choices">
+      <button class="btn" type="button" data-choice="own">Stripe 180</button>
+      <button class="btn" type="button" data-choice="out">No stripe: the read ends below the glass picture</button>
+      <button class="btn" type="button" data-choice="in">Stripe 172</button>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div id="answer" hidden>
+      <div class="calc" id="quizCalc"></div>
+      <p>172.8 lies between 172 and 176, so S is in stripe 172. The read runs against the outward arrow, toward the top of the screen, as in Step 3.</p>
+      <p>R lies 5.6 pt inside the outline, and the in-flight fold line lies about 6.741 pt inside. So R is before the fold line, and around R the screen shows the stripes in mirrored order, as in Step 5. This is the place where the word “Bookmarks” folds over the bottom edge.</p>
+    </div>
+  </div>
+  <figure>
+    <div class="stage pointStage"><canvas id="quiz" width="570" height="340" role="img" aria-label="The glass picture of numbered stripes at the middle of the bottom edge, with the red pixel R in stripe 180"></canvas></div>
+    <figcaption id="quizCaption"></figcaption>
+  </figure>
+</div>
+
+<h2 id="s4"><span class="tag">Section 4 · Metal lab</span>Write the three functions</h2>
+<p>Open <code>LiquidGlassLab/chapter11/LensExercise.metal</code> in Xcode. It holds <code>rimHeight</code>, <code>rimPush</code> and <code>lensColor</code> with placeholder returns. Write their three bodies. Keep the names and the parameters: the prepared function <code>lensExercise</code> at the end of the file calls <code>lensColor</code> for every pixel. Then run the app. Chapter 11 opens with <b>11.4 · Build: the lens on the menu</b> at the top.</p>
+<h3>What each function gets and returns</h3>
+<table class="trace wide" style="max-width:1164px">
+  <thead><tr><th scope="col">Function</th><th scope="col">It gets</th><th scope="col">It returns</th><th scope="col">Step</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>rimHeight(depth, bevel)</code></th><td><code>depth</code>: how far the pixel lies inside the outline. <code>bevel</code>: the rim width.</td><td>The height of the rim over the pixel. <code>bevel</code> when the depth is at least <code>bevel</code>.</td><td>2</td></tr>
+    <tr><th scope="row"><code>rimPush(depth, bevel, edgePush)</code></th><td>The same two numbers, and <code>edgePush</code>: the maximum push.</td><td>The push: <code>edgePush</code> times the share left. It calls <code>rimHeight</code>.</td><td>2</td></tr>
+    <tr><th scope="row"><code>lensColor(position, layer, …)</code></th><td>The pixel, the glass picture, and the six numbers of the next table.</td><td>The four numbers that the pixel shows. It calls <code>rimPush</code>.</td><td>1, 3, 4</td></tr>
+  </tbody>
+</table>
+<h3>Inputs the caller gives <code>lensColor</code></h3>
+<table class="trace wide" style="max-width:1164px">
+  <thead><tr><th scope="col">Input</th><th scope="col">What it is</th><th scope="col">Value in the lab</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>position</code></th><td>The pixel, counted from the top-left corner of the menu’s rectangle.</td><td>(17.76, 11.68) pt for P</td></tr>
+    <tr><th scope="row"><code>layer</code></th><td>The glass picture, in the same coordinates.</td><td>261 × 188 pt</td></tr>
+    <tr><th scope="row"><code>menuCenter</code></th><td>The middle of the menu, in the same coordinates.</td><td>(130.5, 94) pt</td></tr>
+    <tr><th scope="row"><code>halfSize</code></th><td>Half the menu’s width and half its height. Here these are the same two numbers as <code>menuCenter</code>, because the positions count from the rectangle’s own corner.</td><td>(130.5, 94) pt</td></tr>
+    <tr><th scope="row"><code>radius</code></th><td>The corner radius of the outline.</td><td>36 pt</td></tr>
+    <tr><th scope="row"><code>bevel</code></th><td>The rim width.</td><td>14 pt at rest, 28 pt in flight</td></tr>
+    <tr><th scope="row"><code>edgePush</code></th><td>The maximum push.</td><td>6 pt at rest, 24 pt in flight</td></tr>
+    <tr><th scope="row"><code>pixelPt</code></th><td>The width of one pixel.</td><td>⅓ pt</td></tr>
+  </tbody>
+</table>
+<h3>The order of work in <code>lensColor</code></h3>
+<ol>
+  <li>Subtract <code>menuCenter</code> from <code>position</code> to get <code>p</code>. Ask <code>restingMenu::roundedRectSd(p, halfSize, radius)</code> for <code>sd</code>. (Step 1)</li>
+  <li>Work out the coverage from <code>sd</code> and <code>pixelPt</code>. If it is 0, return <code>half4(0.0)</code>: four zeros. (Step 4)</li>
+  <li>Take <code>max(-sd, 0.0)</code> as the depth, and ask <code>rimPush</code> for the push. (Steps 2 and 4)</li>
+  <li>Ask <code>restingMenu::outwardAt(p, halfSize, radius, 0.5)</code> for the outward arrow. Subtract the arrow times the push from <code>position</code> to get the source point. (Step 3)</li>
+  <li>Return <code>layer.sample</code> at the source point, times the coverage. Write the coverage as <code>half(coverage)</code>: <code>layer.sample</code> returns its numbers in the short format <code>half</code>, and <code>half(…)</code> puts the coverage into the same format. (Step 4)</li>
+</ol>
+<p>The comment at the top of the file repeats the numbers of P for both rims.</p>
+<h3>Check your work</h3>
+<p>The picker <b>Shader</b> has three choices. <b>Your shader</b> draws your functions. <b>Answer key</b> draws the finished ones from <code>LensExerciseKey.metal</code>. <b>Check</b> compares the two pixel by pixel. It is dark gray where they match, and red where one of the color numbers differs by more than 2/255.</p>
+<ul>
+  <li>Before you write anything, Check is red in the four corners and along the rim. The placeholders draw the glass picture as a plain rectangle, and every pixel reads its own place.</li>
+  <li>When the three functions are right, Check has no red pixel. Try both pictures and both rims.</li>
+  <li>Single red pixels along the outline mean that the depth went below 0. Take <code>max(-sd, 0.0)</code>.</li>
+  <li>Red over the whole flat top means that <code>rimHeight</code> does not return <code>bevel</code> there.</li>
+</ul>
+<h3>What to look at</h3>
+<p>Choose <b>Your shader</b> and <b>Numbered stripes</b>. Under the straight top edge, the stripes on the screen follow these two tables. The switch <b>Magnify the top-left corner 4×</b> enlarges the pixels there.</p>
+<div class="edgeTables">
+  <div>
+    <h4>At rest · fold line about 1.132 pt inside</h4>
+    <table class="trace wide"><thead><tr><th scope="col">On the screen, below the top edge</th><th scope="col">Stripe shown</th><th scope="col">Order</th></tr></thead><tbody id="edgeRest"></tbody></table>
+    <p class="small" id="edgeRestNote"></p>
+  </div>
+  <div>
+    <h4>In flight · fold line about 6.741 pt inside</h4>
+    <table class="trace wide"><thead><tr><th scope="col">On the screen, below the top edge</th><th scope="col">Stripe shown</th><th scope="col">Order</th></tr></thead><tbody id="edgeFlight"></tbody></table>
+    <p class="small" id="edgeFlightNote"></p>
+  </div>
+</div>
+<ul>
+  <li><b>Tint the band before the fold line.</b> The prepared layer <code>markMirroredBand</code> from Lesson 11.3 (<code>LensBand.metal</code>) draws this band orange, over your lens. In flight you see a band about 6.741 pt wide. At rest it is hard to find.</li>
+  <li><b>Glass picture, in flight.</b> At the bottom edge a second copy of “Bookmarks” and of “All Tabs” appears, upside down and squashed. The pixels there are before the fold line.</li>
+  <li><b>Glass picture, at rest.</b> The rows are straight. The menu looks like the resting menu.</li>
+  <li>At the left and right edges the read goes along the stripes. The stripes keep their rows there. Only the numbers next to those edges move sideways or appear twice.</li>
+</ul>
+<details>
+  <summary>How the prepared caller uses your function</summary>
+  <div class="body">
+    <p><code>LensExerciseView.swift</code> builds the glass picture as a view of 261 × 188 pt: the numbered stripes, or the blurred page with the tint and the rows from Lesson 11.1. It attaches <code>lensExercise</code> to this view with <code>.layerEffect</code> and passes the six numbers of the table above. <code>maxSampleOffset</code> is 24 pt along each axis, the longest read: the in-flight push on the outline.</p>
+    <p>The view then lies over the sharp page, in a preview of 300 × 226 pt. Where your function returns four zeros, the page shows. For <b>Check</b>, the caller draws your picture over the answer key’s with the blend mode <code>difference</code>. <code>markDifference</code> from Lesson 10.48 colors the result.</p>
+  </div>
+</details>
+<details>
+  <summary>Read the answer key line by line</summary>
+  <div class="body">
+    <p>These are the three functions from <code>LensExerciseKey.metal</code>. Open this only after you tried your own. The table follows P with the resting rim.</p>
+    <div class="codebar"><button class="btn" type="button" data-copy="metal">Copy Metal</button><span class="small" role="status"></span></div>
+    <pre class="code"><code id="metal">static float rimHeight(float depth, float bevel) {
+    if (depth &gt;= bevel) return bevel;
+    float leg = bevel - depth;
+    return sqrt(bevel * bevel - leg * leg);
+}
+
+static float rimPush(float depth, float bevel, float edgePush) {
+    float shareLeft = 1.0 - rimHeight(depth, bevel) / bevel;
+    return edgePush * shareLeft;
+}
+
+static half4 lensColor(
+    float2 position, SwiftUI::Layer layer, float2 menuCenter,
+    float2 halfSize, float radius, float bevel, float edgePush, float pixelPt
+) {
+    float2 p = position - menuCenter;
+    float sd = restingMenu::roundedRectSd(p, halfSize, radius);
+    float coverage = clamp(0.5 - sd / pixelPt, 0.0, 1.0);
+    if (coverage &lt;= 0.0) return half4(0.0);
+    float depth = max(-sd, 0.0);
+    float push = rimPush(depth, bevel, edgePush);
+    float2 outward = restingMenu::outwardAt(p, halfSize, radius, 0.5);
+    float2 source = position - outward * push;
+    return layer.sample(source) * half(coverage);
+}</code></pre>
+    <table class="trace reading keyLines">
+      <thead><tr><th scope="col">Line</th><th scope="col">What it does at P</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>if (depth &gt;= bevel)</code></th><td>5.6 is less than 14, so P is on the rim and the function goes on. For a pixel on the flat top it returns 14 pt here.</td></tr>
+        <tr><th scope="row"><code>leg</code> and <code>sqrt</code></th><td>The side PK is 8.4 pt. The square root gives 11.2 pt over P.</td></tr>
+        <tr><th scope="row"><code>shareLeft = …</code></th><td>P has climbed 0.8 of the height, so 0.2 is left.</td></tr>
+        <tr><th scope="row"><code>return edgePush * shareLeft</code></th><td>One fifth of the 6 pt maximum is 1.2 pt.</td></tr>
+        <tr><th scope="row"><code>p = …</code></th><td>P is (−112.74, −82.32) pt from the menu’s center.</td></tr>
+        <tr><th scope="row"><code>sd = …</code></th><td>The helper returns −5.6 pt.</td></tr>
+        <tr><th scope="row"><code>coverage = …</code></th><td>17.3 before the limit, 1 after it. The glass covers the whole pixel.</td></tr>
+        <tr><th scope="row"><code>if (coverage &lt;= 0.0)</code></th><td>Not true at P. At E the function returns four zeros here, and E is clear.</td></tr>
+        <tr><th scope="row"><code>depth = …</code></th><td>5.6 pt. A pixel whose center lies just outside the outline gets 0.</td></tr>
+        <tr><th scope="row"><code>push = …</code></th><td>1.2 pt, from <code>rimPush</code>.</td></tr>
+        <tr><th scope="row"><code>outward = …</code></th><td>About (−0.6, −0.8).</td></tr>
+        <tr><th scope="row"><code>source = …</code></th><td>S = (18.48, 12.64) pt, in stripe 12.</td></tr>
+        <tr><th scope="row"><code>return …</code></th><td>The four numbers of the glass picture at S, times 1.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</details>
+
+<h2 id="s5"><span class="tag">Section 5 · build record</span>Record what you saw</h2>
+<div class="codebar"><button class="btn" type="button" data-copy="record">Copy Markdown</button><span class="small" role="status"></span></div>
+<pre class="code" id="record">### 11.4 — Build: the lens on the menu
+- Positions count from the top-left corner of the menu’s rectangle, 261 × 188 pt.
+- P = (17.76, 11.68) pt lies 5.6 pt inside the outline, in stripe 8.
+- At rest (rim 14 pt, maximum push 6 pt): height 11.2 pt, push 1.2 pt, S = (18.48, 12.64) pt. P shows stripe 12.
+- In flight (rim 28 pt, maximum push 24 pt): height 16.8 pt, push 9.6 pt, S = (23.52, 19.36) pt. P shows stripe 16.
+- Coverage: 1 at P. 0 at E, 5 pt outside the outline. The sample is multiplied by the coverage.
+- Fold line: about 1.132 pt inside the outline at rest, about 6.741 pt in flight.
+- Check with my three functions (both pictures, both rims):
+- Stripes I read under the top edge in flight:
+- What “Bookmarks” looked like in flight:</pre>
+<div class="navfoot">
+  <a href="lesson-11-03-the-upside-down-band.html">← Lesson 11.3 · The upside-down band</a>
+  <span>Next in the plan · 12.1 Joining two shapes softly</span>
+</div>
+</main>
+<div id="tip" role="dialog" aria-label="Point details"><button class="tclose" id="tipClose" type="button" aria-label="Close point details">×</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const KN=x=>`<span class="kn">${x}</span>`;
+const DARKC={'#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848','#cbd5e1':'#44516a','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)','rgba(168,85,247,0.45)':'rgba(192,132,252,0.5)','rgba(221,214,254,0.86)':'rgba(72,56,112,0.9)',
+  '#3730a3':'#c7d2fe','#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4','#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd','#be123c':'#fda4af','#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74','#075985':'#7dd3fc','#d97706':'#fbbf24'};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const C=c=>isDark()?(DARKC[c]||c):c;
+/* ---------- 2D drawing helpers (solid strokes, dark halo) ---------- */
+const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+function halo(ctx,draw,color,w=2.5){for(const [lw,c] of [[w+3.5,C('rgba(17,24,39,0.92)')],[w,color]]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();draw();ctx.stroke()}}
+function line(ctx,x1,y1,x2,y2,color,w=2.5){halo(ctx,()=>{ctx.moveTo(x1,y1);ctx.lineTo(x2,y2)},color,w)}
+function arrow(ctx,x1,y1,x2,y2,color,w=3,head=13){const L=Math.hypot(x2-x1,y2-y1);if(L<0.5)return;head=Math.min(head,L*0.55);const a=Math.atan2(y2-y1,x2-x1),bx=x2-head*Math.cos(a),by=y2-head*Math.sin(a);line(ctx,x1,y1,bx,by,color,w);
+  const s=head*0.55;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(bx+s*Math.sin(a),by-s*Math.cos(a));ctx.lineTo(bx-s*Math.sin(a),by+s*Math.cos(a));ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=C('#111827');ctx.stroke()}
+
+const tip = $('tip');
+let tipOwner;
+function openTip(button, getDetails) {
+  const [name,role,coordinates] = getDetails();
+  $('tipBody').textContent = `${name} · ${role} · ${coordinates}`;
+  tipOwner?.setAttribute('aria-expanded','false');
+  tipOwner = button;
+  button.setAttribute('aria-expanded','true');
+  tip.classList.add('open');
+  const rect = button.getBoundingClientRect();
+  tip.style.left = `${clamp(rect.left,8,innerWidth-tip.offsetWidth-8)}px`;
+  tip.style.top = `${rect.bottom+10+tip.offsetHeight <= innerHeight ?
+    rect.bottom+10 : Math.max(8,rect.top-tip.offsetHeight-10)}px`;
+}
+function closeTip(restoreFocus=false) {
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded','false');
+  if(restoreFocus) tipOwner?.focus();
+  tipOwner = undefined;
+}
+$('tipClose').onclick = () => closeTip(true);
+document.addEventListener('keydown',event => {
+  if(event.key === 'Escape' && tipOwner) closeTip(true);
+});
+document.addEventListener('click',event => {
+  if(!event.target.closest('#tip, .ptdot, .ptlab, .pin')) closeTip();
+});
+window.addEventListener('resize',() => closeTip());
+
+/* ---------- The menu and the lens. The same arithmetic as the lab's answer key (LensExerciseKey.metal). ---------- */
+// Positions are in pt from the top-left corner of the menu's own rectangle.
+const rest = {width:14, max:6};
+const flight = {width:28, max:24};
+const menu = {width:261, height:188, radius:36};
+const center = {x:130.5, y:94};
+const half = {x:130.5, y:94};
+const pixelPt = 1/3;
+const Q = {x:14.4, y:7.2};
+const inward = {x:.6, y:.8};
+const startDepth = 5.6;
+const P0 = {x:17.76, y:11.68};
+const E0 = {x:11.4, y:3.2};
+const R0 = {x:130.5, y:182.4};
+const f = (n, digits=2) => String(Number(n.toFixed(digits))).replace('-', '−');
+const f3 = n => f(n,3);
+const atDepth = d => ({x:Q.x+inward.x*d, y:Q.y+inward.y*d});
+const coords = ({x,y}) => `(${f(x)}, ${f(y)}) pt`;
+const color = {
+  p:'#5eead4', s:'#bef264', q:'#c084fc', h:'#93c5fd', k:'#e2e8f0',
+  gold:'#fbbf24', red:'#fb7185', fold:'#fdba74'
+};
+
+function sdAt(px,py) {
+  const qx = Math.abs(px)-(half.x-menu.radius), qy = Math.abs(py)-(half.y-menu.radius);
+  return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-menu.radius;
+}
+function outwardAt(px,py,gap=.5) {
+  const xRatio = (sdAt(px+gap,py)-sdAt(px-gap,py))/(2*gap);
+  const yRatio = (sdAt(px,py+gap)-sdAt(px,py-gap))/(2*gap);
+  const len = Math.hypot(xRatio,yRatio);
+  return len===0 ? [0,0] : [xRatio/len,yRatio/len];
+}
+function rimHeight(depth,bevel) {
+  if(depth>=bevel) return bevel;
+  const leg = bevel-depth;
+  return Math.sqrt(bevel*bevel-leg*leg);
+}
+const rimPush = (depth,{width,max}) => max*(1-rimHeight(depth,width)/width);
+const foldDepth = ({width,max}) => width-width*width/Math.hypot(width,max);
+const stripeOf = y => Math.floor(y/4)*4;
+// Full precision, for the drawings.
+function lensAt(pos,settings) {
+  const px = pos.x-center.x, py = pos.y-center.y, sd = sdAt(px,py);
+  const coverage = clamp(.5-sd/pixelPt,0,1), depth = Math.max(-sd,0);
+  const push = coverage>0 ? rimPush(depth,settings) : 0;
+  const [ox,oy] = outwardAt(px,py);
+  return {sd,coverage,depth,push,s:{x:pos.x-ox*push,y:pos.y-oy*push}};
+}
+
+/* ---------- Calculation lines. Every result is rounded to three decimals, and the next line goes on with the rounded value. ---------- */
+// Rounds to three decimals as a calculator does: a 5 in the fourth decimal rounds away from 0.
+const r3 = x => Math.sign(x)*Math.round((Math.abs(x)+1e-9)*1000)/1000 || 0;
+const rel = x => Math.abs(r3(x)-x)<1e-9 ? '=' : '≈';
+const neg = x => x<0 ? `(${f3(x)})` : f3(x);
+const eq = lines => lines.map(line=>`<span class="eq">${line}</span>`).join('');
+function trace(pos,settings) {
+  const px = pos.x-center.x, py = pos.y-center.y;
+  const rawSd = sdAt(px,py), sd = r3(rawSd);
+  const widths = r3(sd*3), before = r3(.5-widths), coverage = clamp(before,0,1);
+  const {width,max} = settings;
+  const t = {pos,settings,width,max,px:r3(px),py:r3(py),sd,sdRel:rel(rawSd),widths,before,coverage,fold:foldDepth(settings)};
+  if(coverage<=0) return {...t,clear:true,push:0,s:pos};
+  const depth = Math.max(-sd,0);
+  t.depth = depth;
+  if(depth>=width) return {...t,flat:true,height:width,push:0,s:pos};
+  const leg = r3(width-depth), radiusSq = width*width, rawLegSq = leg*leg, legSq = r3(rawLegSq);
+  const heightSq = r3(radiusSq-legSq), rawHeight = Math.sqrt(heightSq), height = r3(rawHeight);
+  const rawFraction = height/width, fraction = r3(rawFraction), left = r3(1-fraction), push = r3(max*left);
+  const rawOut = outwardAt(px,py), out = rawOut.map(r3);
+  const rawMove = out.map(o=>o*push), move = rawMove.map(r3);
+  const s = {x:r3(pos.x-move[0]), y:r3(pos.y-move[1])};
+  return {...t,leg,radiusSq,legSq,legSqRel:rel(rawLegSq),heightSq,height,heightRel:rel(rawHeight),
+    fraction,fractionRel:rel(rawFraction),left,push,out,outRel:rawOut.map(rel),move,moveRel:rawMove.map(rel),s};
+}
+function centerLines(t) {
+  return eq([
+    `p.x = ${KN(f3(t.pos.x))} − ${KN(center.x)} = ${f3(t.px)} pt`,
+    `p.y = ${KN(f3(t.pos.y))} − ${KN(center.y)} = ${f3(t.py)} pt`
+  ]);
+}
+function heightLines(t) {
+  if(t.flat) return eq([`Depth ${f3(t.depth)} pt is at least the rim width, ${KN(t.width+' pt')}. Height = ${t.width} pt on the flat top.`]);
+  return eq([
+    `P to K = ${KN(t.width)} − ${KN(f3(t.depth))} = ${f3(t.leg)} pt`,
+    `Radius squared = ${KN(t.width)}² = ${t.radiusSq} pt²`,
+    `P to K squared = ${f3(t.leg)}² ${t.legSqRel} ${f3(t.legSq)} pt²`,
+    `Height squared = ${t.radiusSq} − ${f3(t.legSq)} = ${f3(t.heightSq)} pt²`,
+    `Height = √${f3(t.heightSq)} ${t.heightRel} ${f3(t.height)} pt`
+  ]);
+}
+function pushLines(t) {
+  if(t.flat) return eq([`Share left = 0`,`Push = ${KN(t.max)} × 0 = 0 pt`]);
+  return eq([
+    `Share climbed = ${f3(t.height)} ÷ ${KN(t.width)} ${t.fractionRel} ${f3(t.fraction)}`,
+    `Share left = ${KN(1)} − ${f3(t.fraction)} = ${f3(t.left)}`,
+    `Push = ${KN(t.max)} × ${f3(t.left)} = ${f3(t.push)} pt`
+  ]);
+}
+function sourceLines(t) {
+  if(t.flat || t.push===0) return eq([`The push is 0 pt. S = P = (${f3(t.pos.x)}, ${f3(t.pos.y)}) pt`]);
+  return eq([
+    `Outward x move = ${KN(neg(t.out[0]))} × ${f3(t.push)} ${t.moveRel[0]} ${f3(t.move[0])} pt`,
+    `Outward y move = ${KN(neg(t.out[1]))} × ${f3(t.push)} ${t.moveRel[1]} ${f3(t.move[1])} pt`,
+    `S’s x = ${KN(f3(t.pos.x))} − ${neg(t.move[0])} = ${f3(t.s.x)} pt`,
+    `S’s y = ${KN(f3(t.pos.y))} − ${neg(t.move[1])} = ${f3(t.s.y)} pt`
+  ]);
+}
+function coverageLines(t) {
+  return eq([
+    `sd in pixel widths = ${KN(neg(t.sd))} ÷ ${KN('⅓')} = ${f3(t.widths)}`,
+    `Before limiting = ${KN('0.5')} − ${neg(t.widths)} = ${f3(t.before)}`,
+    `Coverage = clamp(${f3(t.before)}, 0, 1) = ${f3(t.coverage)}`
+  ]);
+}
+const workedRest = trace(P0,rest);
+const workedFlight = trace(P0,flight);
+const quizTrace = trace(R0,flight);
+$('centerCalc').innerHTML = centerLines(workedRest);
+$('heightCalc').innerHTML = heightLines(workedRest);
+$('pushCalc').innerHTML = pushLines(workedRest);
+$('sourceCalc').innerHTML = sourceLines(workedRest);
+$('coverCalc').innerHTML = coverageLines(workedRest);
+$('clearCalc').innerHTML = coverageLines(trace(E0,rest));
+$('flightCalc').innerHTML = heightLines(workedFlight)+pushLines(workedFlight)+sourceLines(workedFlight);
+$('quizCalc').innerHTML = sourceLines(quizTrace);
+
+function canvasBackground(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = C('#ffffff');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return ctx;
+}
+function dot(ctx,x,y,fill,r=4) {
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#111827';
+  ctx.stroke();
+}
+function plate(ctx,text,x,y,ink=C('#111827')) {
+  ctx.font = '650 14px '+FT;
+  ctx.textBaseline = 'middle';
+  const width = ctx.measureText(text).width+16;
+  x = clamp(x,6,ctx.canvas.width-width-6);
+  y = clamp(y,5,ctx.canvas.height-29);
+  ctx.fillStyle = C('rgba(255,255,255,0.96)');
+  ctx.strokeStyle = C('#cbd5e1');
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x,y,width,24,5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ink;
+  ctx.fillText(text,x+8,y+12);
+}
+function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
+  stage.points ??= new Map();
+  let controls = stage.points.get(key);
+  if(!controls) {
+    const dotButton = document.createElement('button');
+    const label = document.createElement('button');
+    for(const button of [dotButton,label]) {
+      button.type = 'button';
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','dialog');
+      const open = () => {
+        if(performance.now() >= (stage.suppressClick ?? 0)) openTip(button,()=>controls.details);
+      };
+      button.onclick = open;
+      button.addEventListener('keydown',e=>{
+        if(e.key!=='Enter') return;
+        e.preventDefault();
+        open();
+      });
+      stage.append(button);
+    }
+    dotButton.className = move ? 'ptdot drag' : 'ptdot xs';
+    label.className = 'ptlab';
+    label.textContent = key;
+    controls = {dotButton,label,details,move};
+    stage.points.set(key,controls);
+    if(move) {
+      dotButton.addEventListener('pointerdown',e=>{
+        if(e.button!==0) return;
+        const start = e;
+        const dragEvents = new AbortController();
+        const options = {signal:dragEvents.signal};
+        let moved = false;
+        dotButton.setPointerCapture(e.pointerId);
+        window.addEventListener('pointermove',event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(!moved && Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3) return;
+          moved = true;
+          closeTip();
+          controls.move(...canvasPoint(stage.querySelector('canvas'),event));
+        },options);
+        const end = event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(moved) stage.suppressClick = performance.now()+250;
+          dragEvents.abort();
+        };
+        window.addEventListener('pointerup',end,options);
+        window.addEventListener('pointercancel',end,options);
+      });
+      dotButton.addEventListener('keydown',e=>{
+        const by = {ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+        if(!by) return;
+        e.preventDefault();
+        controls.nudge?.(...by);
+      });
+    }
+  }
+  Object.assign(controls,{details,move,nudge});
+  controls.used = true;
+  const {dotButton,label} = controls;
+  const cv = stage.querySelector('canvas');
+  const [x,y] = xy;
+  const left = `${100*x/cv.width}%`, top = `${100*y/cv.height}%`;
+  dotButton.style.left = left;
+  dotButton.style.top = top;
+  dotButton.style.background = fill;
+  label.style.left = `clamp(17px, calc(${left} + ${offset[0]}px), calc(100% - 17px))`;
+  label.style.top = `clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  for(const button of [dotButton,label]) {
+    button.hidden = false;
+    button.setAttribute('aria-label',details.join(', '));
+  }
+}
+function beginPoints(stage) {
+  stage.points?.forEach(p=>p.used=false);
+}
+function endPoints(stage) {
+  stage.points?.forEach(p=>{if(!p.used) p.dotButton.hidden = p.label.hidden = true});
+}
+const canvasPoint = (canvas,e) => {
+  const box = canvas.getBoundingClientRect();
+  return [(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height];
+};
+
+/* ---------- The two pictures under the glass, drawn in pt from the menu's top-left corner ---------- */
+function grab(canvas,scale) {
+  return {canvas,scale,w:canvas.width,h:canvas.height,
+    data:canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data};
+}
+function blank(width,height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+// The lab's test picture: stripes 4 pt high, numbered by the y of their upper side.
+function makeStripes() {
+  const scale = 6, canvas = blank(menu.width*scale,menu.height*scale);
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
+  ctx.scale(scale,scale);
+  ctx.font = `600 3.4px ${FT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for(let index=0;index*4<menu.height;index++) {
+    ctx.fillStyle = index%2 ? '#334561' : '#1c2638';
+    ctx.fillRect(0,index*4,menu.width,4);
+    ctx.fillStyle = '#e6ebf2';
+    for(let x=9;x<menu.width;x+=18) ctx.fillText(String(index*4),x,index*4+2.15);
+  }
+  return grab(canvas,scale);
+}
+// The page of Lesson 11.1 behind the menu.
+function drawPage(ctx) {
+  ctx.fillStyle = '#19191b';
+  ctx.fillRect(-80,-80,menu.width+160,menu.height+160);
+  ctx.fillStyle = '#3b9ce3';
+  ctx.fillRect(29,95,56,42);
+  ctx.fillStyle = '#ffab47';
+  ctx.fillRect(169,16,30,105);
+  ctx.fillRect(191,97,52,24);
+}
+const PAGE = [[25,25,27],[59,156,227],[255,171,71]];
+const pageKind = (x,y) => x>=29 && x<85 && y>=95 && y<137 ? 1 :
+  (x>=169 && x<199 && y>=16 && y<121) || (x>=191 && x<243 && y>=97 && y<121) ? 2 : 0;
+// The rows of the menu, from Lesson 11.1.
+function drawRows(ctx) {
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `17px ${FT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('New Tab',63,32.4);
+  ctx.fillText('New Private Tab',63,77);
+  ctx.font = `600 13px ${FT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('Bookmarks',70,164);
+  ctx.fillText('All Tabs',191.5,164);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(24,109,213,1);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(30,32.4); ctx.lineTo(46,32.4);
+  ctx.moveTo(38,24.4); ctx.lineTo(38,40.4);
+  ctx.moveTo(35,84); ctx.quadraticCurveTo(32,82,29,76);
+  ctx.quadraticCurveTo(30,73,33,76); ctx.lineTo(33,70);
+  ctx.quadraticCurveTo(35,67,37,70); ctx.lineTo(37,75);
+  ctx.lineTo(37,67); ctx.quadraticCurveTo(39,64,41,67);
+  ctx.lineTo(41,75); ctx.lineTo(43,71);
+  ctx.quadraticCurveTo(46,69,46,73); ctx.lineTo(45,81);
+  ctx.quadraticCurveTo(42,87,35,84);
+  ctx.moveTo(70,133); ctx.quadraticCurveTo(66,130,61,133);
+  ctx.lineTo(61,144); ctx.quadraticCurveTo(66,141,70,145);
+  ctx.quadraticCurveTo(74,141,79,144); ctx.lineTo(79,133);
+  ctx.quadraticCurveTo(75,130,70,133); ctx.lineTo(70,145);
+  ctx.roundRect(184,137,13,10,2);
+  ctx.moveTo(189,133); ctx.lineTo(200,133);
+  ctx.lineTo(200,143);
+  ctx.stroke();
+}
+// The menu's own glass picture: the blurred page, the tint and the rows.
+function makeGlass() {
+  const scale = 4, pad = 64;
+  const padded = blank((menu.width+2*pad)*scale,(menu.height+2*pad)*scale);
+  const pageCtx = padded.getContext('2d');
+  pageCtx.scale(scale,scale);
+  pageCtx.translate(pad,pad);
+  drawPage(pageCtx);
+  const canvas = blank(menu.width*scale,menu.height*scale);
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
+  ctx.filter = `blur(${18*scale}px)`;
+  ctx.drawImage(padded,-pad*scale,-pad*scale);
+  ctx.filter = 'none';
+  ctx.scale(scale,scale);
+  ctx.fillStyle = 'rgba(25,25,27,0.55)';
+  ctx.fillRect(0,0,menu.width,menu.height);
+  drawRows(ctx);
+  return grab(canvas,scale);
+}
+const sources = {
+  get stripes() { return this.madeStripes ??= makeStripes(); },
+  get glass() { return this.madeGlass ??= makeGlass(); }
+};
+
+/* ---------- One picture of a view, pixel by pixel ----------
+   view: {x0, y0, scale}. The canvas pixel (cx, cy) holds the position (x0 + cx ÷ scale, y0 + cy ÷ scale) pt.
+   settings: a rim, or null to draw the glass picture as it is, a plain rectangle on the paper.
+   uncut: the read only, as readRim of Lesson 11.2 leaves it. band: tint the pixels before the fold line. */
+function renderLens(canvas,view,src,settings,{uncut=false,band=false}={}) {
+  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height;
+  const image = ctx.createImageData(w,h), out = image.data;
+  const paper = isDark() ? [27,36,49] : [255,255,255];
+  const fold = band && settings ? foldDepth(settings) : -1;
+  const {data,scale} = src, sw = src.w, sh = src.h;
+  for(let cy=0;cy<h;cy++) {
+    const y = view.y0+(cy+.5)/view.scale;
+    for(let cx=0;cx<w;cx++) {
+      const x = view.x0+(cx+.5)/view.scale;
+      let cover = x>=0 && y>=0 && x<menu.width && y<menu.height ? 1 : 0;
+      let sx = x, sy = y, tint = false;
+      if(settings) {
+        const px = x-center.x, py = y-center.y, sd = sdAt(px,py);
+        if(!uncut) cover = clamp(.5-sd/pixelPt,0,1);
+        if(cover>0 && !(uncut && sd>0)) {
+          const depth = Math.max(-sd,0);
+          if(depth<settings.width) {
+            const push = rimPush(depth,settings);
+            const gx = sdAt(px+.5,py)-sdAt(px-.5,py), gy = sdAt(px,py+.5)-sdAt(px,py-.5), len = Math.hypot(gx,gy);
+            if(len>0) {
+              sx = x-gx/len*push;
+              sy = y-gy/len*push;
+            }
+          }
+          tint = sd<=0 && depth<fold;
+        }
+      }
+      let r = 0, g = 0, b = 0;
+      if(cover>0) {
+        const fx = clamp(sx*scale-.5,0,sw-1), fy = clamp(sy*scale-.5,0,sh-1);
+        const x0 = fx|0, y0 = fy|0, x1 = Math.min(x0+1,sw-1), y1 = Math.min(y0+1,sh-1);
+        const tx = fx-x0, ty = fy-y0;
+        const i00 = (y0*sw+x0)*4, i10 = (y0*sw+x1)*4, i01 = (y1*sw+x0)*4, i11 = (y1*sw+x1)*4;
+        r = (data[i00]*(1-tx)+data[i10]*tx)*(1-ty)+(data[i01]*(1-tx)+data[i11]*tx)*ty;
+        g = (data[i00+1]*(1-tx)+data[i10+1]*tx)*(1-ty)+(data[i01+1]*(1-tx)+data[i11+1]*tx)*ty;
+        b = (data[i00+2]*(1-tx)+data[i10+2]*tx)*(1-ty)+(data[i01+2]*(1-tx)+data[i11+2]*tx)*ty;
+        if(tint) {
+          r += (255-r)*.35;
+          g += (176-g)*.35;
+          b += (117-b)*.35;
+        }
+      }
+      if(cover<1) {
+        const back = settings ? PAGE[pageKind(x,y)] : paper;
+        r = r*cover+back[0]*(1-cover);
+        g = g*cover+back[1]*(1-cover);
+        b = b*cover+back[2]*(1-cover);
+      }
+      const o = (cy*w+cx)*4;
+      out[o] = r;
+      out[o+1] = g;
+      out[o+2] = b;
+      out[o+3] = 255;
+    }
+  }
+  ctx.putImageData(image,0,0);
+}
+// A picture that depends only on its settings is drawn once and kept.
+const kept = new Map();
+function blit(canvas,key,render) {
+  key = `${canvas.width}×${canvas.height}|${key}|${isDark()}`;
+  let picture = kept.get(key);
+  if(!picture) {
+    picture = blank(canvas.width,canvas.height);
+    render(picture);
+    kept.set(key,picture);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(picture,0,0);
+  return ctx;
+}
+const toXY = (view,{x,y}) => [(x-view.x0)*view.scale,(y-view.y0)*view.scale];
+const fromXY = (view,x,y) => ({x:view.x0+x/view.scale, y:view.y0+y/view.scale});
+// The outline, or the line `d` pt inside it.
+function contour(ctx,view,d=0) {
+  const s = view.scale;
+  ctx.roundRect((d-view.x0)*s,(d-view.y0)*s,(menu.width-2*d)*s,(menu.height-2*d)*s,Math.max(menu.radius-d,0)*s);
+}
+function dashed(ctx,draw,ink,width=1.6) {
+  ctx.save();
+  ctx.setLineDash([7,7]);
+  halo(ctx,draw,ink,width);
+  ctx.restore();
+}
+
+/* ---------- Hero ---------- */
+const cornerView = {x0:-4, y0:-4, scale:11};
+const heroView = {x0:-6, y0:-6, scale:6};
+function drawHero() {
+  blit($('heroRest'),'hero|stripes|rest',picture=>renderLens(picture,heroView,sources.stripes,rest));
+  blit($('heroFlight'),'hero|stripes|flight',picture=>renderLens(picture,heroView,sources.stripes,flight));
+}
+
+/* ---------- Section 1: the worked build ---------- */
+let step = 0;
+const captions = {
+  source:[
+    'The glass picture that the function gets: numbered stripes in a plain rectangle, counted from its top-left corner (0, 0). The purple line is the menu’s outline. Q is its point nearest to P.',
+    'The gray dashed line lies 14 pt inside the outline. From there on the glass is flat. K is its point on the line from Q through P.',
+    'The amber arrow points straight out of the glass at P. The green arrow is the read. It runs the other way, from P to S.',
+    'The same picture with E, a pixel in the corner of the rectangle, 5 pt outside the outline.',
+    'The in-flight rim. The gray dashed line now lies 28 pt inside the outline, and the green arrow from P to S is 9.6 pt long.'
+  ],
+  result:[
+    '',
+    '',
+    'The screen when every pixel inside the outline shows its source point. The outline is not cut yet: the corner of the rectangle is still drawn.',
+    'The screen with the coverage. The corner of the rectangle is clear and shows the page behind the menu. P shows stripe 12.',
+    'The screen with the in-flight rim. The orange band lies between the outline and the fold line. P lies in it and shows stripe 16.'
+  ]
+};
+function drawSource() {
+  const canvas = $('srcView'), stage = canvas.parentElement, view = cornerView;
+  const ctx = blit(canvas,'corner|stripes|plain',picture=>renderLens(picture,view,sources.stripes,null));
+  beginPoints(stage);
+  const t = step===4 ? workedFlight : workedRest, {width} = t;
+  const q = toXY(view,Q), p = toXY(view,P0), s = toXY(view,t.s);
+  halo(ctx,()=>contour(ctx,view),color.q,2.5);
+  line(ctx,...q,...toXY(view,atDepth(step===0 ? 10 : width)),color.q,1.5);
+  if(step>=1) {
+    dashed(ctx,()=>contour(ctx,view,width),color.k);
+    const kPoint = atDepth(width);
+    mark(stage,'K',toXY(view,kPoint),['K','on the screen, under the start of the flat top',coords(kPoint)],color.k,step===4 ? [22,-14] : [8,24]);
+    plate(ctx,'Start of flat top',step===4 ? 386 : 378,step===4 ? 316 : 212);
+  }
+  if(step===2) {
+    const end = toXY(view,atDepth(startDepth-8));
+    arrow(ctx,...p,...end,color.gold,2.5,10);
+  }
+  if(step>=2) {
+    arrow(ctx,...p,...s,color.s,2.5,9);
+    mark(stage,'S',s,['S','source point: P shows the glass picture here',coords(t.s)],color.s,step===4 ? [-22,8] : [22,12]);
+  }
+  if(step===3) mark(stage,'E',toXY(view,E0),['E','pixel in the corner of the rectangle, 5 pt outside the outline',coords(E0)],color.red,[0,-22]);
+  if(step!==2) mark(stage,'Q',q,['Q','point of the outline nearest to P',coords(Q)],color.q,[-21,-13]);
+  mark(stage,'P',p,['P','the pixel',coords(P0)],color.p,[-23,4]);
+  dot(ctx,...toXY(view,{x:0,y:0}),C('#111827'),3);
+  plate(ctx,'(0, 0)',50,50);
+  plate(ctx,'Menu outline',186,44);
+  plate(ctx,'Glass picture · x →   y ↓ · pt',340,8);
+  endPoints(stage);
+}
+function drawResult() {
+  const canvas = $('outView'), stage = canvas.parentElement, view = cornerView;
+  const inFlight = step===4, settings = inFlight ? flight : rest, t = inFlight ? workedFlight : workedRest;
+  const key = step===2 ? 'uncut' : inFlight ? 'flight|band' : 'rest';
+  const ctx = blit(canvas,`corner|stripes|${key}`,picture=>
+    renderLens(picture,view,sources.stripes,settings,{uncut:step===2,band:inFlight}));
+  beginPoints(stage);
+  if(step===2) halo(ctx,()=>contour(ctx,view),color.q,2);
+  if(inFlight) {
+    dashed(ctx,()=>contour(ctx,view,t.fold),color.fold,1.8);
+    plate(ctx,'Fold line',380,124);
+  }
+  mark(stage,'P',toXY(view,P0),['P',`the pixel: it shows stripe ${stripeOf(t.s.y)}`,coords(P0)],color.p,[-23,4]);
+  if(step===3) mark(stage,'E',toXY(view,E0),['E','clear pixel: the page shows',coords(E0)],color.red,[20,-11]);
+  if(step>=3) plate(ctx,'Page behind the menu',8,104);
+  plate(ctx,'Screen · x →   y ↓ · pt',392,8);
+  endPoints(stage);
+}
+
+/* Orthographic projection and trackball controls from the rim-line lesson. */
+class Orbit3D {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.yaw = 0;
+    this.pitch = 48;
+    this.zoom = 1;
+    this.target = {x:23,y:17,z:6};
+    this.drag = null;
+    canvas.style.cursor = 'grab';
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('pointerdown',e=>{
+      if(e.button!==0) return;
+      this.drag = {x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,moved:false};
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(!this.drag) return;
+      if(!this.drag.moved && Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)<3) return;
+      this.drag.moved = true;
+      this.yaw = this.drag.yaw-(e.clientX-this.drag.x)*.45;
+      this.pitch = clamp(this.drag.pitch+(e.clientY-this.drag.y)*.45,0,90);
+      this.render();
+    });
+    const end = ()=>{
+      this.drag = null;
+      canvas.style.cursor = 'grab';
+    };
+    canvas.addEventListener('pointerup',end);
+    canvas.addEventListener('pointercancel',end);
+    canvas.addEventListener('wheel',e=>{
+      if(!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      this.changeZoom(Math.exp(-e.deltaY*.0015));
+    },{passive:false});
+  }
+
+  project({x,y,z}) {
+    const a = this.yaw*Math.PI/180, b = this.pitch*Math.PI/180;
+    const dx = x-this.target.x, dy = y-this.target.y, dz = z-this.target.z;
+    const horizontal = dx*Math.cos(a)-dy*Math.sin(a);
+    const away = dx*Math.sin(a)+dy*Math.cos(a);
+    const up = dz*Math.cos(b)-away*Math.sin(b);
+    const scale = 8*this.zoom;
+    return {x:285+horizontal*scale,y:176-up*scale,depth:away*Math.cos(b)+dz*Math.sin(b)};
+  }
+
+  setView(yaw,pitch,zoom=this.zoom) {
+    Object.assign(this,{yaw,pitch,zoom});
+    this.render();
+  }
+
+  changeZoom(ratio) {
+    this.zoom = clamp(this.zoom*ratio,.65,1.4);
+    this.render();
+  }
+
+  render() {
+    const {canvas} = this, stage = canvas.parentElement;
+    const ctx = canvasBackground(canvas);
+    beginPoints(stage);
+    const model = rest, r = workedRest;
+    const project = point=>this.project(point);
+    const zAt = d=>rimHeight(d,model.width);
+    const vertex = (d,theta,z) => ({
+      x:menu.radius + (menu.radius-d)*Math.cos(theta),
+      y:menu.radius + (menu.radius-d)*Math.sin(theta),
+      z
+    });
+    const phi = Math.atan2(-inward.y,-inward.x);
+    const slice = (d,z) => vertex(d,phi,z);
+    function polygon(vertices,fill,outline) {
+      ctx.beginPath();
+      vertices.forEach(({x,y},index)=>index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if(outline) {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    function path(points,fill,width=2) {
+      const vertices = points.map(project);
+      halo(ctx,()=>vertices.forEach(({x,y},i)=>i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)),fill,width);
+    }
+    // The glass picture lies on the screen. A flat patch keeps straight lines straight, so one transform draws it.
+    // Only the column of numbers at x = 45 pt is drawn, so that the rim stays easy to see.
+    const patch = {width:50,height:36};
+    const o = project({x:0,y:0,z:0}), ex = project({x:1,y:0,z:0}), ey = project({x:0,y:1,z:0});
+    ctx.save();
+    ctx.setTransform(ex.x-o.x,ex.y-o.y,ey.x-o.x,ey.y-o.y,o.x,o.y);
+    ctx.font = `600 3.4px ${FT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for(let top=0;top<patch.height;top+=4) {
+      ctx.fillStyle = top%8 ? '#334561' : '#1c2638';
+      ctx.fillRect(0,top,patch.width,4);
+      ctx.fillStyle = '#e6ebf2';
+      ctx.fillText(String(top),45,top+2.15);
+    }
+    ctx.restore();
+    const corner = Array.from({length:19},(_,i)=>vertex(0,Math.PI+i*Math.PI/36,0));
+    path([{x:0,y:patch.height,z:0},...corner,{x:patch.width,y:0,z:0}],color.q,1.8);
+    const lo = phi-.52, hi = phi+.52;
+    const faces = [];
+    for(let index=0;index<14;index++) {
+      const a = lo+index*(hi-lo)/14, b = lo+(index+1)*(hi-lo)/14;
+      for(let n=0;n<14;n++) {
+        const d = n*model.width/14, next = (n+1)*model.width/14;
+        const face = [vertex(d,a,zAt(d)),vertex(next,a,zAt(next)),
+          vertex(next,b,zAt(next)),vertex(d,b,zAt(d))].map(project);
+        faces.push({face,depth:face.reduce((sum,p)=>sum+p.depth,0)/4});
+      }
+      const face = [vertex(model.width,a,model.width),vertex(34,a,model.width),
+        vertex(34,b,model.width),vertex(model.width,b,model.width)].map(project);
+      faces.push({face,depth:face.reduce((sum,p)=>sum+p.depth,0)/4});
+    }
+    faces.sort((a,b)=>a.depth-b.depth);
+    for(const {face} of faces) polygon(face,C('rgba(168,85,247,0.45)'));
+    for(const theta of [lo,hi]) {
+      const profile = Array.from({length:25},(_,i)=>vertex(i*model.width/24,theta,zAt(i*model.width/24)));
+      path([...profile,vertex(34,theta,model.width)],color.q,1.2);
+    }
+    const profile = Array.from({length:43},(_,i)=>slice(i*model.width/42,zAt(i*model.width/42)));
+    profile.push(slice(34,model.width));
+    polygon([...profile,slice(34,0)].map(project),C('rgba(233,213,255,0.62)'));
+    path(profile,color.q,2.4);
+    path([slice(0,0),slice(34,0)],color.q,1.8);
+    if(step>=1) {
+      path([slice(r.depth,0),slice(model.width,0)],color.k,2);
+      path([slice(model.width,0),slice(r.depth,r.height)],color.gold,2);
+      path([slice(r.depth,0),slice(r.depth,r.height)],color.h,2);
+    }
+    // A label keeps its usual side. It moves to another side only when a dot or a label is already there.
+    const taken = [];
+    const mark3D = (name,d,z,fill,role,[dx,dy]) => {
+      const p = project(slice(d,z));
+      const free = ([ox,oy]) => taken.every(c=>Math.hypot(c.x-p.x-ox,c.y-p.y-oy)>=c.r+13);
+      const offset = [[dx,dy],[-dx,dy],[dx,-dy],[-dx,-dy]].find(free) ?? [dx,dy];
+      taken.push({x:p.x+offset[0],y:p.y+offset[1],r:13});
+      mark(stage,name,[p.x,p.y],[name,role,`position ${coords(atDepth(d))}, height ${f(z)} pt`],fill,offset);
+    };
+    const p = project(slice(r.depth,0)), q = project(slice(0,0)), h = project(slice(r.depth,r.height)), k = project(slice(model.width,0));
+    const apart = (a,b,gap) => Math.hypot(a.x-b.x,a.y-b.y)>=gap;
+    const showQ = apart(p,q,11), showH = step>=1 && apart(p,h,12), showK = step>=1 && apart(p,k,12);
+    for(const [shown,dot] of [[true,p],[showQ,q],[showH,h],[showK,k]]) if(shown) taken.push({x:dot.x,y:dot.y,r:9});
+    mark3D('P',r.depth,0,color.p,'the pixel',[-4,24]);
+    if(showH) mark3D('H',r.depth,r.height,color.h,'point of the rim over P',[-15,-22]);
+    if(showK) mark3D('K',model.width,0,color.k,'on the screen, under the start of the flat top',[20,18]);
+    if(showQ) mark3D('Q',0,0,color.q,'point of the outline nearest to P',[-18,-19]);
+    plate(ctx,'Height above the screen · pt',8,7);
+    plate(ctx,'Glass picture on the screen · pt',330,353);
+    this.axes(ctx);
+    endPoints(stage);
+  }
+
+  axes(ctx) {
+    const base = this.project({x:0,y:0,z:0});
+    const x = 70, y = 324;
+    for(const [name,v,ink] of [
+      ['x',{x:5,y:0,z:0},color.q],
+      ['y',{x:0,y:5,z:0},color.p],
+      ['height',{x:0,y:0,z:5},color.h]
+    ]) {
+      const p = this.project(v);
+      const dx = p.x-base.x, dy = p.y-base.y;
+      if(Math.hypot(dx,dy)<3) continue;
+      arrow(ctx,x,y,x+dx,y+dy,ink,2,7);
+      plate(ctx,name,x+dx+(dx<0?-30:4),y+dy+(dy<0?-22:4));
+    }
+  }
+}
+
+const orbit = new Orbit3D($('orbit'));
+for(const [name,action] of [
+  ['Angled',()=>orbit.setView(0,48)],
+  ['Screen x–y',()=>orbit.setView(0,90)],
+  ['x–height',()=>orbit.setView(0,0)],
+  ['y–height',()=>orbit.setView(-90,0)],
+  ['Zoom in',()=>orbit.changeZoom(1.25)],
+  ['Zoom out',()=>orbit.changeZoom(.8)],
+  ['Reset view',()=>orbit.setView(0,48,1)]
+]) {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.type = 'button';
+  b.textContent = name;
+  b.onclick = action;
+  $('viewBar').append(b);
+}
+const sections = [...document.querySelectorAll('#stepText .step')];
+const stepButtons = sections.map((section,index)=>{
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn stepCard';
+  button.innerHTML = `<span class="stepNumber">${index+1}</span>${section.querySelector('h3').textContent}`;
+  button.onclick = ()=>setStep(index);
+  li.append(button);
+  $('steps').append(li);
+  return button;
+});
+const narrowSteps = matchMedia('(max-width: 650px)');
+function drawWorked() {
+  drawSource();
+  $('srcCaption').textContent = captions.source[step];
+  $('orbitFigure').hidden = step>1;
+  $('outFigure').hidden = step<2;
+  if(step<2) orbit.render();
+  else {
+    drawResult();
+    $('outCaption').textContent = captions.result[step];
+  }
+}
+function setStep(next) {
+  closeTip();
+  step = clamp(next,0,sections.length-1);
+  const count = narrowSteps.matches ? 3 : sections.length;
+  const first = clamp(step-1,0,sections.length-count);
+  $('steps').style.setProperty('--shown-steps',count);
+  $('stepCount').textContent = `Step ${step+1} of ${sections.length}`;
+  $('stepBack').disabled = step===0;
+  $('stepNext').disabled = step===sections.length-1;
+  sections.forEach((section,index)=>{
+    section.hidden = index!==step;
+    const button = stepButtons[index];
+    button.parentElement.hidden = index<first || index>=first+count;
+    if(index===step) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  drawWorked();
+}
+$('stepBack').onclick = ()=>setStep(step-1);
+$('stepNext').onclick = ()=>setStep(step+1);
+document.querySelector('.stepnav').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+  e.preventDefault();
+  setStep(step+(e.key==='ArrowLeft' ? -1 : 1));
+  stepButtons[step].focus();
+});
+narrowSteps.addEventListener('change',()=>setStep(step));
+
+/* ---------- Section 2: the explorer ---------- */
+const live = {p:{...P0}, picture:'stripes', rim:'rest'};
+const mapView = {x0:-19.5, y0:-19, scale:1.9};
+let zoomHold = null;
+function zoomView() {
+  const c = zoomHold ?? live.p;
+  return {x0:c.x-285/6, y0:c.y-180/6, scale:6};
+}
+function setLive(p) {
+  live.p = {x:Math.round(clamp(p.x,-15,276)*100)/100, y:Math.round(clamp(p.y,-15,203)*100)/100};
+  drawLive();
+}
+const nudgeLive = (dx,dy) => setLive({x:live.p.x+dx*.1, y:live.p.y+dy*.1});
+// While P is dragged inside a close-up, the close-up keeps its place. It follows P again when the drag ends.
+function dragInZoom(cx,cy) {
+  zoomHold ??= {...live.p};
+  setLive(fromXY(zoomView(),cx,cy));
+}
+for(const type of ['pointerup','pointercancel']) window.addEventListener(type,()=>{
+  if(!zoomHold) return;
+  zoomHold = null;
+  drawLive();
+});
+function drawLive() {
+  const settings = live.rim==='rest' ? rest : flight, src = sources[live.picture];
+  const at = lensAt(live.p,settings), t = trace(live.p,settings), z = zoomView();
+  const details = ['P','the pixel',coords(live.p)];
+  // In the close-ups P's label lies on the side away from S, and S's label past S. So the two never meet.
+  const read = [(at.s.x-live.p.x)*z.scale,(at.s.y-live.p.y)*z.scale], gap = Math.hypot(...read);
+  const pLabel = gap>0.5 ? [Math.round(-25*read[0]/gap),Math.round(-25*read[1]/gap)] : [-22,-14];
+  {
+    const canvas = $('liveMap'), stage = canvas.parentElement;
+    const ctx = blit(canvas,`map|${live.picture}|${live.rim}`,picture=>renderLens(picture,mapView,src,settings));
+    beginPoints(stage);
+    ctx.save();
+    ctx.setLineDash([5,4]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.strokeRect(...toXY(mapView,{x:z.x0,y:z.y0}),570/z.scale*mapView.scale,360/z.scale*mapView.scale);
+    ctx.restore();
+    mark(stage,'P',toXY(mapView,live.p),details,color.p,[0,-22],(cx,cy)=>setLive(fromXY(mapView,cx,cy)),nudgeLive);
+    endPoints(stage);
+  }
+  {
+    const canvas = $('liveSource'), stage = canvas.parentElement, ctx = canvas.getContext('2d');
+    renderLens(canvas,z,src,null);
+    beginPoints(stage);
+    halo(ctx,()=>contour(ctx,z),color.q,2.2);
+    dashed(ctx,()=>contour(ctx,z,settings.width),color.k,1.4);
+    const p = toXY(z,live.p), s = toXY(z,at.s);
+    if(gap>0.5) {
+      arrow(ctx,...p,...s,color.s,2.5,9);
+      mark(stage,'S',s,['S','source point',`(${f3(t.s.x)}, ${f3(t.s.y)}) pt`],color.s,[-pLabel[0],-pLabel[1]]);
+      if(gap<12) {
+        dot(ctx,...s,color.s,3);
+        stage.points.get('S').dotButton.hidden = true;
+      }
+    }
+    mark(stage,'P',p,details,color.p,pLabel,dragInZoom,nudgeLive);
+    plate(ctx,'Glass picture',8,7);
+    endPoints(stage);
+  }
+  {
+    const canvas = $('liveResult'), stage = canvas.parentElement, ctx = canvas.getContext('2d');
+    renderLens(canvas,z,src,settings);
+    beginPoints(stage);
+    dashed(ctx,()=>contour(ctx,z,t.fold),color.fold,1.6);
+    mark(stage,'P',toXY(z,live.p),details,color.p,[-22,-14],dragInZoom,nudgeLive);
+    plate(ctx,'Screen',8,7);
+    endPoints(stage);
+  }
+  const stripes = live.picture==='stripes';
+  const inside = live.p.x>=0 && live.p.y>=0 && live.p.x<menu.width && live.p.y<menu.height;
+  const own = stripes && inside ? ` Its own place is in stripe ${stripeOf(live.p.y)}.` : '';
+  const shows = stripes ? `stripe ${stripeOf(t.s.y)}` : `the glass picture at S = (${f3(t.s.x)}, ${f3(t.s.y)}) pt`;
+  let order = '';
+  if(!t.clear) order = t.flat ? 'P is on the flat top and reads its own place.' :
+    t.depth<t.fold ? `P lies before the fold line, which is about ${f3(t.fold)} pt inside the outline: mirrored order.` :
+    `P lies past the fold line, which is about ${f3(t.fold)} pt inside the outline: normal order.`;
+  $('liveReadout').innerHTML = t.clear ?
+    `<b>P = (${f3(live.p.x)}, ${f3(live.p.y)}) pt is clear.</b> The glass does not cover it, and the page shows.` :
+    `<b>P = (${f3(live.p.x)}, ${f3(live.p.y)}) pt shows ${shows}.</b>${own} ${order}`;
+  const sdLine = eq([`sd ${t.sdRel} ${f3(t.sd)} pt, from <code>roundedRectSd</code>`]);
+  const rows = [['1 · Depth',centerLines(t)+sdLine+(t.clear ? '' :
+    eq([t.sd>0 ? `Depth = max(−${f3(t.sd)}, 0) = 0 pt` : `Depth = −${neg(t.sd)} = ${f3(t.depth)} pt`]))]];
+  if(!t.clear) {
+    rows.push(['2 · Height and push',heightLines(t)+pushLines(t)]);
+    rows.push(['3 · Source point',(t.flat ? '' : eq([`Outward ≈ (${f3(t.out[0])}, ${f3(t.out[1])}), from <code>outwardAt</code>`]))+sourceLines(t)]);
+  }
+  rows.push(['4 · Coverage',coverageLines(t)+eq([t.clear ? 'The function returns four zeros.' :
+    t.coverage<1 ? `The sample is multiplied by ${f3(t.coverage)}. The page shows through the rest.` : 'The sample stays as it is.'])]);
+  $('liveTrace').tBodies[0].innerHTML = rows.map(([label,work])=>
+    `<tr><th scope="row">${label}</th><td class="mono">${work}</td></tr>`).join('');
+}
+for(const [attribute,key] of [['data-picture','picture'],['data-rim','rim']]) {
+  const buttons = [...document.querySelectorAll(`[${attribute}]`)];
+  for(const button of buttons) {
+    button.onclick = ()=>{
+      live[key] = button.getAttribute(attribute);
+      for(const item of buttons) item.setAttribute('aria-pressed',item===button);
+      drawLive();
+    };
+  }
+}
+for(const [name,x,y] of [
+  ['The worked pixel',P0.x,P0.y],
+  ['Under the top edge',130.5,3],
+  ['Over “Bookmarks”',70,185.5],
+  ['On the left edge',3,94],
+  ['On the flat top',130.5,60],
+  ['Outside, in the corner',4,4]
+]) {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.type = 'button';
+  b.textContent = name;
+  b.onclick = ()=>setLive({x,y});
+  $('presets').append(b);
+}
+
+/* ---------- Section 3: the question ---------- */
+const quizView = {x0:104.6, y0:160, scale:11};
+let answered = false;
+const choices = [...document.querySelectorAll('[data-choice]')];
+function drawQuiz() {
+  const canvas = $('quiz'), stage = canvas.parentElement, view = quizView;
+  const ctx = blit(canvas,'quiz|stripes|plain',picture=>renderLens(picture,view,sources.stripes,null));
+  beginPoints(stage);
+  const edge = (menu.height-view.y0)*view.scale;
+  line(ctx,0,edge,canvas.width,edge,color.q,2.5);
+  plate(ctx,'Bottom edge · y = 188 pt',10,edge+5);
+  plate(ctx,'Glass picture · x →   y ↓ · pt',340,edge+5);
+  const r = toXY(view,R0);
+  if(answered) {
+    const s = toXY(view,quizTrace.s), qPoint = {x:R0.x,y:menu.height};
+    arrow(ctx,r[0],r[1],r[0],r[1]+44,color.gold,2.5,10);
+    arrow(ctx,...r,...s,color.s,2.8,11);
+    mark(stage,'Q',toXY(view,qPoint),['Q','point of the outline nearest to R',coords(qPoint)],color.q,[-22,-14]);
+    mark(stage,'S',s,['S','source point: R shows the glass picture here',coords(quizTrace.s)],color.s,[-22,0]);
+  }
+  mark(stage,'R',r,['R','the pixel',coords(R0)],color.red,[-22,0]);
+  $('quizCaption').textContent = 'The glass picture at the middle of the bottom edge, as the function gets it. The red mark is the pixel R.'+
+    (answered ? ' The amber arrow points outward at R. The green arrow is the read from R to S, 9.6 pt long.' : '');
+  endPoints(stage);
+}
+const feedback = {
+  own:'Stripe 180 is R’s own place. The lens reads 9.6 pt away from it.',
+  out:'That adds the outward move and ends at y = 192 pt, below the picture. The lens subtracts the outward move and reads further inside.',
+  in:'Correct. R reads 9.6 pt further inside, toward the top of the screen.'
+};
+for(const button of choices) {
+  button.onclick = ()=>{
+    answered = true;
+    const correct = button.dataset.choice==='in';
+    for(const item of choices) item.setAttribute('aria-pressed',item===button);
+    $('verdict').textContent = feedback[button.dataset.choice];
+    $('verdict').className = 'verdict '+(correct ? 'ok' : 'no');
+    $('answer').hidden = false;
+    drawQuiz();
+  };
+}
+
+/* ---------- Section 4: the stripes under the straight top edge ---------- */
+function edgeTable(settings,bodyId,noteId) {
+  const source = d=>d+rimPush(d,settings), shown = d=>stripeOf(source(d)), fold = foldDepth(settings);
+  const cuts = [0], grain = .001;
+  for(let d=grain;d<settings.width;d+=grain) {
+    if(shown(d)===shown(d-grain)) continue;
+    let lo = d-grain, hi = d;
+    for(let i=0;i<40;i++) {
+      const mid = (lo+hi)/2;
+      if(shown(mid)===shown(lo)) lo = mid;
+      else hi = mid;
+    }
+    cuts.push(hi);
+  }
+  cuts.push(settings.width);
+  const rows = [], seen = new Map();
+  for(let i=0;i+1<cuts.length;i++) {
+    const a = cuts[i], b = cuts[i+1];
+    if(b-a<.02) continue;
+    const stripe = shown((a+b)/2);
+    seen.set(stripe,(seen.get(stripe) ?? 0)+1);
+    const order = b<=fold ? 'mirrored' : a>=fold ? 'normal' : 'mirrored as far as the fold line, then normal';
+    rows.push(`<tr><th scope="row">${f(a)} to ${f(b)} pt</th><td>${stripe}</td><td>${order}</td></tr>`);
+  }
+  rows.push(`<tr><th scope="row">From ${settings.width} pt on</th><td>every stripe at its own place</td><td>normal</td></tr>`);
+  $(bodyId).innerHTML = rows.join('');
+  const list = items => items.length>1 ? `stripes ${items.slice(0,-1).join(', ')} and ${items.at(-1)}` : `stripe ${items[0]}`;
+  const lowest = source(fold), never = [], twice = [...seen].filter(([,count])=>count>1).map(([stripe])=>stripe).sort((a,b)=>a-b);
+  for(let stripe=0;stripe+4<=lowest;stripe+=4) never.push(stripe);
+  $(noteId).textContent = `Never shown under this edge: ${list(never)}.`+
+    (twice.length ? ` Shown twice: ${list(twice)}.` : '');
+}
+edgeTable(rest,'edgeRest','edgeRestNote');
+edgeTable(flight,'edgeFlight','edgeFlightNote');
+
+for(const button of document.querySelectorAll('[data-copy]')) {
+  button.onclick = async ()=>{
+    const content = $(button.dataset.copy), status = button.nextElementSibling;
+    try {
+      await navigator.clipboard.writeText(content.textContent);
+      status.textContent = 'Copied.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      status.textContent = 'Selected. Use your copy shortcut.';
+    }
+  };
+}
+
+window.onThemeChange = ()=>{
+  closeTip();
+  drawHero();
+  drawWorked();
+  drawLive();
+  drawQuiz();
+};
+drawHero();
+setStep(0);
+drawLive();
+drawQuiz();
+</script>
+</body>
+</html>
