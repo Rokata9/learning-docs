@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 12.1 — Joining two shapes softly</title>
+<script>
+/* Theme block of the part-two pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1648px;margin:0 auto}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+    .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{font-size:27px;margin:20px 0 2px}h2{font-size:21px;margin:46px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:26px 0 6px}p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:16px 0}canvas{display:block;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}.stage{position:relative}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:14px 18px;margin:20px 0}
+  .before h2{font-size:18px;border:0;margin:0 0 8px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:6px 0}.before a{color:var(--blue)}
+  #tip{position:fixed;z-index:60;max-width:440px;max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+  #tip ul{margin:6px 0 0;padding-left:18px}#tip li{font-size:13.5px;margin:3px 0;line-height:1.4}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;margin:8px 0 0;background:var(--tipBox);border:1px solid var(--tipLine);border-radius:6px;padding:8px 10px;color:var(--tipInk)}
+  .ptdot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--dot);cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.sm{width:15px;height:15px;border-width:2.5px}.ptdot.xs{width:10px;height:10px;border-width:2px}
+  .ptdot.onscreen{border-color:#f1f5f9}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+   .ptlab{position:absolute;z-index:4;border:0;background:none;padding:0;cursor:pointer}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink);max-width:1550px}pre.code .cm{color:var(--cap)}
+  table.trace .lg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--cap);font-size:12.5px;white-space:normal}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:56px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}.btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}details details{margin:8px 0;background:var(--soft)}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+   .stepcap h3{margin:0 0 8px}
+   .calc{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}
+  .verdict{font-size:15px;margin-top:8px;font-weight:600}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .navfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}.small{font-size:14px;color:var(--cap)}[hidden]{display:none!important}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .heroGrid,.ideaGrid,.traceGrid,.exq{display:grid;grid-template-columns:minmax(0,600px) minmax(0,720px);gap:24px;align-items:start}
+  .heroGrid{grid-template-columns:repeat(2,minmax(0,600px))}
+  .exq{grid-template-columns:minmax(0,580px) minmax(0,600px)}
+  .ideaGrid figure,.traceGrid figure,.exq figure{margin-top:0}
+  .stepcap{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  canvas{width:100%;height:auto;border:0;border-radius:8px}
+  .stage{width:100%;box-shadow:0 0 0 1px var(--line);border-radius:8px}
+  #tip.open{display:block}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .codebar button{flex-shrink:0}
+  .step .calc,.trace{overflow-wrap:anywhere}
+  .navfoot{flex-wrap:wrap;gap:8px}
+  .heroGrid,.ideaGrid,.traceGrid{grid-template-columns:repeat(2,minmax(0,570px))}
+  .stepnav,.stepcap,.worked{max-width:1164px}
+  .worked .ideaGrid{margin-top:14px}
+  .stage{overflow:hidden}
+  .pointStage{touch-action:pan-y}
+  .ptdot{width:13px;height:13px;border:2px solid #111827}
+  .ptdot.xs{width:9px;height:9px;border-color:#111827}
+  .ptlab{transform:translate(-50%,-50%);white-space:nowrap;font:600 14px/1.25 system-ui,sans-serif;
+    padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink)}
+  .ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  #tip{width:min(440px,calc(100vw - 16px))}
+  .reading{max-width:920px}
+  .reading th:first-child{width:9em}
+  .trace td,.trace th{overflow-wrap:anywhere}
+  .eq{display:block}
+  .axisInput{width:min(300px,100%);accent-color:var(--blue)}
+  .orbitCtl{margin:0 0 10px;gap:6px}
+  .orbitCtl .btn{padding-inline:9px}
+  @media(max-width:950px){.heroGrid,.ideaGrid,.traceGrid,.exq{grid-template-columns:minmax(0,570px)}}
+  @media(max-width:520px){.wrap{padding-inline:14px}.stepCard{padding:6px}.reading th:first-child{width:auto}.calc{font-size:13px}}
+  .stage canvas{height:auto}
+  .distanceCalcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}
+  .distanceCalcs .calc{margin-bottom:0}
+  .ptlab{font-weight:750}
+  .codeLines th:first-child{width:12em}
+  @media(max-width:680px){.distanceCalcs{grid-template-columns:minmax(0,1fr)}.codeLines th:first-child{width:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../../liquid-glass-course.html">Course home</a>
+  <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Chapter 12 plan</a>
+  <a href="../../glossary.html">Glossary</a>
+  <a href="../../reference-number-forms.html">How numbers are written</a>
+  <a href="../../../cheatsheet/chapter-12-from-the-buttons-circle-to-the-menus-sheet.html">Chapter 12 cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 12.1 — Joining two shapes softly</h1>
+<p class="lead">Watch the lower-right edge of the glass as the Safari menu leaves its button. The edge bulges back toward the button. In our model, a little circle stays on the button while the main glass moves away. You’ll work out why a pixel between their outlines can become part of the glass and round off the join.</p>
+<figure class="heroGrid">
+  <div>
+    <div class="stage"><canvas id="recording" role="img" aria-label="Recorded Safari opening with a bright bulge toward the button and a marker at the lower edge"></canvas></div>
+    <figcaption><b>Safari recording.</b> At 0.135 seconds after the touch, the bright bulge points toward the old button. Follow the gold guide through the button’s center to the lower edge of the bright patch. <a href="../../shortcut/lesson-shortcut-safari-menu.html#s5">Opening recording</a></figcaption>
+  </div>
+  <div>
+    <div class="stage"><canvas id="model" role="img" aria-label="Teaching model comparing sharp and rounded outlines near the button"></canvas></div>
+    <figcaption><b>Teaching model preview.</b> The dashed outline has a sharp join. The purple outline rounds that join by adding glass there. The lower edge on the gold guide is about 10 screen points below the recorded edge. Both pictures use the same scale.</figcaption>
+  </div>
+</figure>
+<p><b>Where this is used.</b> In the outline build, Lesson 12.2 gives this rule two signed distances at every pixel and uses the returned value to draw the glass. You’ll see a rounded bulge toward the button while the little circle shrinks away. <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Lesson 12.2 in the plan</a></p>
+
+<aside class="before">
+  <h2>Uses</h2>
+  <ul>
+    <li>For a circle, signed distance is the straight-line distance from its center to the pixel, minus the radius. A minus means inside, zero means on the outline, and a plus means outside. We write signed distance as <code>sd</code>. <a href="../../chapters/chapter-09/lesson-09-02-circle-signed-distance-field.html">Lesson 9.2</a></li>
+    <li><code>min(a, b)</code> picks the smaller signed distance. Its result is below zero when the pixel is inside at least one of the shapes. <a href="../../chapters/chapter-09/lesson-09-06-combine-shapes.html">Lesson 9.6</a></li>
+  </ul>
+</aside>
+
+<h2 id="s1"><span class="tag">Section 1 · worked example</span>Can P belong to the joined glass?</h2>
+<p>Positions on the 402 × 874 pt screen count from the top left. The x direction is right and the y direction is down. All positions and lengths below use screen points (pt). Green marks inputs known before the calculation.</p>
+<div class="worked">
+  <nav class="stepnav" aria-label="Steps from two distances to one outline">
+    <div class="stepControls">
+      <button class="btn" type="button" id="stepBack">← Back</button>
+      <span class="stepCount" id="stepCount" aria-live="polite"></span>
+      <button class="btn" type="button" id="stepNext">Next →</button>
+    </div>
+    <ol class="stepCards" id="steps"></ol>
+  </nav>
+  <div class="ideaGrid">
+    <figure>
+      <div class="stage"><canvas id="workMap" role="img" aria-label="Screen view of the moving glass, the circle on the button, and pixel P"></canvas></div>
+      <figcaption id="mapCaption"></figcaption>
+    </figure>
+    <figure>
+      <div class="stage"><canvas id="workZoom" role="img" aria-label="Close-up of the screen around pixel P"></canvas></div>
+      <figcaption id="zoomCaption"></figcaption>
+    </figure>
+  </div>
+  <div class="stepcap" id="stepText">
+    <section class="step">
+      <h3>Read both distances</h3>
+      <p>The moving glass is nearly round in the recording. Here we give it a circular outline with center <b>A</b> at <span class="kn">(316.8, 780.6) pt</span> and radius <span class="kn">37.5 pt</span>. These teaching values are close to the measured center and half-width. The second circle keeps the button’s center <b>B</b> at <span class="kn">(342.3, 809.6) pt</span>. We choose a <span class="kn">15 pt</span> radius to show a smaller circle left behind.</p>
+      <p>We choose pixel <b>P</b> at <span class="kn">(352.8, 795.6) pt</span> so both circle distances are easy to check. From each center, follow the line toward P. It reaches the outline of the moving glass at <b>Q</b> and the outline of the button circle at <b>T</b>. Those are the closest places on the two outlines to P.</p>
+      <div class="distanceCalcs">
+        <div>
+          <b>From A to P</b>
+          <div class="calc">
+            <span class="eq">Right = <span class="kn">352.8</span> − <span class="kn">316.8</span> = 36 pt</span>
+            <span class="eq">Down = <span class="kn">795.6</span> − <span class="kn">780.6</span> = 15 pt</span>
+            <span class="eq">Center to pixel = length(36, 15) = 39 pt</span>
+            <span class="eq">Moving glass’s sd, a = 39 − <span class="kn">37.5</span> = +1.5 pt</span>
+          </div>
+        </div>
+        <div>
+          <b>From B to P</b>
+          <div class="calc">
+            <span class="eq">Right = <span class="kn">352.8</span> − <span class="kn">342.3</span> = 10.5 pt</span>
+            <span class="eq">Down = <span class="kn">795.6</span> − <span class="kn">809.6</span> = −14 pt</span>
+            <span class="eq">Center to pixel = length(10.5, −14) = 17.5 pt</span>
+            <span class="eq">Button circle’s sd, b = 17.5 − <span class="kn">15</span> = +2.5 pt</span>
+          </div>
+        </div>
+      </div>
+      <p>The <code>length</code> helper finds the straight-line distance from the horizontal and vertical moves. Here −14 pt down means 14 pt up. Subtracting each radius leaves the short stretch past that circle’s outline. In the close-up, both stretches end at P. Both distances are positive, so P lies outside both shapes.</p>
+    </section>
+    <section class="step" hidden>
+      <h3>Keep the smaller value</h3>
+      <p>To draw the two shapes as one, the code can keep the smaller of their two signed distances at every pixel. Outside both shapes, this keeps the distance to the closer outline. At P, the closer outline is the moving glass at Q.</p>
+      <div class="calc" id="hardWork"></div>
+      <p>The result is still positive, so P stays outside. On the outline near P, the visible edge switches from one circle to the other at the marked crease. The directions of the two curves differ there, so they meet at a corner. This is the plain union, meaning the area covered by either shape.</p>
+    </section>
+    <section class="step" hidden>
+      <h3>Find how much to lower it</h3>
+      <p>Near the crease, the two signed distances are close. To round the join, we lower the smaller value there. We choose <code>k</code> = <span class="kn">12 pt</span> as the cutoff for the gap between the readings. Twelve points gives the join a visible bulge near the button. A larger <code>k</code> lets the change reach pixels whose readings differ more and increases the lowering when the readings match.</p>
+      <p>First find the gap between the readings. The bars in <code>|a − b|</code> mean to keep the size of the difference. At P, it measures the difference between the two lengths from Q and T to P.</p>
+      <div class="calc" id="gapWork"></div>
+      <p>Subtract the gap from the cutoff. The result says how far the gap is below 12 pt. Use zero if the gap has reached 12 pt or passed it. Squaring this amount means multiplying it by itself. That makes the lowering fade gently to zero. With gaps of 10, 11 and 12 pt, the amounts left are 2, 1 and 0 pt. Their squares are 4, 1 and 0, all divided by the same 48. The lowering falls by 3 ÷ 48 pt on the first move and only 1 ÷ 48 pt on the move that reaches zero.</p>
+      <div class="calc" id="dropWork"></div>
+      <p>The squared amount is in square points. Dividing by <code>4 × k</code>, a length in points, gives a lowering in points. At equal readings the whole 12 pt is left. Then 12 × 12 gives 144 square points, and 144 ÷ 48 gives the largest lowering, 3 pt.</p>
+    </section>
+    <section class="step" hidden>
+      <h3>Draw the rounded outline</h3>
+      <p>Take the lowering from the previous step away from the smaller signed distance. This is the <a href="../../glossary.html#smooth-union">smooth union</a>, a rule that adds glass around the join.</p>
+      <div class="calc" id="softWork"></div>
+      <p>The new value is negative. P is inside the purple outline, in the tinted area between the old and new edges. The number tells the shader which side of the new outline P is on. Measuring the shortest route from P to the purple edge would be a separate calculation.</p>
+      <p>In Lesson 12.2 the moving glass supplies one reading and the shrinking button circle supplies the other. The build uses the same rule across the screen to get the purple outline, then keeps just the moving glass once the button circle is gone.</p>
+    </section>
+  </div>
+</div>
+
+<h2 id="s2"><span class="tag">Section 2 · live trace</span>Move P across the join</h2>
+<p>Drag P or focus its dot and use the arrow keys to move it 1 pt at a time. First predict what happens at the worked pixel when the blend range goes from 12 to 6 pt. Try it with P in the same place. The purple edge is where the joined value is zero. The dashed edge shows where the plain union ends.</p>
+<div class="ctl" role="group" aria-label="Blend range k">
+  <span class="ctlname">Blend range k</span>
+  <button class="btn" type="button" data-blend="0" aria-pressed="false">0 pt · plain join</button>
+  <button class="btn" type="button" data-blend="6" aria-pressed="false">6 pt</button>
+  <button class="btn" type="button" data-blend="12" aria-pressed="true">12 pt</button>
+</div>
+<div class="ctl" role="group" aria-label="Move P to a preset">
+  <span class="ctlname">Move P</span>
+  <button class="btn" type="button" data-preset="worked">Worked pixel</button>
+  <button class="btn" type="button" data-preset="equal">Equal readings</button>
+  <button class="btn" type="button" data-preset="cutoff">Gap of 12 pt</button>
+</div>
+<div class="traceGrid">
+  <figure>
+    <div class="stage pointStage"><canvas id="liveMap" role="img" aria-label="Screen view with draggable pixel P, both input circles and the joined outline"></canvas></div>
+    <figcaption>Screen positions in pt. The dashed edge can disappear under the purple edge where the two joins agree.</figcaption>
+  </figure>
+  <div>
+    <p id="liveReadout"></p>
+    <table class="trace reading" id="liveTrace"><thead><tr><th scope="col">Step</th><th scope="col">At P</th></tr></thead><tbody></tbody></table>
+    <p class="small">The drawing and trace use the full values. ≈ marks a rounded number.</p>
+  </div>
+</div>
+
+<h2 id="s3"><span class="tag">Section 3 · check yourself</span>Where does R lie after the join?</h2>
+<div class="exq">
+  <div>
+    <p>The red pixel R is on the other side of the join. It starts <span class="kn">3 pt</span> outside each input circle. The blend range is <span class="kn">12 pt</span>. Find the joined value at R and use its sign to decide where R lies.</p>
+    <div class="choices" role="group" aria-label="Where R lies">
+      <button class="btn" type="button" data-choice="outside" aria-pressed="false">Outside the glass</button>
+      <button class="btn" type="button" data-choice="outline" aria-pressed="false">On the outline</button>
+      <button class="btn" type="button" data-choice="inside" aria-pressed="false">Inside the glass</button>
+    </div>
+    <div class="verdict" id="verdict" role="status"></div>
+    <div id="quizAnswer" hidden>
+      <div class="calc" id="quizCalc"></div>
+      <p>Zero marks the edge. In the picture, the purple outline goes through R.</p>
+    </div>
+  </div>
+  <figure>
+    <div class="stage"><canvas id="quizMap" role="img" aria-label="Enlarged screen view at the red pixel R"></canvas></div>
+    <figcaption id="quizCaption"></figcaption>
+  </figure>
+</div>
+
+<h2 id="s4"><span class="tag">Section 4 · Metal</span>Return one value for the outline</h2>
+<p><code>smoothUnion</code> gets two signed distances and a blend range in pt. It returns one value in pt. A zero blend range uses the plain join directly, so the division always has a positive denominator.</p>
+<div class="codebar"><button class="btn" type="button" data-copy="metal">Copy Metal</button><span class="small" role="status"></span></div>
+<pre class="code"><code id="metal">static float smoothUnion(float a, float b, float k) {
+    float plain = min(a, b);
+    if (k &lt;= 0.0f) return plain;
+
+    float gap = abs(a - b);
+    float remaining = max(k - gap, 0.0f);
+    float lowering = (remaining * remaining) / (4.0f * k);
+    return plain - lowering;
+}</code></pre>
+<table class="trace reading codeLines"><thead><tr><th scope="col">Line</th><th scope="col">What it does at the worked P</th></tr></thead><tbody>
+  <tr><th scope="row"><code>smoothUnion(…)</code></th><td>Gets <code>a</code> = <span class="kn">1.5 pt</span> from the moving glass, <code>b</code> = <span class="kn">2.5 pt</span> from the button circle, and <code>k</code> = <span class="kn">12 pt</span> from the caller.</td></tr>
+  <tr><th scope="row"><code>float plain</code></th><td>Keeps 1.5 pt, the smaller reading.</td></tr>
+  <tr><th scope="row"><code>if (k &lt;= 0.0f)</code></th><td>12 is positive, so the function continues.</td></tr>
+  <tr><th scope="row"><code>float gap</code></th><td><code>abs</code> drops the minus sign from −1 pt, giving 1 pt.</td></tr>
+  <tr><th scope="row"><code>float remaining</code></th><td>12 − 1 gives 11 pt left. <code>max</code> keeps the larger of 11 and 0.</td></tr>
+  <tr><th scope="row"><code>float lowering</code></th><td>11 × 11 gives 121 square points. Divide by 4 × 12 = 48 pt to get about 2.5208 pt.</td></tr>
+  <tr><th scope="row"><code>return plain - lowering</code></th><td>Returns about −1.0208 pt. P lies inside the joined glass.</td></tr>
+</tbody></table>
+
+<div class="navfoot">
+  <a href="../chapter-11/lesson-11-04-the-lens-on-the-menu.html">← Lesson 11.4 · The lens on the menu</a>
+  <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Next in the plan · 12.2 The outline between button and menu</a>
+</div>
+</main>
+<div id="tip" role="dialog" aria-label="Point details"><button class="tclose" id="tipClose" type="button" aria-label="Close point details">×</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const KN=x=>`<span class="kn">${x}</span>`;
+const DARKC={'#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848','#cbd5e1':'#44516a','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)','rgba(168,85,247,0.45)':'rgba(192,132,252,0.5)','rgba(221,214,254,0.86)':'rgba(72,56,112,0.9)',
+  '#3730a3':'#c7d2fe','#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4','#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd','#be123c':'#fda4af','#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74','#075985':'#7dd3fc','#d97706':'#fbbf24'};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const C=c=>isDark()?(DARKC[c]||c):c;
+/* ---------- 2D drawing helpers (solid strokes, dark halo) ---------- */
+const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+function halo(ctx,draw,color,w=2.5){for(const [lw,c] of [[w+3.5,C('rgba(17,24,39,0.92)')],[w,color]]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();draw();ctx.stroke()}}
+function line(ctx,x1,y1,x2,y2,color,w=2.5){halo(ctx,()=>{ctx.moveTo(x1,y1);ctx.lineTo(x2,y2)},color,w)}
+function arrow(ctx,x1,y1,x2,y2,color,w=3,head=13){const L=Math.hypot(x2-x1,y2-y1);if(L<0.5)return;head=Math.min(head,L*0.55);const a=Math.atan2(y2-y1,x2-x1),bx=x2-head*Math.cos(a),by=y2-head*Math.sin(a);line(ctx,x1,y1,bx,by,color,w);
+  const s=head*0.55;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(bx+s*Math.sin(a),by-s*Math.cos(a));ctx.lineTo(bx-s*Math.sin(a),by+s*Math.cos(a));ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=C('#111827');ctx.stroke()}
+
+const tip = $('tip');
+let tipOwner;
+function openTip(button, getDetails) {
+  const [name,role,coordinates] = getDetails();
+  $('tipBody').textContent = `${name} · ${role} · ${coordinates}`;
+  tipOwner?.setAttribute('aria-expanded','false');
+  tipOwner = button;
+  button.setAttribute('aria-expanded','true');
+  tip.classList.add('open');
+  const rect = button.getBoundingClientRect();
+  tip.style.left = `${clamp(rect.left,8,innerWidth-tip.offsetWidth-8)}px`;
+  tip.style.top = `${rect.bottom+10+tip.offsetHeight <= innerHeight ?
+    rect.bottom+10 : Math.max(8,rect.top-tip.offsetHeight-10)}px`;
+}
+function closeTip(restoreFocus=false) {
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded','false');
+  if(restoreFocus) tipOwner?.focus();
+  tipOwner = undefined;
+}
+$('tipClose').onclick = () => closeTip(true);
+document.addEventListener('keydown',event => {
+  if(event.key === 'Escape' && tipOwner) closeTip(true);
+});
+document.addEventListener('click',event => {
+  if(!event.target.closest('#tip, .ptdot, .ptlab, .pin')) closeTip();
+});
+window.addEventListener('resize',() => closeTip());
+
+function canvasBackground(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = C('#ffffff');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return ctx;
+}
+function dot(ctx,x,y,fill,r=4) {
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#111827';
+  ctx.stroke();
+}
+function plate(ctx,text,x,y,ink=C('#111827')) {
+  ctx.font = '650 14px '+FT;
+  ctx.textBaseline = 'middle';
+  const width = ctx.measureText(text).width+16;
+  x = clamp(x,6,ctx.canvas.width-width-6);
+  y = clamp(y,5,ctx.canvas.height-29);
+  ctx.fillStyle = C('rgba(255,255,255,0.96)');
+  ctx.strokeStyle = C('#cbd5e1');
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x,y,width,24,5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = ink;
+  ctx.fillText(text,x+8,y+12);
+}
+function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
+  stage.points ??= new Map();
+  let controls = stage.points.get(key);
+  if(!controls) {
+    const dotButton = document.createElement('button');
+    const label = document.createElement('button');
+    for(const button of [dotButton,label]) {
+      button.type = 'button';
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','dialog');
+      const open = () => {
+        if(performance.now() >= (stage.suppressClick ?? 0)) openTip(button,()=>controls.details);
+      };
+      button.onclick = open;
+      button.addEventListener('keydown',e=>{
+        if(e.key!=='Enter') return;
+        e.preventDefault();
+        open();
+      });
+      stage.append(button);
+    }
+    dotButton.className = move ? 'ptdot drag' : 'ptdot xs';
+    label.className = 'ptlab';
+    label.textContent = key;
+    controls = {dotButton,label,details,move};
+    stage.points.set(key,controls);
+    if(move) {
+      dotButton.addEventListener('pointerdown',e=>{
+        if(e.button!==0) return;
+        const start = e;
+        const dragEvents = new AbortController();
+        const options = {signal:dragEvents.signal};
+        let moved = false;
+        dotButton.setPointerCapture(e.pointerId);
+        window.addEventListener('pointermove',event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(!moved && Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3) return;
+          moved = true;
+          closeTip();
+          controls.move(...canvasPoint(stage.querySelector('canvas'),event));
+        },options);
+        const end = event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(moved) stage.suppressClick = performance.now()+250;
+          dragEvents.abort();
+        };
+        window.addEventListener('pointerup',end,options);
+        window.addEventListener('pointercancel',end,options);
+      });
+      dotButton.addEventListener('keydown',e=>{
+        const by = {ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+        if(!by) return;
+        e.preventDefault();
+        controls.nudge?.(...by);
+      });
+    }
+  }
+  Object.assign(controls,{details,move,nudge});
+  controls.used = true;
+  const {dotButton,label} = controls;
+  const cv = stage.querySelector('canvas');
+  const [x,y] = xy;
+  const left = `${100*x/cv.width}%`, top = `${100*y/cv.height}%`;
+  dotButton.style.left = left;
+  dotButton.style.top = top;
+  dotButton.style.background = fill;
+  label.style.left = `clamp(17px, calc(${left} + ${offset[0]}px), calc(100% - 17px))`;
+  label.style.top = `clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  for(const button of [dotButton,label]) {
+    button.hidden = false;
+    button.setAttribute('aria-label',details.join(', '));
+  }
+}
+function beginPoints(stage) {
+  stage.points?.forEach(p=>p.used=false);
+}
+function endPoints(stage) {
+  stage.points?.forEach(p=>{if(!p.used) p.dotButton.hidden = p.label.hidden = true});
+}
+const canvasPoint = (canvas,e) => {
+  const box = canvas.getBoundingClientRect();
+  return [(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height];
+};
+
+const glass = {x:316.8, y:780.6, radius:37.5};
+const buttonCircle = {x:342.3, y:809.6, radius:15};
+const workedPixel = {x:352.8, y:795.6};
+const blendRange = 12;
+const screen = {width:402, height:874};
+const bounds = {left:274, right:376, top:741, bottom:831};
+const mapCenter = {x:325, y:786};
+const number = (value, digits=4) => String(Number(value.toFixed(digits))).replace('-', '−');
+const coordinates = point => `(${number(point.x, 3)}, ${number(point.y, 3)}) pt`;
+const fromCircle = (point, circle) => Math.hypot(point.x-circle.x,point.y-circle.y)-circle.radius;
+
+function smoothUnion(a,b,k) {
+  const plain = Math.min(a,b);
+  if(k<=0) return plain;
+  const remaining = Math.max(k-Math.abs(a-b),0);
+  return plain - remaining*remaining/(4*k);
+}
+function trace(point,k) {
+  const clean = value => Math.abs(value)<1e-10 ? 0 : value;
+  const a = clean(fromCircle(point,glass));
+  const b = clean(fromCircle(point,buttonCircle));
+  const plain = Math.min(a,b);
+  const gap = Math.abs(a-b);
+  const difference = clean(k-gap);
+  const remaining = Math.max(difference,0);
+  const square = remaining*remaining;
+  const denominator = 4*k;
+  const lowering = k>0 ? square/denominator : 0;
+  return {a,b,plain,k,gap,difference,remaining,square,denominator,lowering,
+    joined:clean(smoothUnion(a,b,k))};
+}
+function nearest(point,circle) {
+  const dx = point.x-circle.x, dy = point.y-circle.y;
+  const length = Math.hypot(dx,dy);
+  return {x:circle.x+circle.radius*dx/length, y:circle.y+circle.radius*dy/length};
+}
+function crossing(a,b,side) {
+  const dx = buttonCircle.x-glass.x, dy = buttonCircle.y-glass.y;
+  const distance = Math.hypot(dx,dy);
+  const ux = dx/distance, uy = dy/distance;
+  const across = (a*a-b*b+distance*distance)/(2*distance);
+  const height = side*Math.sqrt(a*a-across*across);
+  return {x:glass.x+across*ux-height*uy, y:glass.y+across*uy+height*ux};
+}
+const crease = crossing(glass.radius,buttonCircle.radius,-1);
+const quizPixel = crossing(glass.radius+3,buttonCircle.radius+3,1);
+const presets = {
+  worked:workedPixel,
+  equal:quizPixel,
+  cutoff:crossing(glass.radius, buttonCircle.radius+blendRange,-1)
+};
+const q = nearest(workedPixel,glass);
+const t = nearest(workedPixel,buttonCircle);
+const worked = trace(workedPixel,blendRange);
+const solved = trace(quizPixel,blendRange);
+
+const eq = lines => lines.map(value=>`<span class="eq">${value}</span>`).join('');
+const neg = n => n<0 ? `(${number(n)})` : number(n);
+const rounded = (value, digits=4) => Math.abs(Number(value.toFixed(digits))-value)>1e-10 ? '≈' : '=';
+const withUnit = (name,value,unit='pt') => `${name} ${rounded(value)} ${number(value)} ${unit}`;
+const hardLine = ({a,b,plain}) => `Smaller reading = min(${KN(number(a))}, ${KN(number(b))}) ${rounded(plain)} ${number(plain)} pt`;
+function gapLines({a,b,k,gap,difference,remaining}) {
+  return [
+    `Signed difference = ${number(a)} − ${neg(b)} ${rounded(a-b)} ${number(a-b)} pt`,
+    `Gap = |${number(a-b)}| ${rounded(gap)} ${number(gap)} pt`,
+    `Cutoff minus gap = ${KN(number(k))} − ${number(gap)} ${rounded(difference)} ${number(difference)} pt`,
+    `Amount left = max(${number(difference)}, 0) ${rounded(remaining)} ${number(remaining)} pt`
+  ];
+}
+function dropLines({remaining,square,k,denominator,lowering}) {
+  return [
+    `Square = ${number(remaining)} × ${number(remaining)} ${rounded(square)} ${number(square)} square pt`,
+    `Divisor = 4 × ${number(k)} = ${number(denominator)} pt`,
+    `Lowering = ${number(square)} ÷ ${number(denominator)} ${rounded(lowering)} ${number(lowering)} pt`
+  ];
+}
+const joinedLine = ({plain,lowering,joined}) => `Joined value ${rounded(lowering)==='≈' ? '≈' : '='} ${neg(plain)} − ${number(lowering)} = ${number(joined)} pt`;
+
+$('hardWork').innerHTML = eq([hardLine(worked)]);
+$('gapWork').innerHTML = eq(gapLines(worked));
+$('dropWork').innerHTML = eq(dropLines(worked));
+$('softWork').innerHTML = eq([joinedLine(worked)]);
+$('quizCalc').innerHTML = eq([
+  hardLine(solved),
+  'Gap = |3 − 3| = 0 pt',
+  'Amount left = 12 − 0 = 12 pt',
+  ...dropLines(solved),
+  joinedLine(solved)
+]);
+
+const recording = new Image();
+recording.onload = drawHero;
+recording.src = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgFBgcGBQgHBgcJCAgJDBMMDAsLDBgREg4THBgdHRsYGxofIywlHyEqIRobJjQnKi4vMTIxHiU2OjYwOiwwMTD/2wBDAQgJCQwKDBcMDBcwIBsgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDD/wAARCAGKAoMDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxiiiimAqnDD6irisGGVORVKrNt/q/xoAlo7UUdqACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKpN941dqk/3j9aAEooooAKKKKACiiigAqzbfcP1qtU9r0bmgCeiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACq9yACuABmrFVJHLkbscelADKKKKACiiigAooooAKmtmAyCcE9KhooAvAg9DRVNGKHIqwkqt3waAJKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikZlX7xAqvLMW4XgUASNOqnGCarUUUAFFFFABRRRQAUUUUAFFFFABRRRQAu4+ppRI4/iNNooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96kLsepNNooAUnNJRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRxRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFAGaKmgjDcnoKAEjgLcngVKsKDtn61JRQAgRfQUYX+6PypaKAEwv8AdH5UYX+6PypaKAEwv90flRhf7o/KlwT0pcUAJhf7opNq+gpaKAGmNSMECo2gGPl4qaigCkylTgjFJVyRA6479qpkYODQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAVdVQqgDtVNPvD61doAKKKKACvRPAngHRdd8HXPiHXNYuNOhtp3jkZFUoqjHJyM9687r2r4aWdjqHwS1m11W8FhZy3MoluSAfLGU5waAOeufCXw3jtpXh8cSySqhKKUHzNjgfdrzVCSdp5Y9l5Neg6h4N8EQWNxNa+PIrieONnjh8oDzGAyF/E8V0Xg2Sy8B/CiPxYbCK81XUZRHEZRkJkkKuewABJx1NIDmPg94W0nxXq2qW2sxSSJa2olRUcoQ27BzWb4Pn8IWsGtR+KrSa4nKMtiYwx2sN3p0OdvJr1T4QeLI/Fmoatc3ul2trq0NqA9xbLtWaIk4DD1BHX0rm/gjFHLpnjUyRo5WA4LAHHElAHG+FPBN34j0LVtUgu4YE0pC0kciMS+ELcH8MVy6nKg9MgHFe6fBzxVez/DnWhJDbA6La4gKx43gRlhv9eRXj3iPXbrxJqr6pfxwRzyogZYE2oMDHApgZtFFFABVe4XDZ9asVDdfdFAFeiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAAHBq8pyoI71RqxbvxtNAE1FFFABXsfw2XTdT+EOq6Fd6zZ6bPeXMgVp5FBUfKQdpIyOK8cpCqt95VP1FAHpdx8LdMhgkmXxzpMhjUuFG3LYGcferQ8GX2ieMfhmfBuranFpd/ZyeZbSykBWwSVbng9SCOteR+XH/AHF/KlIB6gH60Ae7fDCx8OeDL3VbObxJZX2pT24MkiOEhjQE4QEnliTk1zvwW1CystM8YLe3lvbmeDEYlkCl/lk6Z69RXle1cY2jH0oKqeoB+ooA9Q+CGraTFoniDQdV1CLT5dThCxSTHapBQqeTxkZziuD8TaOugavJp0eoW+pLEqkXFv8AcbI6fUVmEAjBGfrQAAvAA+lABRRRQAVBcnkCpmIUZNVHbcxNADaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKAcdKKKALEcwIw3BqUEHvVKlBI6GgC7RVMSOP4jS+a/wDeoAt0VU81/wC9R5r/AN6gC3RVTzX/AL1Hmv8A3qALdFVPNf8AvUeY/wDeNAFumtIqjk1VLsR94mm0APklLn2plFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFKitI21FLt6KMmriaTesMvGIl9ZGC0AUqK0f7KA+/eQD6ZNIdNi7Xsf/AHyaAM+irzaYxz5M8Mh9M4/nUEtncxDMkLBfUcj9KAIKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKlt4JLmZYoVLO3QUAMRGkYKilmbgADJNakGlxwAPqD/ADdRAh+b8T2qxGsWmpstyHnIxJMP5L6CoSSSSeSeaAJjdtGuy1jS3T0Qc/iarOzPyxJPvTqTFAEWKKlIpMUAR4qSKaSLhGIHp2pdtJigBZFguB++jCuf40GDVK5spIF3g+ZH/fXt9fSrdPjco3HTuD0NAGRRWheWashlthjHLx+nuKz6ACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAAycCtpFXTrcRD/j4kH7xv7o/u1V0eIBpLuQArCBsB7uelK7NIxZzlick0AP3Zo3VHmigCTdRuqOigCUNRuqKjNAE28UF/pUOaM0AOLc0oaoiaM0ATCQo25Tgiq19AoAnhGEb7yj+E0+pImHKP9xuDQBm0U6WMxSsjdVOKbQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABR9aKdGu+RV/vECgDUYeTZQQDuPMb6np+lQ1PfEG6cDovyj8KgoAKKKKACiiigAoooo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PeoMUAJViw1G80yYS2FzJbuO6HGfqKrmmk0AdvpPxMvYAE1Szju1H8cR8t/8K6uw+IXh24C+bcTWjHtNGSB+I4rxyimnYD6Hsdc0e4UGDVrJweg85Qf1rQa8tDHuF5bYPQ+cv+NfM+1f7o/KjavoKfMKx9EXmvaNYoXu9Ws4wPSUMfyFc1q/xU0eziddKgm1CfGFZx5cYPqc8mvHAoHRR+VLRzMZq+IfEeqeIrkTapclwv3Il4jj+i/1rKooqQCgUUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFAOKKKAJFbIp1RA4NPD0AOooooAKKKKACms2KC+KjJzQAE5NFFFABTkbFNooAmoqNWxTwwNAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUGiigBKKXFIaACkozRQAUUU0tQAMaZTiaSgBKKKKACiiigAooooAKBS0UAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAoJFLuNNooAduNIWJpKKACiiigAooooAKKKKACiiigBcmjcaSigB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240hY0lFAC7jRk0lFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH/9k=';
+const heights = {recording:312,model:312,workMap:310,workZoom:310,liveMap:346,quizMap:300};
+
+function viewFor(id,center,extent) {
+  const canvas = $(id);
+  const width = Math.max(1,Math.round(canvas.parentElement.clientWidth));
+  const height = heights[id];
+  if(canvas.width!==width) canvas.width=width;
+  if(canvas.height!==height) canvas.height=height;
+  const ctx=canvasBackground(canvas);
+  const scale=Math.min((width-20)/extent[0],(height-16)/extent[1]);
+  return {canvas,stage:canvas.parentElement,ctx,scale,
+    x0:center.x-width/(2*scale),y0:center.y-height/(2*scale)};
+}
+const xy = (view,point) => [(point.x-view.x0)*view.scale,(point.y-view.y0)*view.scale];
+const screenPoint = (view,x,y) => ({x:view.x0+x/view.scale,y:view.y0+y/view.scale});
+const palette = {
+  a:'#0f766e', b:'#9d174d', plain:'#475569', soft:'#6b21a8',
+  glassFill:'rgba(221,214,254,0.86)', added:'rgba(168,85,247,0.45)',
+  guide:'#854d0e', pixel:'#d97706', quiz:'#dc2626'
+};
+const rayStart = {x:glass.x+(buttonCircle.x-glass.x)*.75,y:glass.y+(buttonCircle.y-glass.y)*.75};
+const edges = new Map();
+// This ray start is inside both circles. Beyond the plain union, both distances
+// grow along each ray, so each ray crosses the outer edge only once.
+function outline(k) {
+  if(edges.has(k)) return edges.get(k);
+  const points = [];
+  for(let i=0;i<480;i++){
+    const angle=i*Math.PI/240;
+    const dx=Math.cos(angle), dy=Math.sin(angle);
+    const at = length => ({x:rayStart.x+length*dx,y:rayStart.y+length*dy});
+    let lo=0, hi=100;
+    for(let j=0;j<20;j++){
+      const mid=(lo+hi)/2, point=at(mid);
+      if(smoothUnion(fromCircle(point,glass),fromCircle(point,buttonCircle),k)<=0) lo=mid;
+      else hi=mid;
+    }
+    points.push(at((lo+hi)/2));
+  }
+  edges.set(k,points);
+  return points;
+}
+function edgePath(view,k) {
+  const path = new Path2D();
+  const points = outline(k);
+  path.moveTo(...xy(view,points[0]));
+  for(const point of points.slice(1)) path.lineTo(...xy(view,point));
+  path.closePath();
+  return path;
+}
+function circlePath(view,circle) {
+  const path=new Path2D();
+  path.arc(...xy(view,circle),circle.radius*view.scale,0,Math.PI*2);
+  return path;
+}
+function strokePath(ctx,path,ink,width,dashes=[]) {
+  ctx.save();
+  ctx.setLineDash(dashes);
+  ctx.lineWidth=width+2.5;
+  ctx.lineJoin='round';
+  ctx.strokeStyle=C('rgba(17,24,39,0.92)');
+  ctx.stroke(path);
+  ctx.lineWidth=width;
+  ctx.strokeStyle=C(ink);
+  ctx.stroke(path);
+  ctx.restore();
+}
+function drawShapes(view,{inputs=false,plain=false,soft=false,k=blendRange}={}) {
+  const {ctx}=view;
+  if(plain || soft) {
+    ctx.fillStyle=C(palette.glassFill);
+    ctx.fill(edgePath(view,soft?k:0));
+  }
+  if(soft && k>0) {
+    const band = edgePath(view,k);
+    band.addPath(edgePath(view,0));
+    ctx.fillStyle=C(palette.added);
+    ctx.fill(band,'evenodd');
+  }
+  if(inputs) {
+    strokePath(ctx,circlePath(view,glass),palette.a,2);
+    strokePath(ctx,circlePath(view,buttonCircle),palette.b,2);
+  }
+  if(plain) strokePath(ctx,edgePath(view,0),palette.plain,2,[5,5]);
+  if(soft) strokePath(ctx,edgePath(view,k),palette.soft,2.4);
+}
+function labeledPoint(view,key,point,role,ink,offset,move,nudge,customLabel) {
+  const pos = xy(view,point);
+  mark(view.stage,key,pos,[key,role,coordinates(point)],C(ink),offset,move,nudge);
+  const controls = view.stage.points.get(key);
+  if(customLabel) controls.label.textContent=customLabel;
+  if(move) {
+    controls.dotButton.setAttribute('aria-description','Drag to move, or use the arrow keys.');
+    controls.label.onkeydown = event => {
+      const by={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[event.key];
+      if(!by) return;
+      event.preventDefault();
+      nudge(...by);
+    };
+  }
+  return pos;
+}
+function segment(view,start,end,ink,width=2) {
+  const [x0,y0]=xy(view,start),[x1,y1]=xy(view,end);
+  line(view.ctx,x0,y0,x1,y1,C(ink),width);
+}
+function scaleBar(view,length,ink,right=false) {
+  const {ctx,canvas,scale}=view;
+  const x=right ? canvas.width-67 : 12, y=canvas.height-14, end=x+length*scale;
+  line(ctx,x,y,end,y,C(ink),1.5);
+  line(ctx,x,y-4,x,y+4,C(ink),1.5);
+  line(ctx,end,y-4,end,y+4,C(ink),1.5);
+  plate(ctx,`${length} pt`,x,y-32,C(ink));
+}
+
+const heroCenter = {x:320,y:786};
+const heroExtent = [126,106];
+const recordedBottom = 815;
+const modelBottom = buttonCircle.y+buttonCircle.radius;
+function edgeGuide(view,y,label,photo=false) {
+  const {ctx,canvas}=view;
+  const [x,edgeY]=xy(view,{x:buttonCircle.x,y});
+  const stop = Math.min(canvas.width-84,x+37);
+  ctx.save();
+  ctx.setLineDash([4,5]);
+  line(ctx,x,edgeY-52,x,edgeY+17,photo?'#fbbf24':C(palette.guide),1.5);
+  ctx.restore();
+  line(ctx,x,edgeY,stop,edgeY,photo?'#fbbf24':C(palette.guide),2);
+  plate(ctx,label,stop,edgeY-12);
+}
+function drawHero() {
+  const observed=viewFor('recording',heroCenter,heroExtent);
+  if(recording.complete && recording.naturalWidth){
+    const {ctx,x0,y0,scale}=observed;
+    ctx.fillStyle='#19191b';
+    ctx.fillRect(0,0,observed.canvas.width,observed.canvas.height);
+    ctx.drawImage(recording,-x0*scale,(624-y0)*scale,screen.width*scale,246*scale);
+    edgeGuide(observed,recordedBottom,'≈ 815 pt',true);
+  }
+  const model=viewFor('model',heroCenter,heroExtent);
+  drawShapes(model,{plain:true,soft:true});
+  edgeGuide(model,modelBottom,'824.6 pt');
+  scaleBar(model,10,palette.plain);
+  const [x,y]=xy(model,crease);
+  const startX=Math.min(model.canvas.width-78,x+43);
+  const startY=y-33;
+  arrow(model.ctx,startX,startY,x,y,C(palette.plain),2,8);
+  plate(model.ctx,'Crease',startX-5,startY-24);
+}
+
+const captions = [
+  ['Screen view. Follow each colored line from the center of its circle through the outline to P.',
+   'Same P, enlarged. The teal stretch from Q to P is 1.5 pt. The pink stretch from T to P is 2.5 pt.'],
+  ['Screen view. The dashed plain union traces the outside of both circles.',
+   'Same P, enlarged. The dashed edge turns at the crease. P is outside that edge.'],
+  ['Screen view. The two distances are read at the same pixel, P.',
+   'Same P, enlarged. Compare the lengths of QP and TP. The 1 pt gap is the difference between the two lengths.'],
+  ['Screen view. Purple marks the rounded outline. The purple tint deepens where the smooth union adds glass.',
+   'Same P, enlarged. The dashed edge leaves P outside. The purple edge puts P inside.']
+];
+function drawWorked() {
+  const map=viewFor('workMap',mapCenter,[112,94]);
+  const zoom=viewFor('workZoom',workedPixel,[19,16]);
+  const showsDistances=step===0 || step===2;
+  for(const view of [map,zoom]){
+    beginPoints(view.stage);
+    drawShapes(view,{inputs:showsDistances,plain:!showsDistances,soft:step===3});
+    if(showsDistances) {
+      segment(view,glass,workedPixel,palette.a);
+      segment(view,buttonCircle,workedPixel,palette.b);
+    }
+    scaleBar(view,view===map?10:2,palette.plain,view===zoom);
+  }
+  if(showsDistances){
+    labeledPoint(map,'A',glass,'center of the moving glass',palette.a,[-22,-20]);
+    labeledPoint(map,'B',buttonCircle,'center of the small button circle',palette.b,[20,14]);
+    const [px,py]=xy(zoom,workedPixel),[qx,qy]=xy(zoom,q),[tx,ty]=xy(zoom,t);
+    line(zoom.ctx,qx,qy,qx-22,qy-26,C(palette.a),1.25);
+    line(zoom.ctx,tx,ty,tx-24,ty+22,C(palette.b),1.25);
+    labeledPoint(zoom,'Q',q,'nearest place to P on the moving glass',palette.a,[-31,-29]);
+    labeledPoint(zoom,'T',t,'nearest place to P on the button circle',palette.b,[-34,28]);
+    line(zoom.ctx,(px+qx)/2,(py+qy)/2,px+27,py-43,C(palette.a),1.25);
+    line(zoom.ctx,(px+tx)/2,(py+ty)/2,px+27,py+39,C(palette.b),1.25);
+    plate(zoom.ctx,'1.5 pt',px+27,py-55,C(palette.a));
+    plate(zoom.ctx,'2.5 pt',px+27,py+27,C(palette.b));
+  }
+  if(step===1){
+    const [x,y]=xy(zoom,crease);
+    const [qx,qy]=xy(zoom,q);
+    line(zoom.ctx,qx,qy,qx-22,qy-24,C(palette.a),1.25);
+    labeledPoint(zoom,'Q',q,'nearest place to P on the moving glass',palette.a,[-29,-26]);
+    arrow(zoom.ctx,x+23,y+40,x,y,C(palette.plain),2,8);
+    plate(zoom.ctx,'Crease',x+16,y+39);
+  }
+  labeledPoint(map,'P',workedPixel,'the worked pixel',palette.pixel,[21,-20]);
+  labeledPoint(zoom,'P',workedPixel,'the same worked pixel',palette.pixel,[23,showsDistances?0:-20]);
+  endPoints(map.stage);
+  endPoints(zoom.stage);
+  [$('mapCaption').textContent,$('zoomCaption').textContent]=captions[step];
+}
+
+let step=0;
+const sections = [...document.querySelectorAll('#stepText .step')];
+const stepButtons = sections.map((section,index)=>{
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn stepCard';
+  button.innerHTML = `<span class="stepNumber">${index+1}</span>${section.querySelector('h3').textContent}`;
+  button.onclick = ()=>setStep(index);
+  li.append(button);
+  $('steps').append(li);
+  return button;
+});
+const narrowSteps = matchMedia('(max-width: 650px)');
+function setStep(next) {
+  closeTip();
+  step = clamp(next,0,sections.length-1);
+  const count = narrowSteps.matches ? 3 : sections.length;
+  const first = clamp(step-1,0,sections.length-count);
+  $('steps').style.setProperty('--shown-steps',count);
+  $('stepCount').textContent = `Step ${step+1} of ${sections.length}`;
+  $('stepBack').disabled = step===0;
+  $('stepNext').disabled = step===sections.length-1;
+  sections.forEach((section,index)=>{
+    section.hidden = index!==step;
+    const button = stepButtons[index];
+    button.parentElement.hidden = index<first || index>=first+count;
+    if(index===step) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  drawWorked();
+  if(document.activeElement.hidden || document.activeElement.closest("[hidden]")) stepButtons[step].focus();
+}
+$('stepBack').onclick = ()=>setStep(step-1);
+$('stepNext').onclick = ()=>setStep(step+1);
+document.querySelector('.stepnav').addEventListener('keydown',e=>{
+  if(e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+  e.preventDefault();
+  setStep(step+(e.key==='ArrowLeft' ? -1 : 1));
+  stepButtons[step].focus();
+});
+narrowSteps.addEventListener('change',()=>setStep(step));
+
+const live = {point:{...workedPixel},k:blendRange};
+let liveView;
+const sideOf = value => value<0 ? 'inside' : value>0 ? 'outside' : 'on the outline of';
+function setLive(point) {
+  live.point = {x:clamp(point.x,bounds.left,bounds.right),y:clamp(point.y,bounds.top,bounds.bottom)};
+  drawLive();
+}
+const moveLive = (x,y) => setLive(screenPoint(liveView,x,y));
+const nudgeLive = (dx,dy) => setLive({x:live.point.x+dx,y:live.point.y+dy});
+function drawLive() {
+  const view=liveView=viewFor('liveMap',mapCenter,[112,106]);
+  const result=trace(live.point,live.k);
+  beginPoints(view.stage);
+  drawShapes(view,{inputs:true,plain:live.k>0,soft:true,k:live.k});
+  scaleBar(view,10,palette.plain);
+  labeledPoint(view,'P',live.point,'pixel to test',palette.pixel,[21,-20],moveLive,nudgeLive);
+  endPoints(view.stage);
+  $('liveReadout').textContent=`P ${coordinates(live.point)} is ${sideOf(result.joined)} the joined glass.`;
+  const rows = [
+    ['Read both distances',eq([
+      withUnit('a · moving glass',result.a),
+      withUnit('b · button circle',result.b)
+    ])],
+    ['Keep the smaller value',withUnit('Smaller reading',result.plain)],
+    ['Find how much to lower it',eq([
+      withUnit('Gap between a and b',result.gap),
+      withUnit('Amount left after the cutoff',result.remaining),
+      result.k===0 ? 'Blend range is 0 pt. The plain value is used.' : withUnit('Lowering',result.lowering)
+    ])],
+    ['Draw the rounded outline',withUnit('Joined value',result.joined)]
+  ];
+  $('liveTrace').tBodies[0].innerHTML=rows.map(([title,values])=>
+    `<tr><th scope="row">${title}</th><td class="f">${values}</td></tr>`).join('');
+}
+document.querySelectorAll('[data-blend]').forEach(button=>{
+  button.onclick=()=>{
+    live.k=Number(button.dataset.blend);
+    document.querySelectorAll('[data-blend]').forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
+    drawLive();
+  };
+});
+document.querySelectorAll('[data-preset]').forEach(button=>{
+  button.onclick=()=>setLive(presets[button.dataset.preset]);
+});
+
+let answer;
+const feedback = {
+  outside:'The plain join would leave R outside. Use the zero gap to find how much the smaller reading falls.',
+  outline:'Yes. The lowering uses the full blend range here and takes the smaller reading to zero.',
+  inside:'The equal readings give the largest lowering, 3 pt. Compare that with how far R starts outside.'
+};
+function drawQuiz() {
+  const view=viewFor('quizMap',quizPixel,[33,26]);
+  beginPoints(view.stage);
+  drawShapes(view,{inputs:!answer,plain:!!answer,soft:!!answer});
+  if(!answer){
+    for(const [circle,ink,offset] of [[glass,palette.a,-44],[buttonCircle,palette.b,26]]){
+      const onCircle=nearest(quizPixel,circle);
+      segment(view,onCircle,quizPixel,ink);
+      const [x,y]=xy(view,onCircle);
+      const left=x+offset;
+      line(view.ctx,x,y,left+(offset<0?35:0),y-23,C(ink),1.25);
+      plate(view.ctx,'3 pt',left,y-38,C(ink));
+    }
+  }
+  labeledPoint(view,'R',quizPixel,'pixel to test on the other side of the join',palette.quiz,[22,-18]);
+  endPoints(view.stage);
+  scaleBar(view,4,palette.plain);
+  $('quizCaption').textContent=answer ?
+    'Enlarged screen view in pt. The purple line goes through R. The dashed plain edge leaves R outside.' :
+    'Enlarged screen view in pt. The red R lies 3 pt from each of the two colored outlines.';
+}
+document.querySelectorAll('[data-choice]').forEach(button=>{
+  button.onclick=()=>{
+    answer=button.dataset.choice;
+    document.querySelectorAll('[data-choice]').forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
+    $('verdict').textContent=feedback[answer];
+    $('verdict').className=`verdict ${answer==='outline'?'ok':'no'}`;
+    $('quizAnswer').hidden=false;
+    drawQuiz();
+  };
+});
+
+for(const button of document.querySelectorAll('[data-copy]')) {
+  button.onclick = async ()=>{
+    const content = $(button.dataset.copy), status = button.nextElementSibling;
+    try {
+      await navigator.clipboard.writeText(content.textContent);
+      status.textContent = 'Copied.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      status.textContent = 'Selected. Use your copy shortcut.';
+    }
+  };
+}
+
+window.onThemeChange = ()=>{
+  closeTip();
+  drawHero();
+  drawWorked();
+  drawLive();
+  drawQuiz();
+};
+const observer=new ResizeObserver(entries=>{
+  const draw = new Set(entries.map(entry=>entry.target.querySelector('canvas').id));
+  if(draw.has('model') || draw.has('recording')) drawHero();
+  if(draw.has('workMap') || draw.has('workZoom')) drawWorked();
+  if(draw.has('liveMap')) drawLive();
+  if(draw.has('quizMap')) drawQuiz();
+});
+document.querySelectorAll('.stage').forEach(stage=>observer.observe(stage));
+drawHero();
+setStep(0);
+drawLive();
+drawQuiz();
+</script>
+</body>
+</html>
