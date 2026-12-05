@@ -167,8 +167,6 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   .turnPanel .small{margin:8px 0 0;font-size:13px}
   .turnWalk{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
   .turnWalk .btn{padding:3px 9px;font-size:13.5px}
-  .turnHold{margin:0 0 8px;font-size:13.5px;color:var(--cap)}
-  .turnHold b{color:var(--ink)}
   .turnWay{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
   .turnWay b{display:block;font-size:14.5px}
   .turnWay span{display:block;margin-top:2px}
@@ -218,7 +216,7 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   .pin.g,.pin.rimpt{background:#93c5fd}.pin.k,.pin.mark{background:#e2e8f0}.pin.redend{background:#fca5a5}.pin.lvl{background:#fde68a}
   .pin.slide{background:#5eead4;z-index:8}
   .pin.proofEarlier{opacity:.64}
-  .pin.proofEarlier:hover,.pin.proofEarlier:focus-visible{opacity:1}
+  .pin.proofEarlier:focus-visible{opacity:1}
   .pinChip.d{background:#f8fafc}
   .heroFrames{display:grid;grid-template-columns:repeat(2,minmax(0,570px));gap:24px;align-items:start}
   .quizGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,460px);gap:22px;align-items:start}
@@ -329,7 +327,7 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
     <div class="prose">
       <p>Now look at every pixel that reads the purple “Tab”. The dots on the lifted screen result are those pixels. They come from a grid whose columns are 3 pt apart, with a pixel every 1.5 pt down each column. An arrow runs from each dot to the point of the letters that it shows. Under the straight top edge they all read the same way: toward the bottom of the screen.</p>
       <p>Orange pixels lie before the fold line. Their arrows are long, and they cross: a pixel nearer the outline reads a point deeper inside. Gray pixels lie past the fold line. Their arrows get shorter from one pixel to the next and do not cross. Both groups end on the feet of the letters. No arrow ends on the upper part of the letters, in the dark band.</p>
-      <p>Move the pointer over the arrows. The list on the right shows the numbers of the nearest pixel, and the model draws that pixel’s line from its own Q. Click to hold the pixel. Click again to let it go. The Arrows buttons show one group at a time.</p>
+      <p>Click a dot or its arrow. The list on the right shows that pixel’s numbers, and the model draws its line from Q. The Arrows buttons show one group at a time.</p>
     </div>
   </section>
   <section class="tstep" hidden>
@@ -369,7 +367,7 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
       </div>
       <div class="ctl" id="turnAngles" role="group" aria-label="View presets"><span class="ctlname">View</span></div>
     </div>
-    <figcaption>Drag the model to turn it. Control-scroll or Command-scroll to zoom. Seen from the side, the model leaves out the half of the rim that would stand in front of the slice. Drag the lettered pixels along the slice, and Q along the outline. In Step 6, move the pointer over the arrows, and click to hold one pixel. Lengths are in pt. The lifted screen result is a display aid: on the device it lies on the screen.</figcaption>
+    <figcaption>Drag the model to turn it. Control-scroll or Command-scroll to zoom. Seen from the side, the model leaves out the half of the rim that would stand in front of the slice. Drag the lettered pixels along the slice, and Q along the outline. In Step 6, click a dot or its arrow to inspect one pixel. Lengths are in pt. The lifted screen result is a display aid: on the device it lies on the screen.</figcaption>
   </figure>
   <aside class="turnPanel" aria-labelledby="turnPanelTitle">
     <div class="turnHead">
@@ -391,10 +389,9 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
         <li><span class="sw" style="background:#cbd5e1"></span><span><b><span id="turnKeepCount"></span> gray pixels</b> lie past the fold line. Their arrows do not cross.</span></li>
       </ul>
       <p class="small">The pixels come from a grid, 3 pt apart across and 1.5 pt apart inward, so this is a thinned-out view of all the pixels that read the letters.</p>
-      <p class="small"><b>Move the pointer over the arrows</b> to see one pixel’s numbers here. Click to hold that pixel. Click again to let it go. The two buttons above go through the pixels in order of depth.</p>
+      <p class="small"><b>Click a dot or its arrow</b> to see that pixel’s numbers. Click it again or choose <b>All pixels</b> to return to this view. The two buttons above go through the pixels in order of depth.</p>
     </div>
     <div id="turnPixelPart" hidden>
-      <p class="turnHold" id="turnHold" hidden></p>
       <div class="turnWork" id="turnFoldWork" hidden><h5>Where the fold line lies</h5><div class="calc" id="turnFoldLines"></div></div>
       <ul class="turnList" id="turnList"></ul>
       <div class="turnWay" id="turnWay" hidden></div>
@@ -873,7 +870,7 @@ const turnInk = {back:'#ffaf75',keep:'#cbd5e1',depth:'#5eead4',height:'#93c5fd',
 // slice: the upright slice is shown. foldLine: the fold line is marked. bands: the bands that the fold makes are tinted too. bandNames: and named.
 // statics: the pixels that read “Tab” are shown, each with its arrow.
 // group: which of those arrows are drawn strong: 'back' (pixels before the fold line), 'keep' (past it) or 'all'.
-// probe: in the letter step, the screen place of the one pixel that the list describes. held: a click keeps it there.
+// probe: the screen position of the selected letter pixel.
 // bare: the pixels are shown without their arrows (the question, before it is answered).
 function makeView(canvas,stage,turn) {
   return {canvas,stage,ctx:canvas.getContext('2d'),TS:{W:1180,H:660,B:2,k:1},
@@ -1061,14 +1058,14 @@ function turnLetter() {
   }
   return SC.letterPixels = list;
 }
-// The one pixel that the list describes in the letter steps: the pixel under the pointer, or the pixel that was clicked.
+// The selected letter pixel that the list describes.
 // Its line starts at Q, its nearest outline point, and runs straight inward through the pixel.
 function turnProbe() {
   const at = turn.probe;
   if(!at || !turn.statics || turn.slice) return null;
   const pixel = turnPixelAt(at.x,at.y), r = turnRead(pixel.depth);
   const slice = {q:{x:at.x+pixel.ox*pixel.depth,y:at.y+pixel.oy*pixel.depth},inward:{x:-pixel.ox,y:-pixel.oy}};
-  return {...pixel,r,slice,held:at.held,group:turnGroupOf(pixel.depth),source:{x:at.x-pixel.ox*r.push,y:at.y-pixel.oy*r.push}};
+  return {...pixel,r,slice,group:turnGroupOf(pixel.depth),source:{x:at.x-pixel.ox*r.push,y:at.y-pixel.oy*r.push}};
 }
 // The letter pixel whose arrow passes nearest to a place on the drawing, at most 18 px away. Faint arrows are not picked.
 // Where several arrows pass about equally near (within 2.5 px), the one whose pixel is nearer wins, so pointing at a dot picks that dot.
@@ -1341,7 +1338,7 @@ function turnNumber(ctx,text,point) {
 function drawTurnScene() {
   turnShade(turn.max);
   const ctx = turnCtx, lift = turn.lift, w = lens.width, reach = SC.reach, probe = turnProbe();
-  // The names of the bands and the layers hang on the step's own slice. The pixel under the pointer brings its own line from its own Q.
+  // The names of the bands and the layers hang on the step's own slice. The selected pixel brings its own line from Q.
   const stepSlice = turnActive(), stepSide = turnSide(stepSlice);
   const slice = probe ? probe.slice : stepSlice, side = probe ? turnSide(slice) : stepSide;
   const bend = readTurn(turnSettings()), hot = turn.hot;
@@ -1732,7 +1729,7 @@ function drawTurnPanel() {
   const listed = probe ? [] : turn.pair.map(key=>turn.px.find(p=>p.key===key && p.on)).filter(Boolean).map(p=>({key:p.key,r:turnRead(p.depth)}));
   const first = probe ? {key:'P',r:probe.r} : listed[0], second = listed[1];
   const letters = turn.statics && !turn.slice, overview = letters && !probe;
-  $('turnPanelTitle').textContent = probe ? (probe.held ? 'The pixel you clicked' : 'The pixel under the pointer')
+  $('turnPanelTitle').textContent = probe ? 'Selected pixel'
     : second ? `From ${first.key} to ${second.key}` : first ? `Pixel ${first.key}` : overview ? 'Pixels that read “Tab”' : 'The three layers';
   $('turnLayers').hidden = Boolean(first) || overview;
   $('turnOverview').hidden = !overview;
@@ -1740,7 +1737,6 @@ function drawTurnPanel() {
   $('turnKeyFixed').hidden = !turn.statics;
   $('turnWalk').hidden = !letters;
   $('turnAll').hidden = !probe;
-  $('turnHold').hidden = !probe;
   $('turnWay').hidden = !probe;
   if(overview) {
     const list = turnLetter(), back = list.filter(p=>turnGroupOf(p.depth)==='back').length;
@@ -1748,8 +1744,6 @@ function drawTurnPanel() {
     $('turnKeepCount').textContent = list.length-back;
   }
   if(probe) {
-    const hold = probe.held ? '<b>Held.</b> Click the model again to follow the pointer.' : '<b>Follows the pointer.</b> Click the model to hold this pixel.';
-    if($('turnHold').innerHTML!==hold) $('turnHold').innerHTML = hold;
     $('turnWay').innerHTML = `<b>Which way the pixel reads</b>
       <span>Straight away from Q, the point of the outline nearest to the pixel.</span>
       <span>Pixel: ${coords(probe)}.</span>
@@ -2014,24 +2008,21 @@ $('turnStatics').onchange = event=>{
   turn.probe = null;
   drawTurn();
 };
-// The list follows one pixel of a letter step. held: it stays on that pixel until the next click on the model.
-function setTurnProbe(pixel,held) {
-  const now = turn.probe;
-  if(!pixel && !now) return;
-  if(pixel && now && now.x===pixel.x && now.y===pixel.y && now.held===held) return;
-  turn.probe = pixel ? {x:pixel.x,y:pixel.y,held} : null;
+// Select one letter pixel, or clear the selection to show the overview.
+function setTurnProbe(pixel) {
+  turn.probe = pixel ? {x:pixel.x,y:pixel.y} : null;
   drawTurn();
 }
-// The two buttons over the list go through the letter pixels from the outline inward, and hold each one.
+// The two buttons over the list select pixels in order of depth.
 function turnWalk(way) {
   const list = turnLetter().filter(p=>turn.group==='all' || turn.group===turnGroupOf(p.depth)).sort((a,b)=>a.depth-b.depth || a.y-b.y || a.x-b.x);
   if(!list.length) return;
   const now = turn.probe ? list.findIndex(p=>p.x===turn.probe.x && p.y===turn.probe.y) : -1;
-  setTurnProbe(list[now<0 ? (way>0 ? 0 : list.length-1) : clamp(now+way,0,list.length-1)],true);
+  setTurnProbe(list[now<0 ? (way>0 ? 0 : list.length-1) : clamp(now+way,0,list.length-1)]);
 }
 $('turnNearer').onclick = ()=>turnWalk(-1);
 $('turnDeeper').onclick = ()=>turnWalk(1);
-$('turnAll').onclick = ()=>setTurnProbe(null,false);
+$('turnAll').onclick = ()=>setTurnProbe(null);
 $('turnMax').oninput = event=>{
   stopTurnPlay();
   turn.max = Number(event.target.value);
@@ -2082,21 +2073,13 @@ new ResizeObserver(()=>{
     try {turnCanvas.setPointerCapture(event.pointerId);} catch {}
     turnCanvas.style.cursor = 'grabbing';
   });
-  // In the letter step the pointer picks the nearest arrow, and the list follows it.
-  // A click holds that pixel. The next click lets it go.
-  const picking = ()=>turn.statics && !turn.slice;
+  // Pick a letter pixel only after a click on the model.
   const pickAt = event=>{
     const box = turnCanvas.getBoundingClientRect();
     return turnPick((event.clientX-box.left)/box.width*TS.W,(event.clientY-box.top)/box.height*TS.H);
   };
   turnCanvas.addEventListener('pointermove',event=>{
-    if(!grab) {
-      if(!picking()) {turnCanvas.style.cursor = 'grab';return;}
-      const pick = pickAt(event);
-      turnCanvas.style.cursor = pick ? 'pointer' : 'grab';
-      if(pick && !(turn.probe && turn.probe.held)) setTurnProbe(pick,false);
-      return;
-    }
+    if(!grab) return;
     if(!grab.moved && Math.hypot(event.clientX-grab.x,event.clientY-grab.y)<3) return;
     grab.moved = true;
     cam.yaw = grab.yaw-(event.clientX-grab.x)*.45;
@@ -2110,11 +2093,9 @@ new ResizeObserver(()=>{
   turnCanvas.addEventListener('pointerup',event=>{
     const click = grab && !grab.moved;
     end();
-    if(!click || !picking()) return;
-    const pick = pickAt(event), now = turn.probe;
-    if(now && now.held) setTurnProbe(pick || now,false);
-    else if(pick || now) setTurnProbe(pick || now,true);
-    if(pick) turnCanvas.style.cursor = 'pointer';
+    if(!click || !turn.statics || turn.slice) return;
+    const pick = pickAt(event), selected = turn.probe;
+    setTurnProbe(pick?.x===selected?.x && pick?.y===selected?.y ? null : pick);
   });
   turnCanvas.addEventListener('pointercancel',end);
   turnCanvas.addEventListener('wheel',event=>{
