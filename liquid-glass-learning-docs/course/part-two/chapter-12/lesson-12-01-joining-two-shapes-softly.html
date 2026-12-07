@@ -108,6 +108,22 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   .distanceCalcs .calc{margin-bottom:0}
   .ptlab{font-weight:750}
   .codeLines th:first-child{width:12em}
+  .edgeComparison{max-width:570px}
+  .dipWalk h4{margin:0 0 8px;font-size:17px}
+  .dipWalk figure{margin:0;min-width:0}
+  .dipPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+  .dipWalk .stage{margin-top:5px}
+  .dipPart{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+  .dipWalk .calc{padding:7px 12px;border-left:3px solid var(--tintLine);background:var(--paper);width:fit-content;max-width:100%}
+  .dipWalk .dipScale{max-width:510px;margin:12px 0}
+  .dipScale figcaption{margin:0 0 6px}
+  .dipScaleEnds{display:flex;justify-content:space-between;font-size:14px;font-weight:650}
+  .dipScaleTrack{position:relative;height:9px;margin:4px 0;background:var(--line)}
+  .dipScaleInterval{position:absolute;inset:0 0 0 var(--worked-gap);background:var(--indigo)}
+  .dipScaleP{position:relative;padding-left:var(--worked-gap);display:flex;align-items:baseline;gap:12px;font-size:14px}
+  .dipScaleP::before{content:"";position:absolute;left:var(--worked-gap);top:-15px;height:16px;border-left:2px solid var(--amber)}
+  .dipScaleP b{margin-left:6px;color:var(--amber)}
+  @media(max-width:850px){.dipPair{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:680px){.distanceCalcs{grid-template-columns:minmax(0,1fr)}.codeLines th:first-child{width:auto}}
 </style>
 </head>
@@ -122,31 +138,32 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
 </header>
 <main class="wrap">
 <h1>Lesson 12.1 — Joining two shapes softly</h1>
-<p class="lead">Watch the lower-right edge of the glass as the Safari menu leaves its button. The edge bulges back toward the button. In our model, a little circle stays on the button while the main glass moves away. You’ll work out why a pixel between their outlines can become part of the glass and round off the join.</p>
+<p class="lead">We want the opening menu and the small circle it leaves on the button to look like one piece of glass. Simply filling both shapes leaves a sharp corner where their edges meet. To round that corner, we draw glass over a few more pixels nearby. This lesson shows how to decide which pixels to add.</p>
 <figure class="heroGrid">
   <div>
-    <div class="stage"><canvas id="recording" role="img" aria-label="Recorded Safari opening with a bright bulge toward the button and a marker at the lower edge"></canvas></div>
-    <figcaption><b>Safari recording.</b> At 0.135 seconds after the touch, the bright bulge points toward the old button. Follow the gold guide through the button’s center to the lower edge of the bright patch. <a href="../../shortcut/lesson-shortcut-safari-menu.html#s5">Opening recording</a></figcaption>
+    <div class="stage"><canvas id="recording" role="img" aria-label="Safari recording with a round bulge at the lower right, toward the button"></canvas></div>
+    <figcaption><b>Safari recording.</b> Look at the bright patch at the lower right, where the glass bulges toward the button. This frame is 0.135 seconds after the touch. <a href="../../shortcut/lesson-shortcut-safari-menu.html#s5">Opening recording</a></figcaption>
   </div>
   <div>
-    <div class="stage"><canvas id="model" role="img" aria-label="Teaching model comparing sharp and rounded outlines near the button"></canvas></div>
-    <figcaption><b>Teaching model preview.</b> The dashed outline has a sharp join. The purple outline rounds that join by adding glass there. The lower edge on the gold guide is about 10 screen points below the recorded edge. Both pictures use the same scale.</figcaption>
+    <div class="stage"><canvas id="model" role="img" aria-label="Two ways to draw the glass. The dashed edge has a sharp corner. The purple edge curves around the corner."></canvas></div>
+    <figcaption><b>Our drawing.</b> The edge is where the glass ends and the page begins. That line is also called the <b>outline</b>. Follow the dashed line to the marked corner. The purple line goes around the corner because the drawing includes the extra pixels between the two lines.</figcaption>
   </div>
 </figure>
-<p><b>Where this is used.</b> In the outline build, Lesson 12.2 gives this rule two signed distances at every pixel and uses the returned value to draw the glass. You’ll see a rounded bulge toward the button while the little circle shrinks away. <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Lesson 12.2 in the plan</a></p>
+<p><b>Where this is used.</b> In Lesson 12.2, the shader uses this decision at every pixel of the opening menu. That gives the moving glass a rounded edge near the button as the small circle shrinks away. <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Lesson 12.2 in the plan</a></p>
 
 <aside class="before">
   <h2>Uses</h2>
   <ul>
-    <li>For a circle, signed distance is the straight-line distance from its center to the pixel, minus the radius. A minus means inside, zero means on the outline, and a plus means outside. We write signed distance as <code>sd</code>. <a href="../../chapters/chapter-09/lesson-09-02-circle-signed-distance-field.html">Lesson 9.2</a></li>
-    <li><code>min(a, b)</code> picks the smaller signed distance. Its result is below zero when the pixel is inside at least one of the shapes. <a href="../../chapters/chapter-09/lesson-09-06-combine-shapes.html">Lesson 9.6</a></li>
+    <li>Signed distance says how far a pixel is from an edge and which side it’s on. Minus means inside, zero means on the edge, and plus means outside. <a href="../../chapters/chapter-09/lesson-09-02-circle-signed-distance-field.html">Lesson 9.2</a></li>
+    <li>The plain way to join two shapes is to fill every pixel that’s inside either of them. <a href="../../chapters/chapter-09/lesson-09-06-combine-shapes.html">Lesson 9.6</a></li>
   </ul>
 </aside>
 
-<h2 id="s1"><span class="tag">Section 1 · worked example</span>Can P belong to the joined glass?</h2>
-<p>Positions on the 402 × 874 pt screen count from the top left. The x direction is right and the y direction is down. All positions and lengths below use screen points (pt). Green marks inputs known before the calculation.</p>
+<h2 id="s1"><span class="tag">Section 1 · worked example</span>Should we draw glass at P?</h2>
+<p><b>Why pick P?</b> We want to see whether the new edge fills the dip where the circles meet. The gold dot P is a test spot in that dip, just outside both circles. If the rounded glass reaches P, the shader should draw glass at that spot.</p>
+<p>The pictures show part of the screen near the button. We still measure positions from the top-left corner of the whole phone screen. The first number, x, counts to the right. The second, y, counts down. Both use screen points (pt). Green marks values we start with.</p>
 <div class="worked">
-  <nav class="stepnav" aria-label="Steps from two distances to one outline">
+  <nav class="stepnav" aria-label="Steps for deciding whether to draw glass at P">
     <div class="stepControls">
       <button class="btn" type="button" id="stepBack">← Back</button>
       <span class="stepCount" id="stepCount" aria-live="polite"></span>
@@ -154,7 +171,7 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
     </div>
     <ol class="stepCards" id="steps"></ol>
   </nav>
-  <div class="ideaGrid">
+  <div class="ideaGrid" id="ordinaryWorkedViews">
     <figure>
       <div class="stage"><canvas id="workMap" role="img" aria-label="Screen view of the moving glass, the circle on the button, and pixel P"></canvas></div>
       <figcaption id="mapCaption"></figcaption>
@@ -166,9 +183,17 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   </div>
   <div class="stepcap" id="stepText">
     <section class="step">
-      <h3>Read both distances</h3>
-      <p>The moving glass is nearly round in the recording. Here we give it a circular outline with center <b>A</b> at <span class="kn">(316.8, 780.6) pt</span> and radius <span class="kn">37.5 pt</span>. These teaching values are close to the measured center and half-width. The second circle keeps the button’s center <b>B</b> at <span class="kn">(342.3, 809.6) pt</span>. We choose a <span class="kn">15 pt</span> radius to show a smaller circle left behind.</p>
-      <p>We choose pixel <b>P</b> at <span class="kn">(352.8, 795.6) pt</span> so both circle distances are easy to check. From each center, follow the line toward P. It reaches the outline of the moving glass at <b>Q</b> and the outline of the button circle at <b>T</b>. Those are the closest places on the two outlines to P.</p>
+      <h3>Find how far P is from each edge</h3>
+      <p>In the left picture, the large teal circle stands for the glass that moves away from the button. <b>A</b> is the dot at its center. To place A, start at the top-left corner of the phone screen. Go <span class="kn">316.8 pt right</span> and <span class="kn">780.6 pt down</span>. We write that position as <b>A = (316.8, 780.6) pt</b>.</p>
+      <p>Look at the teal line from A to <b>L</b> on the left edge of the circle. This distance from the center to the edge is the <b>radius</b>. The circle is <span class="kn">75 pt</span> wide, so its radius is <b>75 ÷ 2 = 37.5 pt</b>. In the Safari frame above, the glass is about 76 pt wide and its middle is near (317, 781) pt. We chose a circle of about that size in the same part of the screen.</p>
+      <p><b>B</b> is the center of the pink circle, where the button was. It is at <span class="kn">(342.3, 809.6) pt</span> on the screen. We choose a <span class="kn">15 pt</span> radius for the smaller piece of glass left behind.</p>
+      <p>The dashed pink path shows how we placed the test dot in the dip. Starting at B, go <span class="kn">10.5 pt right</span> and <span class="kn">14 pt up</span>. We chose these moves because the straight-line distance from B comes out to exactly 17.5 pt, just 2.5 pt beyond the pink circle. The close-up also shows P just outside the teal circle.</p>
+      <div class="calc">
+        <span class="eq">P’s x = <span class="kn">342.3</span> + <span class="kn">10.5</span> = 352.8 pt</span>
+        <span class="eq">P’s y = <span class="kn">809.6</span> − <span class="kn">14</span> = 795.6 pt</span>
+      </div>
+      <p>Now follow the straight teal line from A toward P. It reaches the edge at <b>Q</b> in the close-up. The distance from A to Q is 37.5 pt, the same radius we saw from A to L. Subtract that radius from the full distance from A to P to get the distance from Q to P. For the pink circle, the line from B to P meets its edge at <b>T</b>. Do the same subtraction with its 15 pt radius.</p>
+      <p><code>length</code> uses the horizontal and vertical differences to find the straight-line distance from a center to P. A vertical difference of −14 pt means P is 14 pt above that center.</p>
       <div class="distanceCalcs">
         <div>
           <b>From A to P</b>
@@ -176,48 +201,150 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
             <span class="eq">Right = <span class="kn">352.8</span> − <span class="kn">316.8</span> = 36 pt</span>
             <span class="eq">Down = <span class="kn">795.6</span> − <span class="kn">780.6</span> = 15 pt</span>
             <span class="eq">Center to pixel = length(36, 15) = 39 pt</span>
-            <span class="eq">Moving glass’s sd, a = 39 − <span class="kn">37.5</span> = +1.5 pt</span>
+            <span class="eq">Signed distance a = 39 − <span class="kn">37.5</span> = +1.5 pt</span>
           </div>
         </div>
         <div>
           <b>From B to P</b>
           <div class="calc">
-            <span class="eq">Right = <span class="kn">352.8</span> − <span class="kn">342.3</span> = 10.5 pt</span>
-            <span class="eq">Down = <span class="kn">795.6</span> − <span class="kn">809.6</span> = −14 pt</span>
+            <span class="eq">Right = <span class="kn">10.5 pt</span>, from the dashed path</span>
+            <span class="eq">Down = −<span class="kn">14 pt</span>, because the path goes up</span>
             <span class="eq">Center to pixel = length(10.5, −14) = 17.5 pt</span>
-            <span class="eq">Button circle’s sd, b = 17.5 − <span class="kn">15</span> = +2.5 pt</span>
+            <span class="eq">Signed distance b = 17.5 − <span class="kn">15</span> = +2.5 pt</span>
           </div>
         </div>
       </div>
-      <p>The <code>length</code> helper finds the straight-line distance from the horizontal and vertical moves. Here −14 pt down means 14 pt up. Subtracting each radius leaves the short stretch past that circle’s outline. In the close-up, both stretches end at P. Both distances are positive, so P lies outside both shapes.</p>
+      <p>Those are the two numbers the shader starts with at P. The plus signs tell it that P is 1.5 pt outside the moving glass and 2.5 pt outside the small circle.</p>
     </section>
     <section class="step" hidden>
-      <h3>Keep the smaller value</h3>
-      <p>To draw the two shapes as one, the code can keep the smaller of their two signed distances at every pixel. Outside both shapes, this keeps the distance to the closer outline. At P, the closer outline is the moving glass at Q.</p>
+      <h3>Fill the two circles</h3>
+      <p>First, draw glass wherever a pixel is inside either circle. The dashed line shows where the filled area ends. In the close-up, the teal part of that edge comes from the large circle. The pink part comes from the small circle.</p>
+      <p>The colored parts meet at <b>J</b>. Look at the empty space between them, on the side where P lies. That space comes to a point at J, like a sideways V. J is the sharp corner we want to round.</p>
+      <p>In code, keep the smaller of the two signed distances with <code>min</code>. If either number is negative, the smaller one is negative too, so we draw glass. At P, both numbers are positive.</p>
       <div class="calc" id="hardWork"></div>
-      <p>The result is still positive, so P stays outside. On the outline near P, the visible edge switches from one circle to the other at the marked crease. The directions of the two curves differ there, so they meet at a corner. This is the plain union, meaning the area covered by either shape.</p>
+      <p>The result is +1.5 pt. P lies outside the dashed line, so this rule leaves it out. We call this the <b>plain join</b>.</p>
+    </section>
+    <section class="step dipWalk" hidden>
+      <h3>Add glass across the dip</h3>
+      <div class="dipPair">
+        <figure>
+          <b>Fill the two circles</b>
+          <div class="stage"><canvas id="notchBefore" role="img" aria-label="The teal and pink outlines meet at J. P is in empty space. The segment from P to Q on teal measures 1.5 pt. The segment from P to T on pink measures 2.5 pt."></canvas></div>
+          <figcaption>The dashed teal and pink curves mark where the filled circles end. The curves meet at <b>J</b>, where the empty space narrows to a sharp tip.</figcaption>
+        </figure>
+        <figure>
+          <b>Fill across the dip</b>
+          <div class="stage"><canvas id="notchAfter" role="img" aria-label="Same view and scale. The added glass between the dashed curves and the purple outline covers P. H marks where the two circle readings match on the purple outline."></canvas></div>
+          <figcaption>The purple curve shows where the rounded glass should end. We picked <b>P</b> because the first drawing leaves it empty and the rounded glass should cover it. We’ll use <b>H</b> when we check how the purple curve passes from one circle to the other.</figcaption>
+        </figure>
+      </div>
+
+      <div class="dipPart">
+        <h4>What must change for P to get glass?</h4>
+        <p>Look at the two straight segments from P in the first drawing. The teal segment ends at <b>Q</b>, the closest point on the teal circle’s outline. It measures <span class="kn">1.5 pt</span>. The pink segment ends at <b>T</b>, the closest point on the pink circle’s outline. It measures <span class="kn">2.5 pt</span>.</p>
+        <p>The shader gives each length a sign to record which side of the circle P is on. A plus sign means outside, a minus sign means inside, and zero means the outline passes through P. Both readings at P are positive because both circles leave it empty.</p>
+        <p>To draw the two circles as they are, we need to know whether <em>either</em> circle covers P. The smaller reading answers that question. If either reading is negative, the smaller one is negative too.</p>
+        <div class="calc" id="dipStart"></div>
+        <p>The shader starts with <b>+1.5 pt at P</b>. Taking away exactly 1.5 pt would give zero and put the new outline through P. To put the gold dot inside the glass, we need to take away more than that. The next question is how much to take away at P so the same rule will also give the outline we want at nearby pixels.</p>
+      </div>
+
+      <div class="dipPart">
+        <h4>Where should the extra glass stop?</h4>
+        <div class="dipPair">
+          <figure>
+            <div class="stage"><canvas id="cutoffView" role="img" aria-label="The purple outline crosses the dip and rejoins the teal outline at C. The straight pink segment from C to S measures 12 pt. J is on both circle outlines."></canvas></div>
+            <figcaption>Follow the teal curve up from <b>J</b> to <b>C</b>. The straight pink segment ends at <b>S</b>, the closest point on the pink outline to C.</figcaption>
+          </figure>
+          <div>
+            <p>At <b>J</b>, both circle outlines pass through the same dot. Its teal and pink readings are both 0 pt. We want the purple curve to pass outside J, so the shader must lower J’s value and put J inside the glass.</p>
+            <p>Farther up the teal curve, we want to keep the circle’s own shape. To see where the teal circle can take over, follow its outline up from J. The teal reading stays at zero because you’re on the teal outline. The pink reading grows because the pink outline is getting farther away. The difference between the two readings grows with it. We call that difference the <b>gap</b>. The same comparison works on the pink side of the dip, with the pink reading at zero.</p>
+            <p>We choose <span class="kn">12 pt</span> as the gap at which the shader stops lowering values. A smaller limit would make the purple outline meet the teal curve closer to J, because the gap grows along that curve. With 12 pt, the meeting point is <b>C</b>. The teal reading there is 0 pt, and the pink reading is 12 pt, the length from C to S. The smaller reading is zero, so the plain join already puts C on the outline. Subtract zero at C to keep it there.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="dipPart">
+        <h4>Turn P’s gap into a fraction</h4>
+        <p>At P, we want to know whether one circle is far enough away for the other to take over. Compare the lengths from P to T and from P to Q. Subtract the shorter length from the longer one to find by how much they differ.</p>
+        <div class="calc" id="dipGap"></div>
+        <p>P’s two lengths differ by 1 pt. That puts P near J’s end of the gap scale. J is at 0 pt because both readings there are zero. C is at 12 pt because its readings differ by 12 pt.</p>
+        <figure class="dipScale" id="dipScale">
+          <figcaption>The horizontal scale shows the difference between the two readings at each marked pixel.</figcaption>
+          <div class="dipScaleEnds"><span>J · 0 pt</span><span>C · 12 pt limit</span></div>
+          <div class="dipScaleTrack" aria-hidden="true"><div class="dipScaleInterval"></div></div>
+          <div class="dipScaleP"><b>P · 1 pt</b><span>Colored span runs from P’s gap to the limit.</span></div>
+        </figure>
+        <p>The gap gets <em>bigger</em> toward C, but we need the amount we take away to get <em>smaller</em> and reach zero at C. Measure how far the gap is below 12 pt. Each extra point of gap shortens the colored span by a point. Once the gap reaches 12 pt, use zero for that span, including for any larger gap.</p>
+        <div class="calc" id="dipRemaining"></div>
+        <p>The colored span is 11 pt long at P. We need a fraction so we can take a share of the shader’s maximum subtraction. Divide the 11 pt span by the whole 12 pt scale. A span covering the whole scale gives 1, and a span of zero gives 0.</p>
+        <div class="calc" id="dipFraction"></div>
+        <p>At P the colored span covers 11/12 of the scale. We can use this fraction directly or change how fast it falls near C. The drawings below show why that choice matters.</p>
+      </div>
+
+      <div class="dipPart">
+        <h4>Fade the change gently to zero at C</h4>
+        <p>Suppose we use the fraction directly as the share of the maximum subtraction. In the plot, each extra point of gap makes the blue line fall by the same amount, all the way to 12 pt. Then the line goes flat because the shader has stopped subtracting. In the close-up, this sudden change produces a corner where the blue outline meets the teal circle.</p>
+        <div class="dipPair">
+          <figure>
+            <div class="stage"><canvas id="dipFadePlot" role="img" aria-label="Plot of gap in points against share of maximum subtraction. The blue straight line turns abruptly at a gap of 12 points. The purple squared curve flattens out smoothly there."></canvas></div>
+            <figcaption>Both rules reach zero at a 12 pt gap. Only the purple curve is already flat when it gets there.</figcaption>
+          </figure>
+          <figure>
+            <div class="stage"><canvas id="rejoinView" role="img" aria-label="Close-up of C. Blue turns at C. Purple meets the teal curve in the same direction."></canvas></div>
+            <figcaption>At <b>C</b>, compare the direction of each outline just below the dot with the teal curve just above it.</figcaption>
+          </figure>
+        </div>
+        <p>We want the change to taper off before it stops. Multiply the fraction by itself. Near C the fraction is already small, so this takes a small share of an already small number. If the fraction is 1/12, squaring it gives 1/144. Halve the fraction again and the square drops to a quarter of that. The purple plot gradually levels out at zero. In the drawing that lets the purple outline follow the same direction as the teal curve at C.</p>
+        <p>Now square P’s fraction to find what share of the maximum subtraction we should use at P.</p>
+        <div class="calc" id="dipShare"></div>
+        <p>P gets 121/144 of the maximum. To turn that share into points, we need the maximum itself.</p>
+      </div>
+
+      <div class="dipPart">
+        <h4>Find the amount to take away from P</h4>
+        <p>The maximum sets how far the shader can push a pixel’s starting value down. At a gap of zero, the fraction is 1, and 1 squared is still 1. That pixel gets the full subtraction.</p>
+        <p>Look at <b>H</b> on the purple outline in the second drawing. Above H the teal reading is smaller. Below H the pink reading is smaller. Right at H the readings match. We want the two circles to have equal influence at that spot so the curve turns smoothly as it passes from one side to the other.</p>
+        <p>With the squared rule, setting the maximum to one quarter of the gap limit gives that equal influence. At H, a tiny change to one reading then has half the effect of changing both readings together. The optional calculation below shows where that quarter comes from.</p>
+        <div class="calc" id="dipMaximum"></div>
+        <p>The most the shader takes away is 3 pt. Multiply 3 pt by P’s share to find how many points to take away at the gold dot.</p>
+        <div class="calc" id="dipLowering"></div>
+        <p>The shader takes away about 2.5208 pt at P. Subtract it from the +1.5 pt that came from the two filled circles. The sign of the answer tells us whether P is inside the rounded glass.</p>
+        <div class="calc" id="dipResult"></div>
+        <p><b>P gets glass.</b> Its value has passed through zero and become negative. In the second drawing the purple outline passes outside the gold dot. Repeating the test at the surrounding pixels fills the dip.</p>
+      </div>
+      <details>
+        <summary>Why does the maximum equal one quarter of the gap limit?</summary>
+        <div class="body">
+          <p>Start with the two equal readings at H. Raise both by the same small amount. Their gap stays zero, so the subtraction is unchanged. The smaller reading rises by the full amount, and so does the shader’s result. For the circles to have equal influence at H, raising just one reading should start by raising the result half as fast.</p>
+          <p>Leave one reading alone and raise the other slightly. The smaller reading stays fixed, so the result rises only because the subtraction gets smaller. Call the tiny increase divided by the gap limit <code>u</code>. The share of the maximum falls from 1 to <code>(1 − u)²</code>. Subtract that from 1 to find how much the share fell.</p>
+          <div class="calc">Share lost = 1 − (1 − u)² = u × (2 − u)</div>
+          <p>As <code>u</code> approaches zero, the factor <code>2 − u</code> approaches 2. So a tiny increase in one reading raises the result at an initial rate of twice the maximum divided by the gap limit. To get a rate of one half, the maximum must be one quarter of the gap limit.</p>
+        </div>
+      </details>
     </section>
     <section class="step" hidden>
-      <h3>Find how much to lower it</h3>
-      <p>Near the crease, the two signed distances are close. To round the join, we lower the smaller value there. We choose <code>k</code> = <span class="kn">12 pt</span> as the cutoff for the gap between the readings. Twelve points gives the join a visible bulge near the button. A larger <code>k</code> lets the change reach pixels whose readings differ more and increases the lowering when the readings match.</p>
-      <p>First find the gap between the readings. The bars in <code>|a − b|</code> mean to keep the size of the difference. At P, it measures the difference between the two lengths from Q and T to P.</p>
-      <div class="calc" id="gapWork"></div>
-      <p>Subtract the gap from the cutoff. The result says how far the gap is below 12 pt. Use zero if the gap has reached 12 pt or passed it. Squaring this amount means multiplying it by itself. That makes the lowering fade gently to zero. With gaps of 10, 11 and 12 pt, the amounts left are 2, 1 and 0 pt. Their squares are 4, 1 and 0, all divided by the same 48. The lowering falls by 3 ÷ 48 pt on the first move and only 1 ÷ 48 pt on the move that reaches zero.</p>
-      <div class="calc" id="dropWork"></div>
-      <p>The squared amount is in square points. Dividing by <code>4 × k</code>, a length in points, gives a lowering in points. At equal readings the whole 12 pt is left. Then 12 × 12 gives 144 square points, and 144 ÷ 48 gives the largest lowering, 3 pt.</p>
-    </section>
-    <section class="step" hidden>
-      <h3>Draw the rounded outline</h3>
-      <p>Take the lowering from the previous step away from the smaller signed distance. This is the <a href="../../glossary.html#smooth-union">smooth union</a>, a rule that adds glass around the join.</p>
+      <h3>Decide whether P gets glass</h3>
+      <p>Start with the plain join’s +1.5 pt at P. Subtract the amount we just found, about 2.5208 pt.</p>
       <div class="calc" id="softWork"></div>
-      <p>The new value is negative. P is inside the purple outline, in the tinted area between the old and new edges. The number tells the shader which side of the new outline P is on. Measuring the shortest route from P to the purple edge would be a separate calculation.</p>
-      <p>In Lesson 12.2 the moving glass supplies one reading and the shrinking button circle supplies the other. The build uses the same rule across the screen to get the purple outline, then keeps just the moving glass once the button circle is gone.</p>
+      <p>The result is below zero, so we draw glass at P. In the close-up, P is in the purple area between the two lines. Apply the same rule to every pixel and those added pixels fill in the sharp corner. The purple line passes through the spots where the result is zero. This way of drawing the two shapes as one is called a <a href="../../glossary.html#smooth-union">smooth union</a>.</p>
+      <p>The sign tells the shader whether a point is inside, outside, or on the new edge. To measure the actual distance from P to the purple line, we’d have to find the closest point on that line.</p>
     </section>
   </div>
 </div>
 
+<details class="edgeComparison" id="edgeComparison">
+  <summary>Compare the drawn edge with Safari’s edge</summary>
+  <div class="body">
+    <p>These close-ups compare one spot below the button. In each picture, start at the white dot at the center of the button. Follow the line straight down to the gold dot where the glass ends.</p>
+    <figure>
+      <div class="stage"><canvas id="edgeComparisonView" role="img" aria-label="Close-ups of the Safari recording and the drawing. A bracket between the marked edges shows that the drawn edge is about 10 points lower."></canvas></div>
+      <figcaption>The gold dot in the recording is about 815 pt from the top of the screen. The gold dot in the drawing is 824.6 pt from the top. The bracket shows how much lower the second dot is, about 10 pt.</figcaption>
+    </figure>
+  </div>
+</details>
+
 <h2 id="s2"><span class="tag">Section 2 · live trace</span>Move P across the join</h2>
-<p>Drag P or focus its dot and use the arrow keys to move it 1 pt at a time. First predict what happens at the worked pixel when the blend range goes from 12 to 6 pt. Try it with P in the same place. The purple edge is where the joined value is zero. The dashed edge shows where the plain union ends.</p>
+<p>With P at the worked pixel, predict whether P will still get glass if you change the blend range from 12 pt to 6 pt. Then select <b>6 pt</b> and follow the purple edge past P. To try other pixels, drag P or focus its dot and use the arrow keys to move it 1 pt at a time.</p>
 <div class="ctl" role="group" aria-label="Blend range k">
   <span class="ctlname">Blend range k</span>
   <button class="btn" type="button" data-blend="0" aria-pressed="false">0 pt · plain join</button>
@@ -227,13 +354,13 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
 <div class="ctl" role="group" aria-label="Move P to a preset">
   <span class="ctlname">Move P</span>
   <button class="btn" type="button" data-preset="worked">Worked pixel</button>
-  <button class="btn" type="button" data-preset="equal">Equal readings</button>
-  <button class="btn" type="button" data-preset="cutoff">Gap of 12 pt</button>
+  <button class="btn" type="button" data-preset="equal">Same signed distances</button>
+  <button class="btn" type="button" data-preset="cutoff">Signed distances differ by 12 pt</button>
 </div>
 <div class="traceGrid">
   <figure>
-    <div class="stage pointStage"><canvas id="liveMap" role="img" aria-label="Screen view with draggable pixel P, both input circles and the joined outline"></canvas></div>
-    <figcaption>Screen positions in pt. The dashed edge can disappear under the purple edge where the two joins agree.</figcaption>
+    <div class="stage pointStage"><canvas id="liveMap" role="img" aria-label="Screen view with draggable pixel P, both circles and the edge of the joined shape"></canvas></div>
+    <figcaption>The dashed line is where the plain join ends. The purple line is where the rounded shape ends. Where both rules draw the same edge, the lines overlap.</figcaption>
   </figure>
   <div>
     <p id="liveReadout"></p>
@@ -242,19 +369,19 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   </div>
 </div>
 
-<h2 id="s3"><span class="tag">Section 3 · check yourself</span>Where does R lie after the join?</h2>
+<h2 id="s3"><span class="tag">Section 3 · check yourself</span>Where is R after we round the corner?</h2>
 <div class="exq">
   <div>
-    <p>The red pixel R is on the other side of the join. It starts <span class="kn">3 pt</span> outside each input circle. The blend range is <span class="kn">12 pt</span>. Find the joined value at R and use its sign to decide where R lies.</p>
+    <p>Find the red dot R near the other corner where the circles meet. It starts <span class="kn">3 pt</span> outside each circle. The blend range is <span class="kn">12 pt</span>. Work out how much to subtract from the plain join’s 3 pt. Use the result to decide where R lies.</p>
     <div class="choices" role="group" aria-label="Where R lies">
       <button class="btn" type="button" data-choice="outside" aria-pressed="false">Outside the glass</button>
-      <button class="btn" type="button" data-choice="outline" aria-pressed="false">On the outline</button>
+      <button class="btn" type="button" data-choice="outline" aria-pressed="false">On the edge</button>
       <button class="btn" type="button" data-choice="inside" aria-pressed="false">Inside the glass</button>
     </div>
     <div class="verdict" id="verdict" role="status"></div>
     <div id="quizAnswer" hidden>
       <div class="calc" id="quizCalc"></div>
-      <p>Zero marks the edge. In the picture, the purple outline goes through R.</p>
+      <p>The result is zero, so the purple edge goes through R.</p>
     </div>
   </div>
   <figure>
@@ -263,8 +390,8 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   </figure>
 </div>
 
-<h2 id="s4"><span class="tag">Section 4 · Metal</span>Return one value for the outline</h2>
-<p><code>smoothUnion</code> gets two signed distances and a blend range in pt. It returns one value in pt. A zero blend range uses the plain join directly, so the division always has a positive denominator.</p>
+<h2 id="s4"><span class="tag">Section 4 · Metal</span>Make the decision in code</h2>
+<p>For each pixel, <code>smoothUnion</code> takes the signed distance from each shape and the blend range, all in points. It returns one number in points. Below zero means draw glass, and zero marks the edge. A blend range of zero uses the plain join directly.</p>
 <div class="codebar"><button class="btn" type="button" data-copy="metal">Copy Metal</button><span class="small" role="status"></span></div>
 <pre class="code"><code id="metal">static float smoothUnion(float a, float b, float k) {
     float plain = min(a, b);
@@ -277,12 +404,12 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
 }</code></pre>
 <table class="trace reading codeLines"><thead><tr><th scope="col">Line</th><th scope="col">What it does at the worked P</th></tr></thead><tbody>
   <tr><th scope="row"><code>smoothUnion(…)</code></th><td>Gets <code>a</code> = <span class="kn">1.5 pt</span> from the moving glass, <code>b</code> = <span class="kn">2.5 pt</span> from the button circle, and <code>k</code> = <span class="kn">12 pt</span> from the caller.</td></tr>
-  <tr><th scope="row"><code>float plain</code></th><td>Keeps 1.5 pt, the smaller reading.</td></tr>
+  <tr><th scope="row"><code>float plain</code></th><td>Keeps 1.5 pt, the smaller signed distance.</td></tr>
   <tr><th scope="row"><code>if (k &lt;= 0.0f)</code></th><td>12 is positive, so the function continues.</td></tr>
   <tr><th scope="row"><code>float gap</code></th><td><code>abs</code> drops the minus sign from −1 pt, giving 1 pt.</td></tr>
   <tr><th scope="row"><code>float remaining</code></th><td>12 − 1 gives 11 pt left. <code>max</code> keeps the larger of 11 and 0.</td></tr>
-  <tr><th scope="row"><code>float lowering</code></th><td>11 × 11 gives 121 square points. Divide by 4 × 12 = 48 pt to get about 2.5208 pt.</td></tr>
-  <tr><th scope="row"><code>return plain - lowering</code></th><td>Returns about −1.0208 pt. P lies inside the joined glass.</td></tr>
+  <tr><th scope="row"><code>float lowering</code></th><td>11 × 11 gives 121 square points. Divide by 4 × 12 = 48 pt to get the amount to subtract, about 2.5208 pt.</td></tr>
+  <tr><th scope="row"><code>return plain - lowering</code></th><td>Returns about −1.0208 pt, so we draw glass at P.</td></tr>
 </tbody></table>
 
 <div class="navfoot">
@@ -481,7 +608,7 @@ function trace(point,k) {
   const square = remaining*remaining;
   const denominator = 4*k;
   const lowering = k>0 ? square/denominator : 0;
-  return {a,b,plain,k,gap,difference,remaining,square,denominator,lowering,
+  return {a,b,plain,k,gap,remaining,square,denominator,lowering,
     joined:clean(smoothUnion(a,b,k))};
 }
 function nearest(point,circle) {
@@ -513,27 +640,17 @@ const eq = lines => lines.map(value=>`<span class="eq">${value}</span>`).join(''
 const neg = n => n<0 ? `(${number(n)})` : number(n);
 const rounded = (value, digits=4) => Math.abs(Number(value.toFixed(digits))-value)>1e-10 ? '≈' : '=';
 const withUnit = (name,value,unit='pt') => `${name} ${rounded(value)} ${number(value)} ${unit}`;
-const hardLine = ({a,b,plain}) => `Smaller reading = min(${KN(number(a))}, ${KN(number(b))}) ${rounded(plain)} ${number(plain)} pt`;
-function gapLines({a,b,k,gap,difference,remaining}) {
-  return [
-    `Signed difference = ${number(a)} − ${neg(b)} ${rounded(a-b)} ${number(a-b)} pt`,
-    `Gap = |${number(a-b)}| ${rounded(gap)} ${number(gap)} pt`,
-    `Cutoff minus gap = ${KN(number(k))} − ${number(gap)} ${rounded(difference)} ${number(difference)} pt`,
-    `Amount left = max(${number(difference)}, 0) ${rounded(remaining)} ${number(remaining)} pt`
-  ];
-}
+const hardLine = ({a,b,plain}) => `Plain join = min(${KN(number(a))}, ${KN(number(b))}) ${rounded(plain)} ${number(plain)} pt`;
 function dropLines({remaining,square,k,denominator,lowering}) {
   return [
-    `Square = ${number(remaining)} × ${number(remaining)} ${rounded(square)} ${number(square)} square pt`,
-    `Divisor = 4 × ${number(k)} = ${number(denominator)} pt`,
-    `Lowering = ${number(square)} ÷ ${number(denominator)} ${rounded(lowering)} ${number(lowering)} pt`
+    `Amount left squared = ${number(remaining)} × ${number(remaining)} ${rounded(square)} ${number(square)} square pt`,
+    `Four times the range = 4 × ${number(k)} = ${number(denominator)} pt`,
+    `Amount to subtract = ${number(square)} ÷ ${number(denominator)} ${rounded(lowering)} ${number(lowering)} pt`
   ];
 }
-const joinedLine = ({plain,lowering,joined}) => `Joined value ${rounded(lowering)==='≈' ? '≈' : '='} ${neg(plain)} − ${number(lowering)} = ${number(joined)} pt`;
+const joinedLine = ({plain,lowering,joined}) => `Result ${rounded(lowering)==='≈' ? '≈' : '='} ${neg(plain)} − ${number(lowering)} = ${number(joined)} pt`;
 
 $('hardWork').innerHTML = eq([hardLine(worked)]);
-$('gapWork').innerHTML = eq(gapLines(worked));
-$('dropWork').innerHTML = eq(dropLines(worked));
 $('softWork').innerHTML = eq([joinedLine(worked)]);
 $('quizCalc').innerHTML = eq([
   hardLine(solved),
@@ -543,10 +660,29 @@ $('quizCalc').innerHTML = eq([
   joinedLine(solved)
 ]);
 
+function showDipCalculation({a,b,plain,k,gap,remaining,square,denominator,lowering,joined}) {
+  const fraction = `${number(remaining)}/${number(k)}`;
+  const squared = `${number(square)}/${number(k*k)}`;
+  const maximum = number(k/4);
+  $('dipScale').style.setProperty('--worked-gap', `${100*gap/k}%`);
+  $('dipStart').textContent = `Starting value at P = min(+${number(a)}, +${number(b)}) = +${number(plain)} pt`;
+  $('dipGap').textContent = `Gap at P = ${number(b)} pt − ${number(a)} pt = ${number(gap)} pt`;
+  $('dipRemaining').textContent = `Length of P’s interval = ${number(k)} pt − ${number(gap)} pt = ${number(remaining)} pt`;
+  $('dipFraction').textContent = `P’s fraction of the scale = ${number(remaining)} pt ÷ ${number(k)} pt = ${fraction}`;
+  $('dipShare').textContent = `P’s share = ${fraction} × ${fraction} = ${squared}`;
+  $('dipMaximum').textContent = `Maximum subtraction = ${number(k)} pt ÷ 4 = ${maximum} pt`;
+  $('dipLowering').textContent = `Subtraction at P = ${squared} × ${maximum} pt = ${number(square)}/${number(denominator)} pt ≈ ${number(lowering)} pt`;
+  $('dipResult').textContent = `Value at P = +${number(plain)} pt − ${number(square)}/${number(denominator)} pt ≈ ${number(joined)} pt`;
+}
+showDipCalculation(worked);
+
 const recording = new Image();
-recording.onload = drawHero;
+recording.onload = () => {
+  drawHero();
+  drawEdgeComparison();
+};
 recording.src = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgFBgcGBQgHBgcJCAgJDBMMDAsLDBgREg4THBgdHRsYGxofIywlHyEqIRobJjQnKi4vMTIxHiU2OjYwOiwwMTD/2wBDAQgJCQwKDBcMDBcwIBsgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDD/wAARCAGKAoMDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxiiiimAqnDD6irisGGVORVKrNt/q/xoAlo7UUdqACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKpN941dqk/3j9aAEooooAKKKKACiiigAqzbfcP1qtU9r0bmgCeiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACq9yACuABmrFVJHLkbscelADKKKKACiiigAooooAKmtmAyCcE9KhooAvAg9DRVNGKHIqwkqt3waAJKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikZlX7xAqvLMW4XgUASNOqnGCarUUUAFFFFABRRRQAUUUUAFFFFABRRRQAu4+ppRI4/iNNooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96kLsepNNooAUnNJRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRxRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFAGaKmgjDcnoKAEjgLcngVKsKDtn61JRQAgRfQUYX+6PypaKAEwv8AdH5UYX+6PypaKAEwv90flRhf7o/KlwT0pcUAJhf7opNq+gpaKAGmNSMECo2gGPl4qaigCkylTgjFJVyRA6479qpkYODQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAVdVQqgDtVNPvD61doAKKKKACvRPAngHRdd8HXPiHXNYuNOhtp3jkZFUoqjHJyM9687r2r4aWdjqHwS1m11W8FhZy3MoluSAfLGU5waAOeufCXw3jtpXh8cSySqhKKUHzNjgfdrzVCSdp5Y9l5Neg6h4N8EQWNxNa+PIrieONnjh8oDzGAyF/E8V0Xg2Sy8B/CiPxYbCK81XUZRHEZRkJkkKuewABJx1NIDmPg94W0nxXq2qW2sxSSJa2olRUcoQ27BzWb4Pn8IWsGtR+KrSa4nKMtiYwx2sN3p0OdvJr1T4QeLI/Fmoatc3ul2trq0NqA9xbLtWaIk4DD1BHX0rm/gjFHLpnjUyRo5WA4LAHHElAHG+FPBN34j0LVtUgu4YE0pC0kciMS+ELcH8MVy6nKg9MgHFe6fBzxVez/DnWhJDbA6La4gKx43gRlhv9eRXj3iPXbrxJqr6pfxwRzyogZYE2oMDHApgZtFFFABVe4XDZ9asVDdfdFAFeiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAAHBq8pyoI71RqxbvxtNAE1FFFABXsfw2XTdT+EOq6Fd6zZ6bPeXMgVp5FBUfKQdpIyOK8cpCqt95VP1FAHpdx8LdMhgkmXxzpMhjUuFG3LYGcferQ8GX2ieMfhmfBuranFpd/ZyeZbSykBWwSVbng9SCOteR+XH/AHF/KlIB6gH60Ae7fDCx8OeDL3VbObxJZX2pT24MkiOEhjQE4QEnliTk1zvwW1CystM8YLe3lvbmeDEYlkCl/lk6Z69RXle1cY2jH0oKqeoB+ooA9Q+CGraTFoniDQdV1CLT5dThCxSTHapBQqeTxkZziuD8TaOugavJp0eoW+pLEqkXFv8AcbI6fUVmEAjBGfrQAAvAA+lABRRRQAVBcnkCpmIUZNVHbcxNADaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKAcdKKKALEcwIw3BqUEHvVKlBI6GgC7RVMSOP4jS+a/wDeoAt0VU81/wC9R5r/AN6gC3RVTzX/AL1Hmv8A3qALdFVPNf8AvUeY/wDeNAFumtIqjk1VLsR94mm0APklLn2plFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFKitI21FLt6KMmriaTesMvGIl9ZGC0AUqK0f7KA+/eQD6ZNIdNi7Xsf/AHyaAM+irzaYxz5M8Mh9M4/nUEtncxDMkLBfUcj9KAIKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKlt4JLmZYoVLO3QUAMRGkYKilmbgADJNakGlxwAPqD/ADdRAh+b8T2qxGsWmpstyHnIxJMP5L6CoSSSSeSeaAJjdtGuy1jS3T0Qc/iarOzPyxJPvTqTFAEWKKlIpMUAR4qSKaSLhGIHp2pdtJigBZFguB++jCuf40GDVK5spIF3g+ZH/fXt9fSrdPjco3HTuD0NAGRRWheWashlthjHLx+nuKz6ACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAAycCtpFXTrcRD/j4kH7xv7o/u1V0eIBpLuQArCBsB7uelK7NIxZzlick0AP3Zo3VHmigCTdRuqOigCUNRuqKjNAE28UF/pUOaM0AOLc0oaoiaM0ATCQo25Tgiq19AoAnhGEb7yj+E0+pImHKP9xuDQBm0U6WMxSsjdVOKbQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABR9aKdGu+RV/vECgDUYeTZQQDuPMb6np+lQ1PfEG6cDovyj8KgoAKKKKACiiigAoooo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PeoMUAJViw1G80yYS2FzJbuO6HGfqKrmmk0AdvpPxMvYAE1Szju1H8cR8t/8K6uw+IXh24C+bcTWjHtNGSB+I4rxyimnYD6Hsdc0e4UGDVrJweg85Qf1rQa8tDHuF5bYPQ+cv+NfM+1f7o/KjavoKfMKx9EXmvaNYoXu9Ws4wPSUMfyFc1q/xU0eziddKgm1CfGFZx5cYPqc8mvHAoHRR+VLRzMZq+IfEeqeIrkTapclwv3Il4jj+i/1rKooqQCgUUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFAOKKKAJFbIp1RA4NPD0AOooooAKKKKACms2KC+KjJzQAE5NFFFABTkbFNooAmoqNWxTwwNAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUGiigBKKXFIaACkozRQAUUU0tQAMaZTiaSgBKKKKACiiigAooooAKBS0UAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAoJFLuNNooAduNIWJpKKACiiigAooooAKKKKACiiigBcmjcaSigB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240hY0lFAC7jRk0lFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH/9k=';
-const heights = {recording:312,model:312,workMap:310,workZoom:310,liveMap:346,quizMap:300};
+const heights = {recording:312,model:312,workMap:310,workZoom:310,notchBefore:270,notchAfter:270,cutoffView:295,dipFadePlot:276,rejoinView:276,liveMap:346,quizMap:300};
 
 function viewFor(id,center,extent) {
   const canvas = $(id);
@@ -570,27 +706,28 @@ const rayStart = {x:glass.x+(buttonCircle.x-glass.x)*.75,y:glass.y+(buttonCircle
 const edges = new Map();
 // This ray start is inside both circles. Beyond the plain union, both distances
 // grow along each ray, so each ray crosses the outer edge only once.
-function outline(k) {
-  if(edges.has(k)) return edges.get(k);
+function outline(k,join=smoothUnion,samples=480) {
+  const key=`${k}:${join.name}:${samples}`;
+  if(edges.has(key)) return edges.get(key);
   const points = [];
-  for(let i=0;i<480;i++){
-    const angle=i*Math.PI/240;
+  for(let i=0;i<samples;i++){
+    const angle=i*2*Math.PI/samples;
     const dx=Math.cos(angle), dy=Math.sin(angle);
     const at = length => ({x:rayStart.x+length*dx,y:rayStart.y+length*dy});
     let lo=0, hi=100;
     for(let j=0;j<20;j++){
       const mid=(lo+hi)/2, point=at(mid);
-      if(smoothUnion(fromCircle(point,glass),fromCircle(point,buttonCircle),k)<=0) lo=mid;
+      if(join(fromCircle(point,glass),fromCircle(point,buttonCircle),k)<=0) lo=mid;
       else hi=mid;
     }
     points.push(at((lo+hi)/2));
   }
-  edges.set(k,points);
+  edges.set(key,points);
   return points;
 }
-function edgePath(view,k) {
+function edgePath(view,k,join,samples) {
   const path = new Path2D();
-  const points = outline(k);
+  const points = outline(k,join,samples);
   path.moveTo(...xy(view,points[0]));
   for(const point of points.slice(1)) path.lineTo(...xy(view,point));
   path.closePath();
@@ -652,6 +789,152 @@ function segment(view,start,end,ink,width=2) {
   const [x0,y0]=xy(view,start),[x1,y1]=xy(view,end);
   line(view.ctx,x0,y0,x1,y1,C(ink),width);
 }
+// A comparison rule for Step 3. It uses the same range and maximum as smoothUnion.
+function straightFade(a,b,k) {
+  const fraction=Math.max(1-Math.abs(a-b)/k,0);
+  return Math.min(a,b)-(k/4)*fraction;
+}
+const comparisonInk = '#1d4ed8';
+function drawFadePlot() {
+  const {canvas,ctx} = viewFor('dipFadePlot',{x:0,y:0},[1,1]);
+  const k = blendRange;
+  const left = 40, right = canvas.width-16, top = 40, bottom = canvas.height-51;
+  const x = gap => left+(right-left)*gap/(k+2);
+  const y = share => bottom-(bottom-top)*share;
+  const axis = C(palette.plain);
+  const grid = C('#cbd5e1');
+  ctx.font = '650 14px '+FT;
+  ctx.fillStyle = C('#111827');
+  ctx.fillText('Share of maximum subtraction',left,24);
+  ctx.fillText('Gap (pt)',x(k*.46),bottom+42);
+  ctx.strokeStyle = grid;
+  ctx.lineWidth = 1;
+  for(const share of [0,.5,1]){
+    ctx.beginPath();
+    ctx.moveTo(left,y(share));
+    ctx.lineTo(right,y(share));
+    ctx.stroke();
+    ctx.fillText(String(share),8,y(share)+5);
+  }
+  for(const gap of [0,k/2,k]){
+    ctx.beginPath();
+    ctx.moveTo(x(gap),top);
+    ctx.lineTo(x(gap),bottom+5);
+    ctx.stroke();
+    ctx.fillText(String(gap),x(gap)-5,bottom+23);
+  }
+  line(ctx,left,bottom,left,top,axis,1);
+  line(ctx,left,bottom,right,bottom,axis,1);
+  const direct = new Path2D();
+  direct.moveTo(x(0),y(1));
+  direct.lineTo(x(k),y(0));
+  strokePath(ctx,direct,comparisonInk,2);
+  const squared = new Path2D();
+  squared.moveTo(x(0),y(1));
+  squared.quadraticCurveTo(x(k/2),y(0),x(k),y(0));
+  strokePath(ctx,squared,palette.soft,2.4);
+  dot(ctx,x(k),y(0),axis,3.8);
+
+  const blueX = x(k*.68), blueY = y(.32);
+  line(ctx,blueX,blueY,blueX,blueY-22,C(comparisonInk),1.2);
+  plate(ctx,'Unsquared',blueX-32,blueY-43,C(comparisonInk));
+  const purpleX = x(k*.38), purpleY = y(.62*.62);
+  line(ctx,purpleX,purpleY,purpleX,purpleY+22,C(palette.soft),1.2);
+  plate(ctx,'Squared',purpleX-62,purpleY+20,C(palette.soft));
+}
+// Only the parts of the original circles outside the other disk bound the plain join.
+function drawCircleEdges(view,dashes=[]) {
+  const {ctx,canvas} = view;
+  for(const [circle,other,ink] of [[glass,buttonCircle,palette.a],[buttonCircle,glass,palette.b]]) {
+    const outsideOther = circlePath(view,other);
+    outsideOther.rect(0,0,canvas.width,canvas.height);
+    ctx.save();
+    ctx.clip(outsideOther,'evenodd');
+    strokePath(ctx,circlePath(view,circle),ink,2,dashes);
+    ctx.restore();
+  }
+}
+function drawRoundingReasons() {
+  const cutoff = presets.cutoff;
+  const maximum = blendRange/4;
+  const handoff = crossing(glass.radius+maximum,buttonCircle.radius+maximum,-1);
+  for(const [id,preview] of [['notchBefore',false],['notchAfter',true]]) {
+    const view = viewFor(id,{x:352,y:796},[14,10]);
+    beginPoints(view.stage);
+    if(preview) drawShapes(view,{soft:true});
+    else {
+      view.ctx.fillStyle = C(palette.glassFill);
+      view.ctx.fill(edgePath(view,0));
+    }
+    drawCircleEdges(view,[5,5]);
+    labeledPoint(view,'J',crease,'where the dashed teal and pink curves meet',palette.plain,[-22,4]);
+    labeledPoint(view,'P',workedPixel,preview?'test pixel in the strip of added glass':'test pixel in the empty dip',palette.pixel,preview?[-4,-25]:[17,-18]);
+    if(preview) {
+      const [jx,jy] = xy(view,crease), [px,py] = xy(view,workedPixel);
+      line(view.ctx,(jx+px)/2,(jy+py)/2,px+30,py+42,C(palette.soft),1.25);
+      plate(view.ctx,'Added glass',px+23,py+32,C(palette.soft));
+      labeledPoint(view,'H',handoff,'point on the purple outline with two equal signed distances',palette.soft,[20,-11]);
+    } else {
+      segment(view,q,workedPixel,palette.a);
+      segment(view,t,workedPixel,palette.b);
+      labeledPoint(view,'Q',q,'closest point on the teal outline to P',palette.a,[-51,-24],undefined,undefined,'Q · 1.5 pt to P');
+      labeledPoint(view,'T',t,'closest point on the pink outline to P',palette.b,[-46,30],undefined,undefined,'T · 2.5 pt to P');
+    }
+    scaleBar(view,1,palette.plain);
+    endPoints(view.stage);
+  }
+
+  const guides = viewFor('cutoffView',{x:351,y:791},[25,22]);
+  beginPoints(guides.stage);
+  drawShapes(guides,{soft:true});
+  strokePath(guides.ctx,circlePath(guides,buttonCircle),palette.b,1.8);
+  strokePath(guides.ctx,circlePath(guides,glass),palette.a,1.8);
+  const s = nearest(cutoff,buttonCircle);
+  segment(guides,cutoff,s,palette.b);
+  const [cx,cy] = xy(guides,cutoff), [sx,sy] = xy(guides,s);
+  const midX = (cx+sx)/2, midY = (cy+sy)/2;
+  line(guides.ctx,midX-20,midY,midX,midY,C(palette.b),1);
+  plate(guides.ctx,'C to S · 12 pt',midX-115,midY-12,C(palette.b));
+  labeledPoint(guides,'C',cutoff,'end of the added glass on the teal circle',palette.a,[23,-20]);
+  labeledPoint(guides,'S',s,'nearest point on the pink circle to C',palette.b,[-24,-16]);
+  labeledPoint(guides,'J',crease,'where the original circles meet',palette.plain,[-4,24]);
+  labeledPoint(guides,'P',workedPixel,'the same test pixel',palette.pixel,[19,10]);
+  scaleBar(guides,5,palette.plain);
+  endPoints(guides.stage);
+
+  const zoom = viewFor('rejoinView',{x:cutoff.x,y:cutoff.y+1},[6,4]);
+  beginPoints(zoom.stage);
+  const squared = edgePath(zoom,blendRange,smoothUnion,2400);
+  zoom.ctx.fillStyle = C(palette.glassFill);
+  zoom.ctx.fill(squared);
+  strokePath(zoom.ctx,edgePath(zoom,blendRange,straightFade,2400),comparisonInk,2);
+  strokePath(zoom.ctx,squared,palette.soft,2.4);
+  strokePath(zoom.ctx,circlePath(zoom,glass),palette.a,1.6,[5,5]);
+  // Above C the two joins follow the same teal arc.
+  const [,zcy] = xy(zoom,cutoff);
+  zoom.ctx.save();
+  zoom.ctx.beginPath();
+  zoom.ctx.rect(0,0,zoom.canvas.width,zcy);
+  zoom.ctx.clip();
+  strokePath(zoom.ctx,circlePath(zoom,glass),palette.a,2.4);
+  zoom.ctx.restore();
+  labeledPoint(zoom,'C',cutoff,'where the purple outline meets the teal curve',palette.a,[20,-10]);
+  // Label both actual contours on the same screen row below C.
+  const labelY = cutoff.y+2.3;
+  for(const [rule,ink,label,offset] of [
+    [smoothUnion,palette.soft,'Squared',-99],
+    [straightFade,comparisonInk,'Unsquared',30]
+  ]) {
+    const points = outline(blendRange,rule,2400);
+    const point = points.reduce((best,p)=>p.x>glass.x && Math.abs(p.y-labelY)<Math.abs(best.y-labelY)?p:best,cutoff);
+    const [x,y] = xy(zoom,point);
+    line(zoom.ctx,x,y,x+Math.sign(offset)*32,y,C(ink),1.25);
+    plate(zoom.ctx,label,x+offset,y-12,C(ink));
+  }
+  scaleBar(zoom,1,palette.plain);
+  endPoints(zoom.stage);
+  drawFadePlot();
+}
 function scaleBar(view,length,ink,right=false) {
   const {ctx,canvas,scale}=view;
   const x=right ? canvas.width-67 : 12, y=canvas.height-14, end=x+length*scale;
@@ -665,51 +948,80 @@ const heroCenter = {x:320,y:786};
 const heroExtent = [126,106];
 const recordedBottom = 815;
 const modelBottom = buttonCircle.y+buttonCircle.radius;
-function edgeGuide(view,y,label,photo=false) {
-  const {ctx,canvas}=view;
-  const [x,edgeY]=xy(view,{x:buttonCircle.x,y});
-  const stop = Math.min(canvas.width-84,x+37);
-  ctx.save();
-  ctx.setLineDash([4,5]);
-  line(ctx,x,edgeY-52,x,edgeY+17,photo?'#fbbf24':C(palette.guide),1.5);
-  ctx.restore();
-  line(ctx,x,edgeY,stop,edgeY,photo?'#fbbf24':C(palette.guide),2);
-  plate(ctx,label,stop,edgeY-12);
+function drawRecording(view) {
+  if(!recording.complete || !recording.naturalWidth) return;
+  const {ctx,canvas,x0,y0,scale}=view;
+  ctx.fillStyle='#19191b';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(recording,-x0*scale,(624-y0)*scale,screen.width*scale,246*scale);
+}
+function drawEdgeComparison() {
+  if(!$('edgeComparison').open) return;
+  const canvas=$('edgeComparisonView');
+  const width=canvas.parentElement.clientWidth;
+  if(!width) return;
+  canvas.width=width;
+  canvas.height=164;
+  const ctx=canvasBackground(canvas);
+  const gap=90;
+  const panelWidth=(width-gap)/2;
+  const scale=6;
+  const y0=802;
+  const bracketX=panelWidth+13;
+  const edgeLevels=[];
+  for(const [left,label,edgeY] of [[0,'Safari',recordedBottom],[panelWidth+gap,'Drawing',modelBottom]]){
+    const centerX=left+panelWidth/2;
+    const view={canvas,ctx,scale,x0:buttonCircle.x-centerX/scale,y0};
+    const [,buttonY]=xy(view,buttonCircle);
+    const [,endY]=xy(view,{x:buttonCircle.x,y:edgeY});
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left,0,panelWidth,canvas.height);
+    ctx.clip();
+    if(left===0) drawRecording(view);
+    else drawShapes(view,{soft:true});
+    ctx.restore();
+    line(ctx,centerX,buttonY,centerX,endY,'#fbbf24',1.8);
+    line(ctx,centerX,endY,bracketX,endY,C(palette.guide),1.2);
+    dot(ctx,centerX,buttonY,'#ffffff',4);
+    dot(ctx,centerX,endY,'#fbbf24',4);
+    plate(ctx,label,left+8,7);
+    edgeLevels.push(endY);
+  }
+  const [recordingY,drawingY]=edgeLevels;
+  line(ctx,bracketX,recordingY,bracketX,drawingY,C(palette.guide),2);
+  for(const y of edgeLevels) line(ctx,bracketX-4,y,bracketX+4,y,C(palette.guide),2);
+  plate(ctx,'≈ 10 pt',bracketX+7,(recordingY+drawingY)/2-12,C(palette.guide));
 }
 function drawHero() {
-  const observed=viewFor('recording',heroCenter,heroExtent);
-  if(recording.complete && recording.naturalWidth){
-    const {ctx,x0,y0,scale}=observed;
-    ctx.fillStyle='#19191b';
-    ctx.fillRect(0,0,observed.canvas.width,observed.canvas.height);
-    ctx.drawImage(recording,-x0*scale,(624-y0)*scale,screen.width*scale,246*scale);
-    edgeGuide(observed,recordedBottom,'≈ 815 pt',true);
-  }
+  drawRecording(viewFor('recording',heroCenter,heroExtent));
   const model=viewFor('model',heroCenter,heroExtent);
   drawShapes(model,{plain:true,soft:true});
-  edgeGuide(model,modelBottom,'824.6 pt');
-  scaleBar(model,10,palette.plain);
   const [x,y]=xy(model,crease);
   const startX=Math.min(model.canvas.width-78,x+43);
   const startY=y-33;
   arrow(model.ctx,startX,startY,x,y,C(palette.plain),2,8);
-  plate(model.ctx,'Crease',startX-5,startY-24);
+  plate(model.ctx,'Sharp corner',startX-5,startY-24);
 }
 
 const captions = [
-  ['Screen view. Follow each colored line from the center of its circle through the outline to P.',
-   'Same P, enlarged. The teal stretch from Q to P is 1.5 pt. The pink stretch from T to P is 2.5 pt.'],
-  ['Screen view. The dashed plain union traces the outside of both circles.',
-   'Same P, enlarged. The dashed edge turns at the crease. P is outside that edge.'],
-  ['Screen view. The two distances are read at the same pixel, P.',
-   'Same P, enlarged. Compare the lengths of QP and TP. The 1 pt gap is the difference between the two lengths.'],
-  ['Screen view. Purple marks the rounded outline. The purple tint deepens where the smooth union adds glass.',
-   'Same P, enlarged. The dashed edge leaves P outside. The purple edge puts P inside.']
+  ['The line from A to L shows the large circle’s radius. The dashed pink path goes from B to our test spot P.',
+   'P is in the empty dip. It is 1.5 pt outside the teal edge at Q and 2.5 pt outside the pink edge at T.'],
+  ['Fill both circles. The dashed line shows where the filled area ends.',
+   'Teal and pink mark the two circle edges that meet at J. The filled area leaves a pointed gap next to P.'],
+  [], // Step 3 has its own drawings.
+  ['The purple line is the new edge. The brighter purple area shows where we added glass.',
+   'The same P, enlarged. P is outside the dashed edge and inside the purple edge.']
 ];
 function drawWorked() {
+  $('ordinaryWorkedViews').hidden=step===2;
+  if(step===2){
+    drawRoundingReasons();
+    return;
+  }
   const map=viewFor('workMap',mapCenter,[112,94]);
   const zoom=viewFor('workZoom',workedPixel,[19,16]);
-  const showsDistances=step===0 || step===2;
+  const showsDistances=step===0;
   for(const view of [map,zoom]){
     beginPoints(view.stage);
     drawShapes(view,{inputs:showsDistances,plain:!showsDistances,soft:step===3});
@@ -720,7 +1032,7 @@ function drawWorked() {
     scaleBar(view,view===map?10:2,palette.plain,view===zoom);
   }
   if(showsDistances){
-    labeledPoint(map,'A',glass,'center of the moving glass',palette.a,[-22,-20]);
+    labeledPoint(map,'A',glass,'center of the large teal circle',palette.a,[-22,-20]);
     labeledPoint(map,'B',buttonCircle,'center of the small button circle',palette.b,[20,14]);
     const [px,py]=xy(zoom,workedPixel),[qx,qy]=xy(zoom,q),[tx,ty]=xy(zoom,t);
     line(zoom.ctx,qx,qy,qx-22,qy-26,C(palette.a),1.25);
@@ -732,17 +1044,42 @@ function drawWorked() {
     plate(zoom.ctx,'1.5 pt',px+27,py-55,C(palette.a));
     plate(zoom.ctx,'2.5 pt',px+27,py+27,C(palette.b));
   }
+  if(step===0){
+    const leftEdge={x:glass.x-glass.radius,y:glass.y};
+    segment(map,leftEdge,glass,palette.a);
+    labeledPoint(map,'L',leftEdge,'left edge of the large teal circle',palette.a,[0,-22]);
+    const [leftX,y]=xy(map,leftEdge), [centerX]=xy(map,glass);
+    plate(map.ctx,`${number(glass.radius)} pt`,(leftX+centerX)/2-30,y+10,C(palette.a));
+
+    const turn={x:workedPixel.x,y:buttonCircle.y};
+    map.ctx.save();
+    map.ctx.setLineDash([3,5]);
+    segment(map,buttonCircle,turn,palette.b,1.3);
+    segment(map,turn,workedPixel,palette.b,1.3);
+    map.ctx.restore();
+  }
   if(step===1){
     const [x,y]=xy(zoom,crease);
-    const [qx,qy]=xy(zoom,q);
-    line(zoom.ctx,qx,qy,qx-22,qy-24,C(palette.a),1.25);
-    labeledPoint(zoom,'Q',q,'nearest place to P on the moving glass',palette.a,[-29,-26]);
-    arrow(zoom.ctx,x+23,y+40,x,y,C(palette.plain),2,8);
-    plate(zoom.ctx,'Crease',x+16,y+39);
+    for(const [circle,ink,side,label,labelY] of [
+      [glass,palette.a,-1,'Large circle',y-63],
+      [buttonCircle,palette.b,1,'Small circle',y+36]
+    ]){
+      const jointAngle=Math.atan2(crease.y-circle.y,crease.x-circle.x);
+      const endAngle=jointAngle+side*4/circle.radius;
+      const [cx,cy]=xy(zoom,circle);
+      const radius=circle.radius*zoom.scale;
+      const arc=new Path2D();
+      arc.arc(cx,cy,radius,Math.min(jointAngle,endAngle),Math.max(jointAngle,endAngle));
+      strokePath(zoom.ctx,arc,ink,3);
+      const labelX=Math.max(6,x-140);
+      line(zoom.ctx,cx+radius*Math.cos(endAngle),cy+radius*Math.sin(endAngle),labelX+89,labelY+12,C(ink),1.25);
+      plate(zoom.ctx,label,labelX,labelY,C(ink));
+    }
+    labeledPoint(zoom,'J',crease,'where the two circle edges meet',palette.plain,[-22,0]);
   }
   labeledPoint(map,'P',workedPixel,'the worked pixel',palette.pixel,[21,-20]);
-  labeledPoint(zoom,'P',workedPixel,'the same worked pixel',palette.pixel,[23,showsDistances?0:-20]);
   endPoints(map.stage);
+  labeledPoint(zoom,'P',workedPixel,'the same worked pixel',palette.pixel,[23,showsDistances?0:-20]);
   endPoints(zoom.stage);
   [$('mapCaption').textContent,$('zoomCaption').textContent]=captions[step];
 }
@@ -792,7 +1129,7 @@ narrowSteps.addEventListener('change',()=>setStep(step));
 
 const live = {point:{...workedPixel},k:blendRange};
 let liveView;
-const sideOf = value => value<0 ? 'inside' : value>0 ? 'outside' : 'on the outline of';
+const sideOf = value => value<0 ? 'inside' : value>0 ? 'outside' : 'on the edge of';
 function setLive(point) {
   live.point = {x:clamp(point.x,bounds.left,bounds.right),y:clamp(point.y,bounds.top,bounds.bottom)};
   drawLive();
@@ -809,20 +1146,20 @@ function drawLive() {
   endPoints(view.stage);
   $('liveReadout').textContent=`P ${coordinates(live.point)} is ${sideOf(result.joined)} the joined glass.`;
   const rows = [
-    ['Read both distances',eq([
+    eq([
       withUnit('a · moving glass',result.a),
       withUnit('b · button circle',result.b)
-    ])],
-    ['Keep the smaller value',withUnit('Smaller reading',result.plain)],
-    ['Find how much to lower it',eq([
+    ]),
+    withUnit('Plain join',result.plain),
+    eq([
       withUnit('Gap between a and b',result.gap),
-      withUnit('Amount left after the cutoff',result.remaining),
-      result.k===0 ? 'Blend range is 0 pt. The plain value is used.' : withUnit('Lowering',result.lowering)
-    ])],
-    ['Draw the rounded outline',withUnit('Joined value',result.joined)]
+      withUnit('Amount left after subtracting the gap',result.remaining),
+      result.k===0 ? 'At 0 pt, use the plain join.' : withUnit('Amount to subtract',result.lowering)
+    ]),
+    withUnit('Result',result.joined)
   ];
-  $('liveTrace').tBodies[0].innerHTML=rows.map(([title,values])=>
-    `<tr><th scope="row">${title}</th><td class="f">${values}</td></tr>`).join('');
+  $('liveTrace').tBodies[0].innerHTML=rows.map((values,index)=>
+    `<tr><th scope="row">${sections[index].querySelector('h3').textContent}</th><td class="f">${values}</td></tr>`).join('');
 }
 document.querySelectorAll('[data-blend]').forEach(button=>{
   button.onclick=()=>{
@@ -837,9 +1174,9 @@ document.querySelectorAll('[data-preset]').forEach(button=>{
 
 let answer;
 const feedback = {
-  outside:'The plain join would leave R outside. Use the zero gap to find how much the smaller reading falls.',
-  outline:'Yes. The lowering uses the full blend range here and takes the smaller reading to zero.',
-  inside:'The equal readings give the largest lowering, 3 pt. Compare that with how far R starts outside.'
+  outside:'The plain join leaves R outside. At R the two signed distances match, so the rounded join subtracts 3 pt.',
+  outline:'Yes. The two signed distances match, so subtracting 3 pt takes the plain join’s value to zero.',
+  inside:'R starts 3 pt outside. The amount to subtract is exactly 3 pt, so R reaches the edge.'
 };
 function drawQuiz() {
   const view=viewFor('quizMap',quizPixel,[33,26]);
@@ -859,8 +1196,8 @@ function drawQuiz() {
   endPoints(view.stage);
   scaleBar(view,4,palette.plain);
   $('quizCaption').textContent=answer ?
-    'Enlarged screen view in pt. The purple line goes through R. The dashed plain edge leaves R outside.' :
-    'Enlarged screen view in pt. The red R lies 3 pt from each of the two colored outlines.';
+    'The purple edge goes through R. The dashed edge from the plain join leaves R outside.' :
+    'The red dot R is 3 pt from the teal edge and 3 pt from the pink edge.';
 }
 document.querySelectorAll('[data-choice]').forEach(button=>{
   button.onclick=()=>{
@@ -892,6 +1229,7 @@ for(const button of document.querySelectorAll('[data-copy]')) {
 window.onThemeChange = ()=>{
   closeTip();
   drawHero();
+  drawEdgeComparison();
   drawWorked();
   drawLive();
   drawQuiz();
@@ -899,7 +1237,9 @@ window.onThemeChange = ()=>{
 const observer=new ResizeObserver(entries=>{
   const draw = new Set(entries.map(entry=>entry.target.querySelector('canvas').id));
   if(draw.has('model') || draw.has('recording')) drawHero();
+  if(draw.has('edgeComparisonView')) drawEdgeComparison();
   if(draw.has('workMap') || draw.has('workZoom')) drawWorked();
+  else if(step===2 && ['notchBefore','notchAfter','cutoffView','dipFadePlot','rejoinView'].some(id=>draw.has(id))) drawRoundingReasons();
   if(draw.has('liveMap')) drawLive();
   if(draw.has('quizMap')) drawQuiz();
 });
