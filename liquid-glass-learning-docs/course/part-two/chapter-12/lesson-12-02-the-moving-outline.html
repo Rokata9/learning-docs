@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 12.2 — The outline between button and menu</title>
+<script>
+/* Theme block of the part-two pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1648px;margin:0 auto}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+    .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{font-size:27px;margin:20px 0 2px}h2{font-size:21px;margin:46px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:26px 0 6px}p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:16px 0}canvas{display:block;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}.stage{position:relative}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:14px 18px;margin:20px 0}
+  .before h2{font-size:18px;border:0;margin:0 0 8px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:6px 0}.before a{color:var(--blue)}
+  #tip{position:fixed;z-index:60;max-width:440px;max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+  #tip ul{margin:6px 0 0;padding-left:18px}#tip li{font-size:13.5px;margin:3px 0;line-height:1.4}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;margin:8px 0 0;background:var(--tipBox);border:1px solid var(--tipLine);border-radius:6px;padding:8px 10px;color:var(--tipInk)}
+  .ptdot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--dot);cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.sm{width:15px;height:15px;border-width:2.5px}.ptdot.xs{width:10px;height:10px;border-width:2px}
+  .ptdot.onscreen{border-color:#f1f5f9}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+   .ptlab{position:absolute;z-index:4;border:0;background:none;padding:0;cursor:pointer}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink);max-width:1550px}pre.code .cm{color:var(--cap)}
+  table.trace .lg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--cap);font-size:12.5px;white-space:normal}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:56px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}.btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}details details{margin:8px 0;background:var(--soft)}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+   .stepcap h3{margin:0 0 8px}
+   .calc{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}
+  .verdict{font-size:15px;margin-top:8px;font-weight:600}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .navfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}.small{font-size:14px;color:var(--cap)}[hidden]{display:none!important}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .heroGrid,.ideaGrid,.traceGrid,.exq{display:grid;grid-template-columns:minmax(0,600px) minmax(0,720px);gap:24px;align-items:start}
+  .heroGrid{grid-template-columns:repeat(2,minmax(0,600px))}
+  .exq{grid-template-columns:minmax(0,580px) minmax(0,600px)}
+  .ideaGrid figure,.traceGrid figure,.exq figure{margin-top:0}
+  .stepcap{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  canvas{width:100%;height:auto;border:0;border-radius:8px}
+  .stage{width:100%;box-shadow:0 0 0 1px var(--line);border-radius:8px}
+  #tip.open{display:block}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .codebar button{flex-shrink:0}
+  .step .calc,.trace{overflow-wrap:anywhere}
+  .navfoot{flex-wrap:wrap;gap:8px}
+  .heroGrid,.ideaGrid,.traceGrid{grid-template-columns:repeat(2,minmax(0,570px))}
+  .stepnav,.stepcap,.worked{max-width:1164px}
+  .worked .ideaGrid{margin-top:14px}
+  .stage{overflow:hidden}
+  .pointStage{touch-action:pan-y}
+  .ptdot{width:13px;height:13px;border:2px solid #111827}
+  .ptdot.xs{width:9px;height:9px;border-color:#111827}
+  .ptlab{transform:translate(-50%,-50%);white-space:nowrap;font:600 14px/1.25 system-ui,sans-serif;
+    padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink)}
+  .ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  #tip{width:min(440px,calc(100vw - 16px))}
+  .reading{max-width:920px}
+  .reading th:first-child{width:9em}
+  .trace td,.trace th{overflow-wrap:anywhere}
+  .eq{display:block}
+  .axisInput{width:min(300px,100%);accent-color:var(--blue)}
+  .orbitCtl{margin:0 0 10px;gap:6px}
+  .orbitCtl .btn{padding-inline:9px}
+  @media(max-width:950px){.heroGrid,.ideaGrid,.traceGrid,.exq{grid-template-columns:minmax(0,570px)}}
+  @media(max-width:520px){.wrap{padding-inline:14px}.stepCard{padding:6px}.reading th:first-child{width:auto}.calc{font-size:13px}}
+  .stage canvas{height:auto}
+
+  .wrap{max-width:1230px;padding-bottom:50px}
+  header.top{max-width:1230px}
+  h1{letter-spacing:-.025em;font-size:clamp(25px,3vw,38px);line-height:1.15;margin:22px 0 10px}
+  h2{margin-top:30px}
+  .pair{display:grid;grid-template-columns: minmax(0,1.12fr) minmax(0,1fr);gap:clamp(14px,2.4vw,36px);align-items:start}
+  .pair>*{min-width:0}
+  .pair figure{margin:0}
+  .hero{margin:18px 0 12px}
+  .heroControls{padding:10px 0}
+  .heroControls h3,.panel h3{margin:0 0 8px;font-size:20px;line-height:1.3}
+  .rangeLabel{display:flex;justify-content:space-between;font-weight:650;gap:6px;margin:12px 0 2px}
+  input[type=range]{width:100%;margin:0;accent-color:var(--blue)}
+  .rangeEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--cap)}
+  .drawing{border:1px solid var(--line);box-shadow:none;background:var(--paper)}
+  .drawing canvas{height:clamp(265px,24vw,335px);width:100%}
+  #detail canvas{height:clamp(295px,25vw,365px)}
+  .panel{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:14px 16px}
+  .numbers{margin:10px 0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .numbers div{padding:3px 0;overflow-wrap:anywhere}
+  .numbers b{display:inline-block;font:650 13px/1.4 system-ui;color:var(--cap);margin-right:6px}
+  .result{border-left:3px solid var(--indigo);padding:6px 10px;background:var(--tint);margin:10px 0 0}
+  .captionKey{font-weight:700}
+  .dotKey{display:inline-block;width:10px;height:10px;border-radius:100%;background:var(--amber);border:1px solid var(--dot)}
+  .ptdot.drag{width:17px;height:17px}
+  .ptlab{min-width:24px;padding:2px 6px}
+  .panel p:first-child{margin-top:0}
+  .before{max-width:100%;padding:10px 16px}
+  .before h2{font-size:15px;margin-bottom:3px}
+  .stepCards{--shown-steps:5}
+  .controlLine{margin:10px 0 18px;padding:8px 12px;background:var(--soft);border-radius:6px}
+  .controlLine .rangeLabel{margin:0}
+  .measures{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font:600 14px/1.5 system-ui;color:var(--ink)}
+  .measures span{border-bottom:2px solid var(--tintLine)}
+  .locator{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--cap);margin:8px 0 0}
+  .locator svg{width:36px;height:68px;flex-shrink:0;color:var(--cap)}
+  .pointTools{margin:12px 0}
+  .exerciseHead{margin:0 0 6px}
+  .code code{border:0;background:none;padding:0}
+  .compact{margin:6px 0 10px}
+  .labFiles{overflow-wrap:anywhere}
+  a{color:var(--blue)}
+  button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.heroControls{padding:0}.hero .drawing canvas{height:250px}.wrap{max-width:640px}}
+  @media(max-width:450px){.panel{padding:11px}.ctl{gap:6px}.btn{padding-inline:9px}.stepCard{min-height:54px}.wrap{padding-inline:12px}}
+</style></head><body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../../liquid-glass-course.html">Course home</a>
+  <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Chapter 12 plan</a>
+  <a href="../../glossary.html">Glossary</a>
+  <a href="../../reference-number-forms.html">How numbers are written</a>
+  <a href="../../../cheatsheet/chapter-12-from-the-buttons-circle-to-the-menus-sheet.html">Chapter 12 cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 12.2 — The outline between button and menu</h1>
+<p class="lead">Watch the purple glass grow from the button into the menu. Its edge is the line where glass ends and the page begins. In 12.1 you rounded that edge where two fixed circles met. Now one shape moves and grows into the menu while the circle left on the button shrinks. You’ll draw each frame using the same join.</p>
+
+<div class="pair hero">
+  <figure>
+    <div class="stage drawing" id="hero"><canvas role="img" aria-label="The moving glass on the lower part of the phone screen. Drag its center C along the path from button B to menu M."></canvas></div>
+    <figcaption>The dotted line connects the button center <b>B</b> to the open menu center <b>M</b>. The gray dashes mark the open menu’s edge. The purple shape shows one frame. Its gold center <b>C</b> moves along the dotted line as you drag the slider.</figcaption>
+  </figure>
+  <div class="heroControls">
+    <h3>Move the glass</h3>
+    <p>Drag the gold center <b>C</b> along the dotted path toward <b>M</b>. Watch the top edge travel up and the straight sides grow. The arrow keys move a focused gold dot one step at a time.</p>
+    <label class="rangeLabel" for="heroF">Share of the trip <output id="heroValue" for="heroF"></output></label>
+    <input id="heroF" type="range" min="0" max="1" step="0.001" value="0.04">
+    <div class="rangeEnds"><span>0 · button</span><span>1 · open menu</span></div>
+    <div class="ctl" id="presets" role="group" aria-label="Opening presets">
+      <button class="btn" data-f="0">Button</button><button class="btn" data-f="0.04">Worked frame</button>
+      <button class="btn" data-f="0.22">Circle gone</button><button class="btn" data-f="0.5">Halfway</button><button class="btn" data-f="1">Menu</button>
+    </div>
+    <div class="locator"><svg viewBox="-35 -26 475 940" role="img" aria-label="Whole phone with the lower screen crop highlighted. The dot is the top-left origin."><rect x="0" y="0" width="402" height="874" rx="26" fill="none" stroke="currentColor" stroke-width="14"/><rect x="88" y="635" width="300" height="220" fill="var(--tintLine)" stroke="var(--indigo)" stroke-width="12"/><circle cx="0" cy="0" r="22" fill="var(--ink)"/></svg><span>The dot is the phone’s top-left corner, (0, 0).<br>The shaded patch locates the drawing on the screen.</span></div>
+    <p><b>Where this is used.</b> Lesson 13.1 supplies the changing number that can move this outline automatically. Lesson 14.2 uses the button end to draw the press. In 14.3 the opening rim follows this edge as the glass grows. <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-13--the-spring-motion">Course plan</a></p>
+  </div>
+</div>
+
+<aside class="before"><h2>Uses</h2>
+<p>A rounded rectangle helper tells which side of its edge a pixel is on. A negative reading means inside, zero means on the edge, and a positive reading means outside. <a href="../../chapters/chapter-09/lesson-09-04-rounded-rectangle-distance-field.html">Lesson 9.4</a></p>
+<p>Lesson 12.1 gave us <code>smoothUnion</code>. It takes the two edge readings at one pixel and a blend range. Steps 1–4 build the shapes and set that range. In Step 5 you’ll feed the readings at P to the helper and see whether the purple glass covers P. <a href="lesson-12-01-joining-two-shapes-softly.html#s4">The helper from 12.1</a></p></aside>
+
+<h2 id="s1"><span class="tag">Worked example and explorer</span>Build one frame</h2>
+<p>We start with a spot <span class="kn">4%</span> along the trip. The small circle still affects the edge here. Green marks inputs we start with. All positions count from the top left of the <span class="kn">402 × 874 pt</span> screen, with x to the right and y down. The drawings enlarge parts of that screen. An ≈ sign marks a rounded calculation. Later steps use the full values.</p>
+<nav class="stepnav" aria-label="Steps to build the outline">
+  <div class="stepControls"><button class="btn" id="stepBack">← Back</button><span class="stepCount" id="stepCount" aria-live="polite"></span><button class="btn" id="stepNext">Next →</button></div>
+  <ol class="stepCards" id="steps"></ol>
+</nav>
+<div class="pair">
+  <div>
+    <figure>
+      <div class="stage drawing" id="detail"><canvas role="img" aria-label="Screen drawing for the selected step"></canvas></div>
+      <figcaption id="caption"></figcaption>
+      <div class="measures" id="measures" aria-label="Lengths in this drawing"></div>
+    </figure>
+    <div class="controlLine">
+      <label class="rangeLabel" for="workF">Share of the trip, f <output id="workValue" for="workF"></output></label>
+      <input id="workF" type="range" min="0" max="1" step="0.001" value="0.04">
+      <div class="rangeEnds"><span>Button</span><span>Menu</span></div>
+      <div class="ctl compact"><button class="btn" id="reset">Restore worked example</button></div>
+    </div>
+    <div id="probeTools" hidden>
+      <b>Test a pixel</b>
+      <p>Drag P in the close-up or click the small map to move farther. Arrow keys move P by 0.1 pt. The small map marks C and B. While the circle is present, the pink line measures B–P.</p>
+      <div class="stage drawing" id="map"><canvas role="img" aria-label="Pixel probe P on the phone crop, with the same glass as the close-up"></canvas></div>
+      <div class="ctl"><button class="btn" id="edgeP">Find the edge from B through P</button></div>
+    </div>
+  </div>
+  <div class="panel" id="workText"></div>
+</div>
+
+<h2 id="s2"><span class="tag">Prediction</span>At halfway, where is the left edge?</h2>
+<div class="pair">
+  <figure>
+    <div class="stage drawing" id="quiz"><canvas role="img" aria-label="Half-open glass with center C and red marker L at the left edge"></canvas></div>
+    <figcaption>On the row through the center, the red dot <b>L</b> marks the left edge. The horizontal segment from C to L is one half-width.</figcaption>
+  </figure>
+  <div>
+    <p>The glass is halfway along the trip. Its center is at <span class="kn">x = 290.55 pt</span>, and its half-width is <span class="kn">77.75 pt</span>. What x position should the shader give the red dot L?</p>
+    <div class="choices" role="group" aria-label="Left edge x position">
+      <button class="btn" data-answer="right">368.30 pt</button><button class="btn" data-answer="left">212.80 pt</button><button class="btn" data-answer="full">135.05 pt</button>
+    </div>
+    <p id="feedback" role="status"></p>
+  </div>
+</div>
+
+<h2 id="s3"><span class="tag">iOS lab · Chapter 12</span>Draw the outline in Metal</h2>
+<p>In <b>Your shader</b>, the starter draws a circle on the button. Fill in the two functions in the Metal starter, rebuild, and drag the lab slider. In <b>Answer key</b> the purple shape travels to the menu. <b>Check</b> turns a pixel red if its share of glass differs from the key by more than 2/255. Try the button, the worked frame, the circle cutoff, and the menu. A match fills Check with dark gray.</p>
+<p>The preview starts at screen position <span class="kn">(88, 635) pt</span>. The caller adds that corner to the pixel’s place in the preview. For example, preview position (268.3, 194.6) becomes screen pixel P = (356.3, 829.6) pt. Frame lengths and pixel positions use screen points.</p>
+<table class="trace">
+  <thead><tr><th>Write in the starter</th><th>What the caller supplies</th><th>What to return</th></tr></thead>
+  <tbody>
+    <tr><th><code>frameAt</code></th><td>The two endpoint shapes, f, the eased corner share, and the share of the button radius left.</td><td>The center, two half-sides, fitted corner radius, and remaining circle radius from Steps 1–4.</td></tr>
+    <tr><th><code>outlineAt</code></th><td>Screen pixel P, that frame, the button center, and the blend range.</td><td>The value from Step 5. The caller uses the sign to fill the glass and softens its edge over one device pixel.</td></tr>
+  </tbody>
+</table>
+<p class="labFiles"><a href="../../../../../LiquidGlassLab-iOS/LiquidGlassLab/chapter12/OutlineExercise.metal">Metal starter</a> · <a href="../../../../../LiquidGlassLab-iOS/LiquidGlassLab/chapter12/Chapter12Screen.swift">Prepared Swift caller</a> · <a href="../../../../../LiquidGlassLab-iOS/LiquidGlassLab/chapter12/OutlineKey.h">Answer key</a></p>
+<details><summary>Compare the two finished functions</summary><div class="body">
+<button class="btn" data-copy="metal">Copy Metal</button> <span class="small" role="status"></span>
+<pre class="code" id="metal"></pre></div></details>
+<p><b>From a slider to motion.</b> Each slider position already draws a complete edge. In Lesson 13.1 a spring supplies successive values of f. As each value changes, the shader tests the pixels of the new shape again.</p>
+<h3>Keep a record of this frame</h3>
+<pre class="code" id="record"></pre><button class="btn" data-copy="record">Copy Markdown record</button> <span class="small" role="status"></span>
+<div class="navfoot"><a href="lesson-12-01-joining-two-shapes-softly.html">← 12.1 · Joining two shapes softly</a><a href="../../../curriculum/safari_spring_menu_plan.md#chapter-13--the-spring-motion">Next · 13.1 · A spring in seconds →</a></div>
+</main>
+<div id="tip" role="dialog" aria-label="Point details"><button class="tclose" id="tipClose" type="button" aria-label="Close point details">×</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const KN=x=>`<span class="kn">${x}</span>`;
+const DARKC={'#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848','#cbd5e1':'#44516a','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)','rgba(168,85,247,0.45)':'rgba(192,132,252,0.5)','rgba(221,214,254,0.86)':'rgba(72,56,112,0.9)',
+  '#3730a3':'#c7d2fe','#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4','#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd','#be123c':'#fda4af','#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74','#075985':'#7dd3fc','#d97706':'#fbbf24'};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const C=c=>isDark()?(DARKC[c]||c):c;
+/* ---------- 2D drawing helpers (solid strokes, dark halo) ---------- */
+const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+const tip = $('tip');
+let tipOwner;
+function openTip(button, getDetails) {
+  const [name,role,coordinates] = getDetails();
+  $('tipBody').textContent = `${name} · ${role} · ${coordinates}`;
+  tipOwner?.setAttribute('aria-expanded','false');
+  tipOwner = button;
+  button.setAttribute('aria-expanded','true');
+  tip.classList.add('open');
+  const rect = button.getBoundingClientRect();
+  tip.style.left = `${clamp(rect.left,8,innerWidth-tip.offsetWidth-8)}px`;
+  tip.style.top = `${rect.bottom+10+tip.offsetHeight <= innerHeight ?
+    rect.bottom+10 : Math.max(8,rect.top-tip.offsetHeight-10)}px`;
+}
+function closeTip(restoreFocus=false) {
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded','false');
+  if(restoreFocus) tipOwner?.focus();
+  tipOwner = undefined;
+}
+$('tipClose').onclick = () => closeTip(true);
+document.addEventListener('keydown',event => {
+  if(event.key === 'Escape' && tipOwner) closeTip(true);
+});
+document.addEventListener('click',event => {
+  if(!event.target.closest('#tip, .ptdot, .ptlab, .pin')) closeTip();
+});
+window.addEventListener('resize',() => closeTip());
+
+function canvasBackground(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = C('#ffffff');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return ctx;
+}
+function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
+  stage.points ??= new Map();
+  let controls = stage.points.get(key);
+  if(!controls) {
+    const dotButton = document.createElement('button');
+    const label = document.createElement('button');
+    let suppressDragClick = false;
+    for(const button of [dotButton,label]) {
+      button.type = 'button';
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','dialog');
+      const open = event => {
+        if(button===dotButton && event?.detail && suppressDragClick) return;
+        openTip(button,()=>controls.details);
+      };
+      button.onclick = open;
+      button.addEventListener('keydown',e=>{
+        if(e.key!=='Enter') return;
+        e.preventDefault();
+        open();
+      });
+      stage.append(button);
+    }
+    dotButton.className = move ? 'ptdot drag' : 'ptdot xs';
+    label.className = 'ptlab';
+    label.textContent = key;
+    controls = {dotButton,label,details,move};
+    stage.points.set(key,controls);
+    {
+      dotButton.addEventListener('pointerdown',e=>{
+        if(e.button!==0 || !controls.move) return;
+        const start = e;
+        const dragEvents = new AbortController();
+        const options = {signal:dragEvents.signal};
+        let moved = false;
+        dotButton.setPointerCapture(e.pointerId);
+        window.addEventListener('pointermove',event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(!moved && Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3) return;
+          moved = true;
+          closeTip();
+          controls.move(...canvasPoint(stage.querySelector('canvas'),event));
+        },options);
+        const end = event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(moved){
+            suppressDragClick = true;
+            setTimeout(()=>{suppressDragClick=false},0);
+          }
+          dragEvents.abort();
+        };
+        window.addEventListener('pointerup',end,options);
+        window.addEventListener('pointercancel',end,options);
+      });
+      dotButton.addEventListener('keydown',e=>{
+        const by = {ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+        if(!by || !controls.nudge) return;
+        e.preventDefault();
+        controls.nudge?.(...by);
+      });
+    }
+  }
+  Object.assign(controls,{details,move,nudge});
+  controls.used = true;
+  const {dotButton,label} = controls;
+  dotButton.className = move ? "ptdot drag" : "ptdot xs";
+  const cv = stage.querySelector('canvas');
+  const [x,y] = xy;
+  const left = `${100*x/cv.width}%`, top = `${100*y/cv.height}%`;
+  dotButton.style.left = left;
+  dotButton.style.top = top;
+  dotButton.style.background = fill;
+  label.style.left = `clamp(17px, calc(${left} + ${offset[0]}px), calc(100% - 17px))`;
+  label.style.top = `clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  for(const button of [dotButton,label]) {
+    button.hidden = false;
+    button.setAttribute('aria-label',details.join(', '));
+  }
+}
+function beginPoints(stage) {
+  stage.points?.forEach(p=>p.used=false);
+}
+function endPoints(stage) {
+  stage.points?.forEach(p=>{if(!p.used) p.dotButton.hidden = p.label.hidden = true});
+}
+const canvasPoint = (canvas,e) => {
+  const box = canvas.getBoundingClientRect();
+  return [(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height];
+};
+
+const point = (x,y) => ({x,y});
+const B = point(342.3,809.6), M = point(238.8,742.6);
+const buttonRadius=25, menuHalf=point(130.5,94), menuRadius=36;
+const workedF=0.04, workedP=point(B.x+14,B.y+20);
+const model={f:workedF,P:{...workedP},step:0};
+const titles=['Place the center','Grow the sides','Fit the corner','Shrink the circle','Test a pixel'];
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=(end,f)=>{
+  const t=clamp(f/end,0,1);
+  return t*t*(3-2*t);
+};
+const lengthBetween=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const n=(v,d=4)=>String(Number(v.toFixed(d))).replace('-','−');
+const coord=p=>'('+n(p.x)+', '+n(p.y)+')';
+const ink={glass:'#6b21a8',body:'#0f766e',circle:'#9d174d',travel:'#1e40af',probe:'#d97706',quiet:'#64748b',red:'#dc2626'};
+function frameAt(f){
+  const center=point(mix(B.x,M.x,f),mix(B.y,M.y,f));
+  const w=mix(buttonRadius,menuHalf.x,f), h=mix(buttonRadius,menuHalf.y,f);
+  const short=Math.min(w,h), cornerShare=ease(.30,f), circleShare=1-ease(.22,f);
+  const proposed=mix(short,menuRadius,cornerShare);
+  return {f,center,w,h,short,cornerShare,circleShare,proposed,r:Math.min(proposed,short),
+    drop:buttonRadius*circleShare,k:12*ease(.08,f)};
+}
+function bodyReading(P,g){
+  const qx=Math.abs(P.x-g.center.x)-(g.w-g.r), qy=Math.abs(P.y-g.center.y)-(g.h-g.r);
+  return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-g.r;
+}
+function readings(P,g){
+  const a=bodyReading(P,g);
+  if(g.drop===0) return {a,joined:a};
+  const b=lengthBetween(P,B)-g.drop, plain=Math.min(a,b), gap=Math.abs(a-b);
+  const remaining=Math.max(0,g.k-gap), lowering=g.k>0?remaining*remaining/(4*g.k):0;
+  return {a,b,plain,gap,remaining,lowering,joined:plain-lowering};
+}
+// Q is a closest body edge point. If P is inside the inner rectangle, choose its nearest side.
+function edgePoints(P,g){
+  const dx=P.x-g.center.x, dy=P.y-g.center.y;
+  const ix=g.w-g.r, iy=g.h-g.r;
+  const offset=point(clamp(dx,-ix,ix),clamp(dy,-iy,iy));
+  const K=point(g.center.x+offset.x,g.center.y+offset.y);
+  const d=lengthBetween(K,P);
+  let u;
+  if(d>1e-10) u=point((P.x-K.x)/d,(P.y-K.y)/d);
+  else if(g.w-Math.abs(dx)<g.h-Math.abs(dy)) {u=point(Math.sign(dx)||1,0);K.x=g.center.x+u.x*ix}
+  else {u=point(0,Math.sign(dy)||1);K.y=g.center.y+u.y*iy}
+  const Q=point(K.x+u.x*g.r,K.y+u.y*g.r);
+  const bp=lengthBetween(B,P);
+  const T=point(B.x+g.drop*(bp?(P.x-B.x)/bp:1),B.y+g.drop*(bp?(P.y-B.y)/bp:0));
+  return {K,Q,T};
+}
+// B lies inside the moving body at every allowed fraction. Follow a ray to the outer zero.
+function zeroOnRay(g,angle){
+  let inside=0,outside=405;
+  const dx=Math.cos(angle),dy=Math.sin(angle);
+  for(let i=0;i<34;i++){
+    const m=(inside+outside)/2;
+    if(readings(point(B.x+m*dx,B.y+m*dy),g).joined<=0) inside=m;
+    else outside=m;
+  }
+  return point(B.x+dx*inside,B.y+dy*inside);
+}
+let contourF,contourPoints;
+function contour(g){
+  if(g.f!==contourF){
+    contourPoints=Array.from({length:960},(_,i)=>zeroOnRay(g,i*2*Math.PI/960));
+    contourF=g.f;
+  }
+  return contourPoints;
+}
+function verdict(value){return Math.abs(value)<1e-7?'on the edge':value<0?'inside the glass':'outside on the page'}
+const crop={left:88,right:388,top:635,bottom:855};
+function around(points,minWidth,minHeight,padding=.21){
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const w=Math.max(minWidth,(right-left)*(1+2*padding)),h=Math.max(minHeight,(bottom-top)*(1+2*padding));
+  return {left:(left+right-w)/2,right:(left+right+w)/2,top:(top+bottom-h)/2,bottom:(top+bottom+h)/2};
+}
+function view(id,bounds){
+  const stage=$(id),canvas=stage.querySelector('canvas'),box=canvas.getBoundingClientRect();
+  const width=Math.max(1,Math.round(box.width)),height=Math.max(1,Math.round(box.height));
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  const ctx=canvasBackground(canvas);
+  const scale=Math.min((width-38)/(bounds.right-bounds.left),(height-70)/(bounds.bottom-bounds.top));
+  const ox=width/2-(bounds.left+bounds.right)*scale/2,oy=height/2+13-(bounds.top+bounds.bottom)*scale/2;
+  const xy=p=>[ox+p.x*scale,oy+p.y*scale], world=(x,y)=>point((x-ox)/scale,(y-oy)/scale);
+  const spacing=[.1,.2,.5,1,2,5,10,20,50,100].find(s=>s*scale>=32)??100;
+  ctx.lineWidth=1;ctx.strokeStyle=C('#e2e8f0');ctx.beginPath();
+  const origin=world(0,36);
+  for(let x=Math.ceil(origin.x/spacing)*spacing;xy(point(x,0))[0]<width;x+=spacing){
+    const px=xy(point(x,0))[0];ctx.moveTo(px,36);ctx.lineTo(px,height)
+  }
+  for(let y=Math.ceil(origin.y/spacing)*spacing;xy(point(0,y))[1]<height;y+=spacing){
+    const py=xy(point(0,y))[1];ctx.moveTo(0,py);ctx.lineTo(width,py)
+  }
+  ctx.stroke();
+  ctx.fillStyle=C('#475569');ctx.font='600 14px '+FT;
+  ctx.fillText('Screen pt   ·   x →    y ↓',12,22);
+  const unit=spacing*scale;
+  ctx.textAlign='right';ctx.fillText(n(spacing)+' pt',width-19-unit,22);ctx.textAlign='left';
+  ctx.strokeStyle=C('#475569');ctx.beginPath();ctx.moveTo(width-12-unit,13);ctx.lineTo(width-12-unit,20);
+  ctx.lineTo(width-12,20);ctx.lineTo(width-12,13);ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(0,35,width,height-35);ctx.clip();
+  beginPoints(stage);
+  return {stage,canvas,ctx,xy,world,scale,width,height,pins:[]};
+}
+function pathStyle(v,path,color,width=2,dash=[],fill){
+  const {ctx}=v;
+  ctx.save();
+  if(fill){ctx.fillStyle=C(fill);ctx.fill(path)}
+  ctx.setLineDash(dash);ctx.lineJoin='round';
+  ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.lineWidth=width+1;ctx.stroke(path);
+  ctx.strokeStyle=C(color);ctx.lineWidth=width;ctx.stroke(path);
+  ctx.restore();
+}
+function body(v,g,color=ink.body,fill,dash=[]){
+  const path=new Path2D(),tl=point(g.center.x-g.w,g.center.y-g.h);
+  path.roundRect(...v.xy(tl),2*g.w*v.scale,2*g.h*v.scale,g.r*v.scale);
+  pathStyle(v,path,color,2,dash,fill);
+}
+function drop(v,g){
+  if(!g.drop)return;
+  const path=new Path2D();path.arc(...v.xy(B),g.drop*v.scale,0,2*Math.PI);
+  pathStyle(v,path,ink.circle,2,[5,3]);
+}
+function joinedShape(v,g){
+  if(g.drop===0){body(v,g,ink.glass,'rgba(233,213,255,0.62)');return}
+  const path=new Path2D();
+  contour(g).forEach((p,i)=>{const xy=v.xy(p);if(i===0)path.moveTo(...xy);else path.lineTo(...xy)});
+  path.closePath();pathStyle(v,path,ink.glass,2.4,[],'rgba(233,213,255,0.62)');
+}
+function segment(v,a,b,color,dash=[]){
+  const path=new Path2D();path.moveTo(...v.xy(a));path.lineTo(...v.xy(b));pathStyle(v,path,color,2,dash);
+}
+function pin(v,key,p,role,color,{move,nudge,prefer=[0,-23]}={}){
+  v.pins.push({key,p,role,color,move,nudge,prefer,xy:v.xy(p)});
+}
+function finish(v){
+  const labels=[], dots=v.pins.map(i=>i.xy);
+  v.pins.forEach(({key,p,role,color,move,nudge,prefer,xy})=>{
+    const [x,y]=xy;
+    const offsets=[prefer,[0,-24],[22,-17],[-23,-17],[22,16],[-24,16],[0,26],[45,-28],[-44,30],[54,0],[-54,0],[0,48]];
+    let chosen,lowest=Infinity;
+    for(const [dx,dy] of offsets){
+      const lx=clamp(x+dx,16,v.width-16),ly=clamp(y+dy,43,v.height-16);
+      const overlaps=labels.filter(([px,py])=>Math.abs(lx-px)<29&&Math.abs(ly-py)<26).length
+        + dots.filter(([px,py])=>Math.abs(lx-px)<22&&Math.abs(ly-py)<21).length;
+      const score=overlaps*1000+Math.hypot(dx-prefer[0],dy-prefer[1])*.25+Math.hypot(lx-x,ly-y)*.1;
+      if(score<lowest){lowest=score;chosen=[lx,ly]}
+    }
+    const [lx,ly]=chosen;labels.push(chosen);
+    v.ctx.beginPath();v.ctx.moveTo(x,y);v.ctx.lineTo(lx,ly);v.ctx.lineWidth=1;v.ctx.strokeStyle=C(color);v.ctx.stroke();
+    mark(v.stage,key,xy,[key,role,coord(p)+' screen pt'],C(color),[lx-x,ly-y],
+      move?(x,y)=>move(v.world(clamp(x,9,v.width-9),clamp(y,42,v.height-10))):undefined,nudge);
+    const dot=v.stage.points.get(key).dotButton;
+    dot.style.zIndex=move?'7':'5';
+  });
+  endPoints(v.stage);v.ctx.restore();
+}
+function dragCenter(p){
+  const dx=M.x-B.x,dy=M.y-B.y;
+  changeF(((p.x-B.x)*dx+(p.y-B.y)*dy)/(dx*dx+dy*dy));
+}
+function centerPin(v,g){
+  pin(v,'C',g.center,'moving center · drag along the path',ink.probe,
+    {move:dragCenter,nudge:(dx,dy)=>changeF(model.f-(dx+dy)*.01),prefer:[-20,-24]});
+}
+function screenMap(id,g,withProbe=false){
+  const v=view(id,crop);
+  body(v,frameAt(1),ink.quiet,undefined,[5,5]);
+  joinedShape(v,g);
+  if(withProbe){
+    body(v,g,ink.body,undefined,[5,4]);drop(v,g);
+    if(g.drop)segment(v,B,model.P,ink.circle);
+    pin(v,'B',B,'button center used to measure B–P',ink.circle,{prefer:[22,16]});
+    pin(v,'C',g.center,'center used for the rounded rectangle reading',ink.body,{prefer:[-20,-24]});
+    probePin(v);v.stage.toWorld=v.world;
+  } else {
+    segment(v,B,M,ink.travel,[3,5]);
+    pin(v,'M',M,'center of the resting menu',ink.travel,{prefer:[-18,-20]});
+    pin(v,'B',B,'center of the button',ink.circle,{prefer:[22,16]});
+    centerPin(v,g);
+  }
+  finish(v);
+}
+function probePin(v){
+  pin(v,'P',model.P,'screen pixel being tested',ink.probe,{move:moveProbe,nudge:(dx,dy)=>moveProbe(point(model.P.x+.1*dx,model.P.y+.1*dy)),prefer:[22,-18]});
+}
+let fixedZoom;
+function moveProbe(p){
+  closeTip();
+  model.P=point(clamp(p.x,crop.left,crop.right),clamp(p.y,crop.top,crop.bottom));
+  redraw();
+}
+function drawStep(g){
+  const c=g.center;
+  if(model.step===0){
+    const bounds=fixedZoom??around([B,c],10,7,.28);
+    const v=view('detail',bounds);
+    v.stage.zoomBounds=bounds;
+    const H=point(c.x,B.y);
+    segment(v,B,c,ink.quiet,[3,5]);segment(v,B,H,ink.travel);segment(v,H,c,ink.body);
+    pin(v,'B',B,'start of both moves',ink.circle,{prefer:[19,16]});
+    pin(v,'H',H,'x of the moving center at the button’s height',ink.travel,{prefer:[-18,24]});
+    centerPin(v,g);finish(v);
+  } else if(model.step<=3){
+    const v=view('detail',around([point(c.x-g.w,c.y-g.h),point(c.x+g.w,c.y+g.h)],65,65,.14));
+    const R=point(c.x+g.w,c.y),D=point(c.x,c.y+g.h);
+    body(v,g,ink.body,'rgba(233,213,255,0.62)');
+    if(model.step===1){
+      segment(v,c,R,ink.travel);segment(v,c,D,ink.body);
+      pin(v,'R',R,'right edge at the center’s height',ink.travel);
+      pin(v,'D',D,'bottom edge below the center',ink.body,{prefer:[-21,0]});
+      pin(v,'C',c,'center of the moving body',ink.probe);
+    }else if(model.step===2){
+      const K=point(c.x+g.w-g.r,c.y+g.h-g.r), E=point(R.x,K.y), F=point(K.x,D.y);
+      segment(v,K,E,ink.travel);segment(v,K,F,ink.travel);
+      pin(v,'E',E,'where the lower-right arc meets the right side',ink.travel);
+      pin(v,'F',F,'where the lower-right arc meets the bottom side',ink.travel,{prefer:[18,1]});
+      pin(v,'K',K,'center of the lower-right corner arc',ink.body);
+    }else{
+      drop(v,g);const U=point(B.x+g.drop,B.y);
+      if(g.drop){segment(v,B,U,ink.circle);pin(v,'U',U,'right edge of the remaining circle',ink.circle)}
+      pin(v,'B',B,'button center · stays here as the circle shrinks',ink.circle);
+      pin(v,'C',c,'center of the moving body',ink.probe,{prefer:[-20,-20]});
+    }
+    finish(v);
+  } else {
+    const {Q,T}=edgePoints(model.P,g);
+    const points=g.drop?[model.P,Q,T]:[model.P,Q];
+    const v=view('detail',fixedZoom??around(points,7,5,.55));
+    joinedShape(v,g);body(v,g,ink.body,undefined,[7,4]);drop(v,g);
+    segment(v,model.P,Q,ink.body);pin(v,'Q',Q,'closest edge point on the moving body',ink.body);
+    if(g.drop){segment(v,model.P,T,ink.circle);pin(v,'T',T,'closest point on the button circle to P',ink.circle,{prefer:[-20,20]})}
+    probePin(v);finish(v);v.stage.toWorld=v.world;
+    v.stage.zoomBounds=fixedZoom??around(points,7,5,.55);
+    screenMap('map',g,true);
+  }
+}
+const row=(name,expression)=>'<div><b>'+name+'</b> '+expression+'</div>';
+const rows=(...lines)=>'<div class="numbers">'+lines.join('')+'</div>';
+const para=s=>'<p>'+s+'</p>';
+const result=s=>'<p class="result">'+s+'</p>';
+const exact=v=>Math.abs(v-Number(v.toFixed(4)))<1e-10;
+const eq=(...values)=>values.every(exact)?' = ':' ≈ ';
+function calc(a,op,b,value,unit=' pt'){
+  return n(a)+' '+op+' '+(b<0?'('+n(b)+')':n(b))+eq(a,b,value)+n(value)+unit;
+}
+function mixLines(start,end,f,name){
+  const gap=end-start,move=gap*f;
+  return rows(row('Full change',calc(end,'−',start,gap)),
+    row('Change so far',calc(gap,'×',f,move)),row(name,calc(start,'+',move,start+move)));
+}
+function easeLine(end,f){
+  return 'smoothstep(0, '+n(end)+', '+n(f)+')'+eq(ease(end,f))+n(ease(end,f));
+}
+function optionalCurve(end,f,name){
+  const raw=f/end,t=clamp(raw,0,1),square=t*t,doubled=2*t,weight=3-doubled;
+  return '<details><summary>How the '+name+' share is calculated</summary><div class="body">'+
+    para('Divide the selected fraction by the end of this change. That gives the share of this interval already crossed. Hold it between 0 and 1, then ease the start and finish with the same curve as Lesson 8.11.')+
+    rows(row('Interval crossed',calc(f,'÷',end,raw,'')),row('Hold in range','clamp('+n(raw)+', 0, 1) = '+n(t)),
+    row('Square the share',calc(t,'×',t,square,'')),row('Double the share',calc(2,'×',t,doubled,'')),
+    row('Curve factor',calc(3,'−',doubled,weight,'')),row('Eased share',calc(square,'×',weight,square*weight,'')))+'</div></details>';
+}
+function lessonText(g){
+  const {f,center:c,w,h,r,short,cornerShare,circleShare,drop:radius,k}=g;
+  const P=model.P, t=readings(P,g);
+  const title=s=>'<h3>'+s+'</h3>';
+  if(model.step===0)return title('Where is the middle of the glass?')+
+    para('Start at the button center B '+KN(coord(B)+' pt')+'. Aim for the menu center M '+KN(coord(M)+' pt')+'. Both positions come from the resting Safari recording, measured to about 4 pt. The model keeps those endpoints fixed.')+
+    para('Use the same share of each move. We call that share <b>f</b>. At f = 0 we stay at B. At f = 1 we reach M. The helper <code>mix(start, end, f)</code> adds that share of the full change to the starting value.')+
+    para('<b>How far across?</b> Subtract the starting x from the ending x to get the whole sideways move. Take '+KN(n(f*100)+'%')+' of it, then add that move to B’s x.')+
+    mixLines(B.x,M.x,f,'C’s x')+
+    para('The blue segment B–H goes '+n((B.x-M.x)*f)+' pt left. The minus sign points toward the left of the screen.')+
+    para('<b>How far up?</b> Do the same for y so we can place C above H.')+
+    mixLines(B.y,M.y,f,'C’s y')+
+    result('H–C goes '+n((B.y-M.y)*f)+' pt up. The gold center C is now at <b>'+coord(c)+' pt</b>.');
+  if(model.step===1)return title('How much glass fits around C?')+
+    para('Place the right edge R and bottom edge D. C–R is half the width. C–D is half the height. The opposite edges sit just as far from C.')+
+    para('At the button each half-side is its measured radius, '+KN('25 pt')+'. The resting menu measures about '+KN('261 × 188 pt')+'. Divide each full side by two to get the target reach from its center.')+
+    rows(row('Menu half-width',calc(261,'÷',2,menuHalf.x)),row('Menu half-height',calc(188,'÷',2,menuHalf.y)))+
+    para('<b>Where should R sit?</b> Grow the horizontal reach by the same '+n(f*100)+'% of its change that we used for C.')+
+    mixLines(buttonRadius,menuHalf.x,f,'C–R')+
+    para('<b>Where should D sit?</b> Grow the vertical reach toward its own target.')+
+    mixLines(buttonRadius,menuHalf.y,f,'C–D')+
+    result('From C, go <b>'+n(w)+' pt right</b> to R or <b>'+n(h)+' pt down</b> to D. These two lengths set the size of the teal body.');
+  if(model.step===2)return title('How round can this corner be?')+
+    para('Follow the teal edge from E to F. It turns around K. K–E and K–F are two radii of the same circle. The top and bottom corners must both fit in the height. The left and right corners must both fit in the width.')+
+    para('<b>How much room is there?</b> One radius can take up at most the shorter half-side from Step 2.')+
+    rows(row('Largest radius','min('+n(w)+', '+n(h)+') = '+n(short)+' pt'))+
+    para('<b>Which radius do we want?</b> Start fully round. Ease toward the resting corner, measured at about '+KN('36 pt')+'. The model chooses to finish this change at '+KN('f = 0.30')+'. <code>smoothstep</code> returns a share, from 0 at the start to 1 at that cutoff, changing gently at both ends.')+
+    rows(row('Share toward 36 pt',easeLine(.30,f)),row('Radius change',calc(menuRadius,'−',short,menuRadius-short)),
+      row('Change so far',calc(menuRadius-short,'×',cornerShare,(menuRadius-short)*cornerShare)),row('Wanted radius',calc(short,'+',(menuRadius-short)*cornerShare,g.proposed)))+
+    para('<b>Will it fit?</b> Keep the smaller of the wanted radius and the available room.')+
+    rows(row('Actual radius','min('+n(g.proposed)+', '+n(short)+')'+eq(g.proposed,short,r)+n(r)+' pt'))+
+    result('K–E and K–F each measure <b>'+n(r)+' pt</b>. '+(g.proposed>short+1e-9?'The limit makes the two corner arcs meet halfway up the side.':r<short-1e-8?'There is room for a straight side between the upper and lower arcs.':'The upper and lower arcs meet halfway up the side.'))+
+    optionalCurve(.30,f,'corner');
+  if(model.step===3)return title('How much circle stays on the button?')+
+    para('The moving body has center C. The second piece stays centered on B. In the opening recording the glass briefly bulges toward the button. Our model imitates that detail with a shrinking circle and a soft join.')+
+    para('<b>How much radius is left?</b> The circle starts with the button’s '+KN('25 pt')+' radius. We choose '+KN('f = 0.22')+' for its disappearance. Subtract the faded share from 1 to find the share of the radius still visible.')+
+    rows(row('Share faded',easeLine(.22,f)),row('Share left',calc(1,'−',ease(.22,f),circleShare,'')),row('Circle radius',calc(buttonRadius,'×',circleShare,radius)))+
+    result(radius>0?'The pink segment B–U is <b>'+n(radius)+' pt</b> long. B stays put as U moves inward.':'The radius is zero. Only the moving body supplies an edge.')+
+    para('<b>How strongly can the two edges join?</b> The model ramps the blend range up to '+KN('12 pt')+' by '+KN('f = 0.08')+'. That starts the button with its measured radius. A zero blend range keeps the smaller reading exactly.')+
+    rows(row('Blend share',easeLine(.08,f)),row('Blend range k',calc(12,'×',ease(.08,f),k)))+
+    para(radius?'The shader will compare the two readings at P. '+(k===0?'At this setting it keeps the smaller one.':'A gap below '+n(k)+' pt lets the join lower the smaller reading.'):'The circle is gone, so the shader skips the join even though the range has reached 12 pt.')+
+    optionalCurve(.22,f,'fade')+optionalCurve(.08,f,'blend');
+  const {Q,T}=edgePoints(P,g), delta=point(P.x-c.x,P.y-c.y),bp=lengthBetween(P,B);
+  let page=title('Should this pixel show glass?')+
+    para('Test P at '+KN(coord(P)+' screen pt')+'. '+(Math.abs(P.x-workedP.x)<1e-8&&Math.abs(P.y-workedP.y)<1e-8?'We chose this spot 14 pt right and 20 pt down from B. At 4% it lies in the thin strip of added glass.':'The close-up and the small map follow your pixel.'))+
+    para('<b>What does the moving body say?</b> Measure from C so the rounded rectangle helper can use the two half-sides and corner radius. Q is a closest point to P on the teal edge.')+
+    rows(row('P relative to C in x',calc(P.x,'−',c.x,delta.x)),row('P relative to C in y',calc(P.y,'−',c.y,delta.y)),
+    row('Body reading a','roundedRectSd('+coord(delta)+', '+coord(point(w,h))+', '+n(r)+')'+eq(t.a)+n(t.a)+' pt'))+
+    para('P is '+n(Math.abs(t.a))+' pt from Q, '+(Math.abs(t.a)<1e-7?'on the body edge.':t.a>0?'outside the body.':'inside the body.'));
+  if(!radius)return page+para('<b>What should the pixel show?</b> Step 4 gave the button circle a zero radius. Return the body reading directly.')+result('Final reading '+n(t.joined)+' pt. P is <b>'+verdict(t.joined)+'</b>.');
+  const bd=point(P.x-B.x,P.y-B.y);
+  page+=para('<b>What does the circle say?</b> '+(bp<1e-8?'P is at B. All circle edge points are equally near. We mark T on the right.':'Follow the line from B toward P to find the nearest circle edge at T.')+' Subtract the radius from the B–P distance.')+
+    rows(row('P relative to B in x',calc(P.x,'−',B.x,bd.x)),row('P relative to B in y',calc(P.y,'−',B.y,bd.y)),row('B–P','length'+coord(bd)+eq(bp)+n(bp)+' pt'),row('Circle reading b',calc(bp,'−',radius,t.b)))+
+    para('P is '+n(Math.abs(t.b))+' pt from T, '+(Math.abs(t.b)<1e-7?'on the pink edge.':t.b>0?'outside the pink circle.':'inside the pink circle.'))+
+    para('<b>Does the soft join reach P?</b> Call the helper from 12.1 with the two readings at P and the blend range from Step 4. In this frame, <code>smoothUnion(a, b, k)</code> gets about '+n(t.a)+' pt from the moving body, '+n(t.b)+' pt from the button circle, and a range of '+n(k)+' pt. It starts with the smaller reading.')+
+    rows(row('Plain join','min('+n(t.a)+', '+n(t.b)+')'+eq(t.a,t.b,t.plain)+n(t.plain)+' pt'));
+  if(k>0)page+=para('How much of the blend range is left? Take the size of the difference between the readings. Subtract that gap from the range and stop at zero.')+
+    rows(row('Gap','abs('+n(t.a)+' − ('+n(t.b)+'))'+eq(t.a,t.b,t.gap)+n(t.gap)+' pt'),row('Amount left','max(0, '+n(k)+' − '+n(t.gap)+')'+eq(k,t.gap,t.remaining)+n(t.remaining)+' pt'))+
+    para('How far should the reading drop? Square the amount left and divide by four times the range, as in Lesson 12.1. Subtract this lowering from the plain reading.')+
+    rows(row('Lowering','('+n(t.remaining)+' × '+n(t.remaining)+') ÷ (4 × '+n(k)+')'+eq(t.remaining,k,t.lowering)+n(t.lowering)+' pt'),row('Joined reading',calc(t.plain,'−',t.lowering,t.joined)));
+  else page+=para('The blend range is zero. Return the plain join directly.');
+  const expanded=k>0?'<details><summary>Work through the lowering at P</summary><div class="body">'+
+    para('First find how much of the range remains after the gap. Then use Lesson 12.1’s squared curve to find how much to subtract.')+
+    rows(row('Difference',calc(t.a,'−',t.b,t.a-t.b)),row('Gap','abs('+n(t.a-t.b)+')'+eq(t.gap)+n(t.gap)+' pt'),row('Range minus gap',calc(k,'−',t.gap,k-t.gap)),
+    row('Amount in range','max(0, '+n(k-t.gap)+')'+eq(k-t.gap,t.remaining)+n(t.remaining)+' pt'),
+    row('Square it',calc(t.remaining,'×',t.remaining,t.remaining*t.remaining,' pt²')),row('Divide by this length',calc(4,'×',k,4*k)),row('Lowering',calc(t.remaining*t.remaining,'÷',4*k,t.lowering)),row('Joined reading',calc(t.plain,'−',t.lowering,t.joined)))+'</div></details>':'';
+  return page+result('The reading is '+n(t.joined)+' pt. P is <b>'+verdict(t.joined)+'</b>. '+(t.a>0&&t.b>0&&t.joined<0?'The purple fill reaches P beyond both dashed edges.':t.joined>1e-7?'P lies beyond the purple fill.':Math.abs(t.joined)<1e-7?'The purple outline passes through P.':'The purple fill covers P.'))+
+    para('The sign tells us which side of the purple edge P is on. The joined number can differ from the actual distance to that edge.')+expanded;
+}
+function drawQuiz(){
+  const g=frameAt(.5),L=point(g.center.x-g.w,g.center.y);
+  const v=view('quiz',around([L,point(g.center.x+g.w,g.center.y),point(g.center.x,g.center.y-g.h),point(g.center.x,g.center.y+g.h)],130,105,.12));
+  body(v,g,ink.glass,'rgba(233,213,255,0.62)');segment(v,g.center,L,ink.red);
+  pin(v,'C',g.center,'center at halfway',ink.probe);
+  pin(v,'L',L,'left edge on the center row',ink.red);
+  finish(v);
+}
+const captions=[
+  'The dotted diagonal connects the button center B to the current glass center C. The blue segment from B to H measures how far left C has moved. The teal segment from H to C measures how far up it has moved.',
+  'The blue segment C–R measures half the width. The teal segment C–D measures half the height. The outline meets each segment at its far end.',
+  'The blue segments K–E and K–F are two radii. Follow the teal arc between their tips to see the curve they set.',
+  'The teal outline travels with C. The dashed pink circle stays at B. Its rightmost point U moves toward B as the radius shrinks.',
+  'The purple edge encloses the finished glass. The dashed teal and pink lines show the two input edges. Drag the gold pixel P across a line to change its reading.'
+];
+const stepButtons=titles.map((title,i)=>{
+  const li=document.createElement('li'),button=document.createElement('button');
+  button.className='btn stepCard';button.type='button';
+  button.innerHTML='<span class="stepNumber">Step '+(i+1)+'</span>'+title;
+  button.onclick=()=>setStep(i);
+  li.append(button);$('steps').append(li);return button;
+});
+function navigation(){
+  const count=innerWidth<650?3:5;
+  const first=clamp(model.step-1,0,titles.length-count);
+  $('steps').style.setProperty('--shown-steps',count);
+  $('stepCount').textContent='Step '+(model.step+1)+' of '+titles.length;
+  stepButtons.forEach((b,i)=>{
+    b.parentElement.hidden=i<first||i>=first+count;
+    if(i===model.step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  });
+  $('stepBack').disabled=model.step===0;
+  $('stepNext').disabled=model.step===titles.length-1;
+}
+function redraw(){
+  const g=frameAt(model.f);
+  screenMap('hero',g);
+  $('heroF').value=$('workF').value=model.f;
+  $('heroValue').value=$('workValue').value=n(model.f)+' · '+n(model.f*100)+'%';
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.f)===model.f)));
+  $('probeTools').hidden=model.step!==4;
+  drawStep(g);
+  $('caption').textContent=(model.step===0&&g.f===0)?'The glass center C starts at the button center B. H is at the same spot. Move the slider to the right to see the sideways and upward distances grow.':
+    (model.step===3&&!g.drop)?'The circle has shrunk to zero at B. The teal edge is the whole outline.':
+    (model.step===4&&!g.drop)?'Q is a closest point on the moving body. Its teal and purple edges now coincide. Drag P across the edge.':captions[model.step];
+  const t=readings(model.P,g);
+  const metrics=[
+    ['B–H · '+n((B.x-M.x)*g.f)+' pt left','H–C · '+n((B.y-M.y)*g.f)+' pt up'],
+    ['C–R · '+n(g.w)+' pt','C–D · '+n(g.h)+' pt'],
+    ['K–E · '+n(g.r)+' pt','K–F · '+n(g.r)+' pt'],
+    g.drop?['B–U · '+n(g.drop)+' pt']:['Circle radius · 0 pt'],
+    ['P–Q · '+n(Math.abs(t.a))+' pt',...(g.drop?['P–T · '+n(Math.abs(t.b))+' pt']:[]), 'P · '+verdict(t.joined)]
+  ];
+  $('measures').innerHTML=metrics[model.step].map(s=>'<span>'+s+'</span>').join('');
+  const open=Array.from($('workText').querySelectorAll('details')).map(d=>d.open);
+  $('workText').innerHTML=lessonText(g);
+  $('workText').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+  $('record').textContent=[
+    '## 12.2 · The moving outline','- Opening fraction: '+n(g.f),
+    '- Center: '+coord(g.center)+' screen pt','- Half-width × half-height: '+n(g.w)+' × '+n(g.h)+' pt',
+    '- Corner radius: '+n(g.r)+' pt','- Circle radius at B: '+n(g.drop)+' pt · blend range: '+n(g.k)+' pt',
+    '- P: '+coord(model.P)+' screen pt · reading ≈ '+n(readings(model.P,g).joined)+' pt · '+verdict(readings(model.P,g).joined)
+  ].join('\n');
+}
+function setStep(step){
+  closeTip();model.step=clamp(step,0,4);fixedZoom=undefined;
+  $('workText').replaceChildren();navigation();redraw();
+}
+function changeF(value){
+  closeTip();model.f=Math.round(clamp(value,0,1)*1000)/1000;redraw();
+}
+$('stepBack').onclick=()=>setStep(model.step-1);
+$('stepNext').onclick=()=>setStep(model.step+1);
+document.querySelector('.stepnav').onkeydown=event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();setStep(model.step+(event.key==='ArrowRight'?1:-1));stepButtons[model.step].focus();
+};
+[$('heroF'),$('workF')].forEach(input=>input.oninput=()=>changeF(+input.value));
+$('presets').onclick=e=>{if(e.target.matches('[data-f]'))changeF(+e.target.dataset.f)};
+$('reset').onclick=()=>{model.P={...workedP};changeF(workedF)};
+$('edgeP').onclick=()=>{
+  const angle=lengthBetween(B,model.P)<1e-8?0:Math.atan2(model.P.y-B.y,model.P.x-B.x);
+  moveProbe(zeroOnRay(frameAt(model.f),angle));
+};
+for(const id of ['map','detail']){
+  const stage=$(id);
+  stage.querySelector('canvas').onclick=e=>{
+    if(model.step!==4)return;
+    moveProbe(stage.toWorld(...canvasPoint(e.currentTarget,e)));
+  };
+}
+$('detail').addEventListener('pointerdown',e=>{
+  if((model.step===4||model.step===0)&&e.target.matches('.ptdot.drag'))fixedZoom=$('detail').zoomBounds;
+},true);
+function endZoom(){if(fixedZoom){fixedZoom=undefined;redraw()}}
+window.addEventListener('pointerup',endZoom);
+window.addEventListener('pointercancel',endZoom);
+document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-answer]').forEach(opt=>opt.setAttribute('aria-pressed',opt===b));
+  const lead={left:'Yes. ',right:'Adding the half-width reaches the right edge. ',full:'A full width goes from one edge to the other. We start halfway across, at C. '};
+  $('feedback').textContent=lead[b.dataset.answer]+'Going left makes x smaller. From C, subtract one half-width. 290.55 − 77.75 = 212.80 pt, the x position of L.';
+});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+  const value=$(b.dataset.copy).textContent;
+  try{
+    if(!navigator.clipboard)throw Error();
+    await navigator.clipboard.writeText(value);b.nextElementSibling.textContent='Copied.';
+  }catch{
+    const field=document.createElement('textarea');field.value=value;document.body.append(field);
+    field.select();const copied=document.execCommand('copy');field.remove();b.focus();
+    b.nextElementSibling.textContent=copied?'Copied.':'Select the text to copy it.';
+  }
+});
+$('metal').textContent="static Frame frameAt(float f, float2 button, float buttonRadius,\n                     float2 menu, float2 menuHalf, float menuRadius,\n                     float cornerShare, float circleShare) {\n    Frame g;\n    g.center = mix(button, menu, f);\n    g.halfSize = mix(float2(buttonRadius), menuHalf, f);\n    float shortHalf = min(g.halfSize.x, g.halfSize.y);\n    g.corner = min(mix(shortHalf, menuRadius, cornerShare), shortHalf);\n    g.circle = buttonRadius * circleShare;\n    return g;\n}\n\nstatic float outlineAt(float2 P, Frame g, float2 button, float blend) {\n    float a = restingMenu::roundedRectSd(P - g.center, g.halfSize, g.corner);\n    if (g.circle <= 0.0f) return a;\n    float b = length(P - button) - g.circle;\n    return smoothUnion(a, b, blend);\n}";
+
+window.onThemeChange=()=>{redraw();drawQuiz()};
+window.addEventListener('resize',()=>{navigation();redraw();drawQuiz()});
+navigation();redraw();drawQuiz();
+</script></body></html>

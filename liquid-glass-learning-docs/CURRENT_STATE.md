@@ -1,6 +1,6 @@
 # CURRENT_STATE.md — where the course stands
 
-**Updated:** 2026-12-05. This file records what exists, where the model’s inputs come from, and what comes next. The lesson notes describe the existing pages. Use [AGENTS.md](AGENTS.md) for how to teach new or revised lessons.
+**Updated:** 2026-12-09. This file records what exists, where the model’s inputs come from, and what comes next. The lesson notes describe the existing pages. Use [AGENTS.md](AGENTS.md) for how to teach new or revised lessons.
 
 History is in git. The per-lesson notes of Lessons 9.1–10.45, the side lesson and the cheatsheet, the old handoff and the old feedback log are at commit `3715feb`:
 
@@ -18,7 +18,7 @@ git show 3715feb:liquid-glass-learning-docs/CURRENT_STATE.md
 - **Open, the learner's call:** the old curriculum (`curriculum/liquid_glass_ios_curriculum.md`), the Chapter 10 hub, the course home and the count 323 still describe the old plan. The course home and hub still need links to part two. Lesson 10.45's “Where this is used” still names the old 10.46 and 10.47.
 - **Open, the learner’s call:** whether the restriction on lab build exercises also applies to short questions on concept pages. The current page format keeps the short questions, as in 10.46 and 10.47.
 - Frozen Chapter 7 frost stack (do not rebuild Chapter 7): blur 18 pt, tint 0.25, saturation 0.40, rim 3 pt, inner band 12 pt with band blur 6 pt, shadow blur 12 pt offset 4 pt; saturation weights 0.213 / 0.715 / 0.072. The menu uses its own values.
-- The sibling iOS lab opens Chapter 11. It shows the 11.4 lens exercise first, then the 11.1 glass picture and read check. Chapter 10 remains available from the chapter picker.
+- The sibling iOS lab opens Chapter 12 with the 12.2 moving-outline exercise. Chapters 10 and 11 remain available from the chapter picker.
 
 ## Files
 
@@ -180,6 +180,17 @@ File: [lesson-12-01-joining-two-shapes-softly.html](course/part-two/chapter-12/l
 - **Two uses for P’s distances (2026-12-06).** The smaller distance sets the plain starting value of +1.5 pt. The difference between the two distances gives the 1 pt gap, which sets how strongly to lower the starting value. The bars link P’s 11/12 of the range to the calculation that turns that fraction into an amount to subtract.
 - **Checks.** Headless Chrome at 1920 × 1080 in light and dark. Looked through the worked steps, trace, question, and reference card. Checked mouse drag, keyboard navigation, point popups, presets, blend settings, all answers, code copying, and local links. No horizontal overflow at seven lesson widths and five cheatsheet widths down to 320 px. Compared 28,119 trace cases with the equivalent calculation in the shortcut shader and checked the three outlines against the zero contour. Metal compilation was unavailable because Xcode reported a missing Metal Toolchain. Safari and touch hardware were outside this check.
 
-## Next: 12.2
+## Lesson 12.2 — The outline between button and menu (`B`, 2026-12-09)
 
-- **12.2** (`B`) Build the outline between button and menu. Drive the moving outline from f, constrain its corner radius, and join the circle left on the button with `smoothUnion` until the circle disappears.
+File: [lesson-12-02-the-moving-outline.html](course/part-two/chapter-12/lesson-12-02-the-moving-outline.html). Formula card: [Chapter 12 cheatsheet](cheatsheet/chapter-12-from-the-buttons-circle-to-the-menus-sheet.html#moving-outline).
+
+- **Drawing and inputs.** Drag C along the straight path from the button B = (342.3, 809.6) pt to the menu M = (238.8, 742.6) pt. The moving half-sides go from (25, 25) to (130.5, 94) pt. The preview and all five worked steps share the selected fraction. The position and size use the measured endpoints. The exercise takes its corner easing (ends at 0.30), shrinking circle (gone at 0.22), and blend range (12 pt from 0.08) from the opening model in the lab’s shortcut. The spring lift and in-flight size change come later.
+- **Worked frame.** At f = 0.04 the sideways move from B to H is 4.14 pt left. The upward move from H to C is 2.68 pt. C is (338.16, 806.92) pt and the half-sides are 29.22 × 27.76 pt. The wanted corner radius is about 28.1604 pt, limited to 27.76 pt. At B the circle radius is about 22.8212 pt, and the blend range is 6 pt.
+- **Pixel and result.** From B, go 14 pt right and 20 pt down to P = (356.3, 829.6) pt. The closest moving-body edge point is Q and the closest circle edge point is T. Both readings are positive, about 0.3932 and 1.5919 pt. Lowering the smaller by about 0.9605 pt gives about −0.5673 pt, inside the joined outline. Drag P in either view to update the lengths and calculations. At f = 0.22 and above the shader uses only the body reading. The halfway question gives the center x and half-width, so subtracting 77.75 from 290.55 places the left edge at x = 212.80 pt.
+- **Lab.** `LiquidGlassLab/chapter12/OutlineExercise.metal` contains two compiling stubs and the prepared coverage comparison. `OutlineKey.h` holds the solutions. `Chapter12Screen.swift` supplies the settings and uses the same slider and cutoff. `LabHost.swift` opens Chapter 12. The 300 × 220 pt shader preview adds (88, 635) pt to its local pixel position.
+- **First later use.** Lesson 13.1 begins driving f with a spring. The 13.5 build supplies moving geometry, 14.2 uses the button end for the press, and 14.3 uses the changing outline for the opening rim and shadow.
+- **Checks.** Read the rendered worked example with popups and disclosures closed. Chrome at 1920 × 1080 in light and dark verified the drawings, linked controls, drags, keyboard, popups, question and copy actions. Tested seven widths down to 320 px. Recalculated the printed arithmetic and compared the geometry and join against an independent expression at 909 combinations of pixel and fraction. Xcode built the lab. At the worked frame the starter’s Check showed 6,492 differing device pixels on the iPhone 16 Pro simulator. A temporary copy with the two stubs completed showed zero red pixels at f = 0, 0.04, 0.21, 0.22, 0.50 and 1 in both appearances. A physical phone was outside this check.
+
+## Next: 13.1
+
+- **13.1** (`C`) A spring in seconds. Use small equal time steps to calculate the opening fraction at each frame.
