@@ -240,7 +240,7 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
     <input id="heroF" type="range" min="0" max="1" step="0.001" value="0.01">
     <div class="rangeEnds"><span>0 · button</span><span>1 · open menu</span></div>
     <div class="ctl" id="presets" role="group" aria-label="Opening presets">
-      <button class="btn" data-f="0">Button</button><button class="btn" data-f="0.01">Crossing · 1%</button><button class="btn" data-f="0.04">Nested · 4%</button>
+      <button class="btn" data-f="0">Button</button><button class="btn" data-f="0.01">Actual 1% frame</button><button class="btn" data-f="0.04">Nested · 4%</button>
       <button class="btn" data-f="0.22">Circle gone</button><button class="btn" data-f="0.5">Halfway</button><button class="btn" data-f="1">Menu</button>
     </div>
     <div class="locator"><svg viewBox="-35 -26 475 940" role="img" aria-label="Whole phone with the lower screen crop highlighted. The dot is the top-left origin."><rect x="0" y="0" width="402" height="874" rx="26" fill="none" stroke="currentColor" stroke-width="14"/><rect x="88" y="635" width="300" height="220" fill="var(--tintLine)" stroke="var(--indigo)" stroke-width="12"/><circle cx="0" cy="0" r="22" fill="var(--ink)"/></svg><span>The dot is the phone’s top-left corner, (0, 0).<br>The shaded patch locates the drawing on the screen.</span></div>
@@ -257,13 +257,14 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   <ol class="stepCards" id="steps"></ol>
 </nav>
 <div class="ctl" id="buildFrames" role="group" aria-label="Frame to use in all five steps">
-  <button class="btn" type="button" data-f="0.01">Crossing · 1%</button>
+  <button class="btn" type="button" id="clearCrossing">Clear crossing</button>
   <button class="btn" type="button" data-f="0.04">Nested · 4%</button>
 </div>
+<p id="buildCaseNote"></p>
     <div class="controlLine">
-      <label class="rangeLabel" for="workF">Share of the trip, f <output id="workValue" for="workF"></output></label>
+      <label class="rangeLabel" for="workF"><span id="buildSliderLabel">Share of the trip, f</span> <output id="workValue" for="workF"></output></label>
       <input id="workF" type="range" min="0" max="1" step="0.001" value="0.01">
-      <div class="rangeEnds"><span>Button</span><span>Menu</span></div>
+      <div class="rangeEnds"><span>Button</span><span id="buildSliderEnd">Menu</span></div>
       <div class="ctl compact"><button class="btn" id="reset">Restore the 4% example</button></div>
     </div>
 
@@ -493,8 +494,8 @@ const canvasPoint = (canvas,e) => {
 const point = (x,y) => ({x,y});
 const B = point(342.3,809.6), M = point(238.8,742.6);
 const buttonRadius=25, menuHalf=point(130.5,94), menuRadius=36;
-const crossingF=0.01, workedF=0.04, workedP=point(B.x+14,B.y+20);
-const model={f:crossingF,P:{...workedP},step:0};
+const spreadTravel=0.20, workedF=0.04, workedP=point(B.x+14,B.y+20);
+const model={f:workedF,teachingTravel:spreadTravel,P:{...workedP},step:0};
 const buildMoves={2:['Compare half-sides','Choose the radius','Measure straight side'],4:['Locate P from C','Find the teal reading','Join at P']};
 const selectedMove={2:0,4:0};
 const titles=['Place the center','Grow the sides','Fit the corner','Shrink the circle','Test a pixel'];
@@ -507,12 +508,15 @@ const lengthBetween=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const n=(v,d=4)=>String(Number(v.toFixed(d))).replace('-','−');
 const coord=p=>'('+n(p.x)+', '+n(p.y)+')';
 const ink={glass:'#6b21a8',body:'#0f766e',circle:'#9d174d',travel:'#1e40af',probe:'#d97706',quiet:'#64748b',red:'#dc2626'};
-function frameAt(f){
-  const center=point(mix(B.x,M.x,f),mix(B.y,M.y,f));
+function buildFrame(){
+  return frameAt(model.f,model.teachingTravel??model.f);
+}
+function frameAt(f,travel=f){
+  const center=point(mix(B.x,M.x,travel),mix(B.y,M.y,travel));
   const w=mix(buttonRadius,menuHalf.x,f), h=mix(buttonRadius,menuHalf.y,f);
   const short=Math.min(w,h), cornerShare=ease(.30,f), circleShare=1-ease(.22,f);
   const proposed=mix(short,menuRadius,cornerShare);
-  return {f,center,w,h,short,cornerShare,circleShare,proposed,r:Math.min(proposed,short),
+  return {f,travel,center,w,h,short,cornerShare,circleShare,proposed,r:Math.min(proposed,short),
     drop:buttonRadius*circleShare,k:12*ease(.08,f)};
 }
 function bodyReading(P,g){
@@ -553,13 +557,14 @@ function zeroOnRay(g,angle,origin=B){
   }
   return point(origin.x+dx*inside,origin.y+dy*inside);
 }
-let contourF,contourPoints;
+const outlines=new Map();
 function contour(g){
-  if(g.f!==contourF){
-    contourPoints=Array.from({length:960},(_,i)=>zeroOnRay(g,i*2*Math.PI/960));
-    contourF=g.f;
+  const key=g.f+','+g.travel;
+  if(!outlines.has(key)){
+    if(outlines.size>=3)outlines.delete(outlines.keys().next().value);
+    outlines.set(key,Array.from({length:960},(_,i)=>zeroOnRay(g,i*2*Math.PI/960)));
   }
-  return contourPoints;
+  return outlines.get(key);
 }
 function verdict(value){return Math.abs(value)<1e-7?'on the edge':value<0?'inside the glass':'outside on the page'}
 const crop={left:88,right:388,top:635,bottom:855};
@@ -650,13 +655,12 @@ function finish(v){
   });
   endPoints(v.stage);v.ctx.restore();
 }
-function dragCenter(p){
+function centerPin(v,g,setTravel=changeF){
   const dx=M.x-B.x,dy=M.y-B.y;
-  changeF(((p.x-B.x)*dx+(p.y-B.y)*dy)/(dx*dx+dy*dy));
-}
-function centerPin(v,g){
-  pin(v,'C',g.center,'moving center · drag along the path',ink.probe,
-    {move:dragCenter,nudge:(dx,dy)=>changeF(model.f-(dx+dy)*.01),prefer:[-20,-24]});
+  pin(v,'C',g.center,'moving center · drag along the path',ink.probe,{
+    move:p=>setTravel(((p.x-B.x)*dx+(p.y-B.y)*dy)/(dx*dx+dy*dy)),
+    nudge:(x,y)=>setTravel(g.travel-(x+y)*.01),prefer:[-20,-24]
+  });
 }
 function screenMap(id,g,withProbe=false){
   const v=view(id,crop);
@@ -833,7 +837,8 @@ function pixelDetails(P,g,t,menu,soft){
 function matchBuildToCircles(){
   const g=comparisonCircles();
   const crosses=lengthBetween(g.center,B)+g.drop>g.r;
-  model.f=crosses?crossingF:workedF;
+  model.f=workedF;
+  model.teachingTravel=crosses?spreadTravel:null;
   fixedZoom=undefined;
   redraw();
 }
@@ -973,13 +978,13 @@ function drawBuildFrame(g){
   finish(close);
   let relation,measure;
   if(crossings.length){
-    relation='Why this early frame? At '+percent+' the teal center has moved '+n(lengthBetween(g.center,B),3)+' pt from B while the pink radius has shrunk by only '+n(buttonRadius-g.drop,3)+' pt. The small protruding arc between J and J′ is solid pink.';
+    relation=model.teachingTravel!==null?'The centers are '+n(lengthBetween(g.center,B),2)+' pt apart. The two edges cross at J and J′. The solid pink arc sticks outside.':'Why this early frame? At '+percent+' the teal center has moved '+n(lengthBetween(g.center,B),3)+' pt from B while the pink radius has shrunk by only '+n(buttonRadius-g.drop,3)+' pt. The small protruding arc between J and J′ is solid pink.';
     measure='The teal shape is '+n(2*g.w,2)+' pt wide. Here the pink edge S lies '+n(Math.abs(bodyReading(S,g)),3)+' pt '+(bodyReading(S,g)>0?'outside':'inside')+' the teal edge V. Walk S around the circle to see it change sides.';
   }else if(Math.abs(clearance)<1e-8){
     relation=g.f===0?'At 0% the two shapes are the same button circle. B and C coincide.':'The pink circle touches the teal edge at V.';
     measure='S and V are at the same spot. Their separation is zero.';
   }else{
-    relation='At '+percent+' the pink circle fits inside the teal body. V marks the teal edge closest to B.';
+    relation=(model.teachingTravel!==null?'With this spacing':'At '+percent)+' the pink circle fits inside the teal body. V marks the teal edge closest to B.';
     measure='From B outward, you reach pink S first. The teal edge V is another '+n(clearance,3)+' pt away.';
   }
   $('buildRelation').textContent=relation;
@@ -987,7 +992,7 @@ function drawBuildFrame(g){
   $('testBuildEdge').textContent=crossings.length?'Test the crossing at J in Step 5':'Test the teal edge at V in Step 5';
 }
 $('testBuildEdge').onclick=()=>{
-  const {crossings,V}=frameEdgeMarks(frameAt(model.f));
+  const {crossings,V}=frameEdgeMarks(buildFrame());
   model.P=crossings[0]??V;
   selectedMove[4]=2;setStep(4);
   $('stepCount').scrollIntoView({block:'start'});
@@ -1031,7 +1036,7 @@ function drawCircleAndRecording(g){
     segment(v,B,U,ink.circle);pin(v,'U',U,'right edge of the pink circle',ink.circle);
   }
   finish(v);
-  $('buildRelation').textContent=g.drop?'B–U = '+n(g.drop)+' pt. Drag the opening slider toward 22% to shrink this circle at B.':'The pink radius is zero. Only the teal body remains.';
+  $('buildRelation').textContent=g.drop?'B–U = '+n(g.drop)+' pt. '+(model.teachingTravel!==null?'The spacing slider keeps this radius fixed.':'Drag the opening slider toward 22% to shrink this circle at B.'):'The pink radius is zero. Only the teal body remains.';
   $('buildGap').innerHTML='Safari recording, 0.135 seconds after touch. Follow the arrow to the lower-right rim beside the bright patch. The glass still bulges toward the button as the rest moves up and left. The shrinking pink circle is our way of drawing that shape. <a href="lesson-12-01-joining-two-shapes-softly.html">Recording and comparison in 12.1</a>';
 }
 let probeViewLock;
@@ -1102,7 +1107,7 @@ function drawStep(g){
     segment(v,B,c,ink.quiet,[3,5]);segment(v,B,H,ink.travel);segment(v,H,c,ink.body);
     pin(v,'B',B,'button center where the move starts',ink.circle,{prefer:[19,16]});
     pin(v,'H',H,'x of the moving center at the button’s height',ink.travel,{prefer:[-18,24]});
-    centerPin(v,g);finish(v);
+    centerPin(v,g,changeBuildSlider);finish(v);
   } else if(model.step<=2){
     const v=view('detail',around([point(c.x-g.w,c.y-g.h),point(c.x+g.w,c.y+g.h)],65,65,.14));
     const R=point(c.x+g.w,c.y),D=point(c.x,c.y+g.h);
@@ -1171,12 +1176,12 @@ function lessonText(g){
   const P=model.P, t=readings(P,g);
   const title=s=>'<h3>'+s+'</h3>';
   if(model.step===0)return title('Where is C?')+
-    para('From the top left of the screen, x counts right and y counts down. The recording places B at '+KN(coord(B)+' pt')+' and M at '+KN(coord(M)+' pt')+', to about 4 pt. The slider picks a fraction f of the move from B to M.')+
-    para('<b>How far left?</b> Take '+KN(n(f*100)+'%')+' of the full x change, then add it to B’s x. This is what <code>mix(start, end, f)</code> does.')+
-    mixLines(B.x,M.x,f,'C’s x')+
-    para('B–H measures '+n((B.x-M.x)*f)+' pt left. How far up from H? Take the same share of the y change.')+
-    mixLines(B.y,M.y,f,'C’s y')+
-    result('H–C measures '+n((B.y-M.y)*f)+' pt up. C lands at <b>'+coord(c)+' pt</b>.');
+    para('From the top left of the screen, x counts right and y counts down. The recording places B at '+KN(coord(B)+' pt')+' and M at '+KN(coord(M)+' pt')+', to about 4 pt. The slider picks a fraction of the move from B to M.')+
+    para('<b>How far left?</b> Take '+KN(n(g.travel*100)+'%')+' of the full x change, then add it to B’s x. This is what <code>mix(start, end, share)</code> does.')+
+    mixLines(B.x,M.x,g.travel,'C’s x')+
+    para('B–H measures '+n((B.x-M.x)*g.travel)+' pt left. How far up from H? Take the same share of the y change.')+
+    mixLines(B.y,M.y,g.travel,'C’s y')+
+    result('H–C measures '+n((B.y-M.y)*g.travel)+' pt up. C lands at <b>'+coord(c)+' pt</b>.');
   if(model.step===1)return title('Where do the sides meet R and D?')+
     para('At B each half-side is the button radius, '+KN('25 pt')+'. How far should each side reach at M? Halve the measured menu size, '+KN('261 × 188 pt')+'.')+
     rows(row('Final half-width',calc(261,'÷',2,menuHalf.x)),row('Final half-height',calc(188,'÷',2,menuHalf.y)))+
@@ -1289,21 +1294,28 @@ function navigation(){
   $('stepNext').disabled=model.step===titles.length-1;
 }
 function redraw(){
-  const g=frameAt(model.f);
+  const g=buildFrame(),teaching=model.teachingTravel!==null;
   drawComparison();
-  screenMap('hero',g);
-  $('heroF').value=$('workF').value=model.f;
-  $('heroValue').value=$('workValue').value=n(model.f)+' · '+n(model.f*100)+'%';
-  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.f)===model.f)));
+  screenMap('hero',teaching?frameAt(model.f):g);
+  $('heroF').value=model.f;
+  $('heroValue').value=n(model.f)+' · '+n(model.f*100)+'%';
+  $('workF').max=teaching?spreadTravel:1;
+  $('workF').value=g.travel;
+  $('workValue').value=n(g.travel)+' · '+n(100*g.travel)+'%';
+  $('buildSliderLabel').textContent=teaching?'Move C · sizes held at 4%':'Share of the trip, f';
+  $('buildSliderEnd').textContent=teaching?'Centers spread apart':'Menu';
+  $('clearCrossing').setAttribute('aria-pressed',String(teaching));
+  $('buildCaseNote').textContent=teaching?'Teaching example. Both shapes have their 4% sizes. Move only the teal center C to see where its edge cuts the pink circle.':'Menu frame. The center and the sizes use the same opening fraction.';
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.f)===model.f && !(teaching&&b.closest('#buildFrames')))));
   $('probeTools').hidden=model.step!==4;
   buildContext(g);
   drawStep(g);
-  $('caption').textContent=(model.step===0&&g.f===0)?'The glass center C starts at the button center B. H is at the same spot. Move the slider to the right to see the sideways and upward distances grow.':
+  $('caption').textContent=(model.step===0&&g.travel===0)?'The glass center C starts at the button center B. H is at the same spot. Move the slider to the right to see the sideways and upward distances grow.':
     (model.step===3&&!g.drop)?'The pink circle is gone. P–Q measures the distance to the teal edge.':
     (model.step===4&&!g.drop)?'Q is a closest point on the teal body. With the circle gone, this is the finished edge. Drag P across it.':captions[model.step];
   const t=readings(model.P,g);
   const metrics=[
-    ['B–H · '+n((B.x-M.x)*g.f)+' pt left','H–C · '+n((B.y-M.y)*g.f)+' pt up'],
+    ['B–H · '+n((B.x-M.x)*g.travel)+' pt left','H–C · '+n((B.y-M.y)*g.travel)+' pt up'],
     ['C–R · '+n(g.w)+' pt','C–D · '+n(g.h)+' pt'],
     ['K–E · '+n(g.r)+' pt','K–F · '+n(g.r)+' pt'],
     g.drop?['Plain at P · '+signed(t.plain)+' pt','Soft at P · '+signed(t.joined)+' pt']:['Circle radius · 0 pt'],
@@ -1314,7 +1326,7 @@ function redraw(){
   $('workText').innerHTML=lessonText(g);
   $('workText').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
   $('record').textContent=[
-    '## 12.2 · The moving outline','- Opening fraction: '+n(g.f),
+    '## 12.2 · The moving outline',...(teaching?['- Teaching example · size fraction: '+n(g.f)+' · center fraction: '+n(g.travel)]:['- Opening fraction: '+n(g.f)]),
     '- Center: '+coord(g.center)+' screen pt','- Half-width × half-height: '+n(g.w)+' × '+n(g.h)+' pt',
     '- Corner radius: '+n(g.r)+' pt','- Circle radius at B: '+n(g.drop)+' pt · blend range: '+n(g.k)+' pt',
     '- P: '+coord(model.P)+' screen pt · reading ≈ '+n(readings(model.P,g).joined)+' pt · '+verdict(readings(model.P,g).joined)
@@ -1325,7 +1337,7 @@ function setStep(step){
   $('workText').replaceChildren();navigation();redraw();
 }
 function changeF(value){
-  closeTip();comparison.menu=true;model.f=Math.round(clamp(value,0,1)*1000)/1000;redraw();
+  closeTip();comparison.menu=true;model.teachingTravel=null;model.f=Math.round(clamp(value,0,1)*1000)/1000;redraw();
 }
 $('stepBack').onclick=()=>setStep(model.step-1);
 $('stepNext').onclick=()=>setStep(model.step+1);
@@ -1333,14 +1345,25 @@ document.querySelector('.stepnav').onkeydown=event=>{
   if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
   event.preventDefault();setStep(model.step+(event.key==='ArrowRight'?1:-1));stepButtons[model.step].focus();
 };
-[$('heroF'),$('workF')].forEach(input=>input.oninput=()=>changeF(+input.value));
+function changeBuildSlider(value){
+  if(model.teachingTravel===null){changeF(value);return}
+  closeTip();model.teachingTravel=Math.round(clamp(value,0,spreadTravel)*1000)/1000;
+  redraw();
+}
+$('clearCrossing').onclick=()=>{
+  closeTip();model.f=workedF;model.teachingTravel=spreadTravel;fixedZoom=undefined;
+  $('walkPink').value=0;
+  redraw();
+};
+$('heroF').oninput=e=>changeF(+e.target.value);
+$('workF').oninput=e=>changeBuildSlider(+e.target.value);
 for(const id of ['presets','buildFrames']){
   $(id).onclick=e=>{if(e.target.matches('[data-f]'))changeF(+e.target.dataset.f)};
 }
 $('reset').onclick=()=>{model.P={...workedP};changeF(workedF)};
 $('edgeP').onclick=()=>{
   const angle=lengthBetween(B,model.P)<1e-8?0:Math.atan2(model.P.y-B.y,model.P.x-B.x);
-  moveProbe(zeroOnRay(frameAt(model.f),angle));
+  moveProbe(zeroOnRay(buildFrame(),angle));
 };
 $('guidedMoves').onclick=e=>{
   if(e.target.matches('[data-move]')){
