@@ -22,6 +22,7 @@
     --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
   *{box-sizing:border-box}
   html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  html.point-dragging{overflow-anchor:none}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
   header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1648px;margin:0 auto}
@@ -130,6 +131,9 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   .numbers{margin:10px 0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
   .numbers div{padding:3px 0;overflow-wrap:anywhere}
   .numbers b{display:inline-block;font:650 13px/1.4 system-ui;color:var(--cap);margin-right:6px}
+  .info{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;padding:0;border:1px solid var(--blue);border-radius:50%;background:var(--tint);color:var(--blue);font:650 13px system-ui;cursor:pointer;vertical-align:middle}
+  #tip .numbers b{color:var(--tipHi)}
+  #tip p{font-size:13.5px}
   .result{border-left:3px solid var(--indigo);padding:6px 10px;background:var(--tint);margin:10px 0 0}
   .captionKey{font-weight:700}
   .dotKey{display:inline-block;width:10px;height:10px;border-radius:100%;background:var(--amber);border:1px solid var(--dot)}
@@ -373,7 +377,7 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
 <pre class="code" id="record"></pre><button class="btn" data-copy="record">Copy Markdown record</button> <span class="small" role="status"></span>
 <div class="navfoot"><a href="lesson-12-01-joining-two-shapes-softly.html">← 12.1 · Joining two shapes softly</a><a href="../../../curriculum/safari_spring_menu_plan.md#chapter-13--the-spring-motion">Next · 13.1 · A spring in seconds →</a></div>
 </main>
-<div id="tip" role="dialog" aria-label="Point details"><button class="tclose" id="tipClose" type="button" aria-label="Close point details">×</button><div id="tipBody"></div></div>
+<div id="tip" role="dialog" aria-label="Details"><button class="tclose" id="tipClose" type="button" aria-label="Close details">×</button><div id="tipBody"></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -389,9 +393,9 @@ const C=c=>isDark()?(DARKC[c]||c):c;
 const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
 const tip = $('tip');
 let tipOwner;
-function openTip(button, getDetails) {
-  const [name,role,coordinates] = getDetails();
-  $('tipBody').textContent = `${name} · ${role} · ${coordinates}`;
+function openTip(button, title, content) {
+  $('tipBody').replaceChildren(content);
+  tip.setAttribute('aria-label',title);
   tipOwner?.setAttribute('aria-expanded','false');
   tipOwner = button;
   button.setAttribute('aria-expanded','true');
@@ -404,7 +408,7 @@ function openTip(button, getDetails) {
 function closeTip(restoreFocus=false) {
   tip.classList.remove('open');
   tipOwner?.setAttribute('aria-expanded','false');
-  if(restoreFocus) tipOwner?.focus();
+  if(restoreFocus) tipOwner?.focus({preventScroll:true});
   tipOwner = undefined;
 }
 $('tipClose').onclick = () => closeTip(true);
@@ -412,7 +416,7 @@ document.addEventListener('keydown',event => {
   if(event.key === 'Escape' && tipOwner) closeTip(true);
 });
 document.addEventListener('click',event => {
-  if(!event.target.closest('#tip, .ptdot, .ptlab, .pin')) closeTip();
+  if(!event.target.closest('#tip, .ptdot, .ptlab, .pin, .info')) closeTip();
 });
 window.addEventListener('resize',() => closeTip());
 
@@ -421,6 +425,13 @@ function canvasBackground(canvas) {
   ctx.fillStyle = C('#ffffff');
   ctx.fillRect(0,0,canvas.width,canvas.height);
   return ctx;
+}
+function keepCanvasInPlace(canvas,draw){
+  // Live captions and controls above a drawing can change height during a drag.
+  const top=canvas.getBoundingClientRect().top;
+  draw();
+  const shift=canvas.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>=.5)window.scrollBy({top:shift,behavior:'instant'});
 }
 function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
   stage.points ??= new Map();
@@ -435,7 +446,7 @@ function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
       button.setAttribute('aria-haspopup','dialog');
       const open = event => {
         if(button===dotButton && event?.detail && suppressDragClick) return;
-        openTip(button,()=>controls.details);
+        openTip(button,'Point '+controls.details[0],controls.details.join(' · '));
       };
       button.onclick = open;
       button.addEventListener('keydown',e=>{
@@ -451,30 +462,52 @@ function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
     controls = {dotButton,label,details,move};
     stage.points.set(key,controls);
     {
-      dotButton.addEventListener('pointerdown',e=>{
-        if(e.button!==0 || !controls.move) return;
-        const start = e;
+      dotButton.addEventListener('pointerdown',start=>{
+        if(!start.isPrimary || start.button!==0 || !controls.move)return;
+        start.preventDefault();
+        dotButton.focus({preventScroll:true});
+        suppressDragClick=false;
+        const canvas=stage.querySelector('canvas');
         const dragEvents = new AbortController();
         const options = {signal:dragEvents.signal};
-        let moved = false;
-        dotButton.setPointerCapture(e.pointerId);
-        window.addEventListener('pointermove',event=>{
-          if(event.pointerId!==start.pointerId) return;
-          if(!moved && Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3) return;
-          moved = true;
+        let moved=false,pendingFrame=0,latestMove;
+        const drawMove=()=>{
+          pendingFrame=0;
+          const event=latestMove;
+          latestMove=undefined;
           closeTip();
-          controls.move(...canvasPoint(stage.querySelector('canvas'),event));
+          controls.move(...canvasPoint(canvas,event));
+        };
+        stage.lockDragView?.();
+        dotButton.setPointerCapture(start.pointerId);
+        dotButton.addEventListener('pointermove',event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(!moved){
+            if(Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3)return;
+            moved=true;
+            document.documentElement.classList.add('point-dragging');
+          }
+          latestMove=event;
+          if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>keepCanvasInPlace(canvas,drawMove));
         },options);
         const end = event=>{
           if(event.pointerId!==start.pointerId) return;
-          if(moved){
-            suppressDragClick = true;
-            setTimeout(()=>{suppressDragClick=false},0);
-          }
           dragEvents.abort();
+          if(pendingFrame)cancelAnimationFrame(pendingFrame);
+          if(moved){
+            suppressDragClick=true;
+            keepCanvasInPlace(canvas,()=>{
+              if(latestMove)drawMove();
+              stage.releaseDragView?.();
+            });
+            document.documentElement.classList.remove('point-dragging');
+          }else{
+            stage.releaseDragView?.();
+          }
         };
-        window.addEventListener('pointerup',end,options);
-        window.addEventListener('pointercancel',end,options);
+        for(const type of ['pointerup','pointercancel','lostpointercapture']){
+          dotButton.addEventListener(type,end,options);
+        }
       });
       dotButton.addEventListener('keydown',e=>{
         const by = {ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
@@ -518,8 +551,12 @@ const buttonRadius=25, menuHalf=point(130.5,94), menuRadius=36;
 const blendEnd=.08, circleEnd=.22, cornerEnd=.30, blendMax=12;
 const spreadTravel=0.20, workedF=0.04, workedP=point(B.x+14,B.y+20);
 const model={f:workedF,teachingTravel:spreadTravel,P:{...workedP},step:0};
-const buildMoves={2:['Compare half-sides','Choose the radius','Measure straight side'],4:['Locate P from C','Find the teal reading','Join at P']};
-const selectedMove={2:0,4:0};
+const buildMoves={
+  2:['Compare half-sides','Choose the radius','Measure straight side'],
+  3:['Read the pink edge','Read the teal edge','Compare the joins'],
+  4:['Locate P from C','Find the teal reading','Join at P']
+};
+const selectedMove={2:0,3:0,4:0};
 const titles=['Place the center','Grow the sides','Fit the corner','Shrink the circle','Test a pixel'];
 const mix=(a,b,t)=>a+(b-a)*t;
 const ease=(end,f)=>{
@@ -690,8 +727,7 @@ function screenMap(id,g,withProbe=false){
   joinedShape(v,g);
   if(withProbe){
     body(v,g,ink.body,undefined,[5,4]);drop(v,g);
-    if(g.drop)segment(v,B,model.P,ink.circle);
-    pin(v,'B',B,'button center used to measure B–P',ink.circle,{prefer:[22,16]});
+    drawPinkProbe(v,g);
     pin(v,'C',g.center,'center used for the rounded rectangle reading',ink.body,{prefer:[-20,-24]});
     probePin(v);v.stage.toWorld=v.world;
   } else {
@@ -882,12 +918,11 @@ $('closestEdges').onclick=()=>changeComparisonPixel(edgePoints(B,comparison.menu
 $('probeReset').onclick=()=>changeComparisonPixel(comparison.menu?workedP:originalPixel);
 for(const id of ['joinWide','joinNear']){
   const stage=$(id),canvas=stage.querySelector('canvas');
-  stage.addEventListener('pointerdown',e=>{
-    if(e.target.matches('.ptdot.drag')){
-      if(id==='joinNear')comparison.zoom=stage.zoomBounds;
-      else comparison.wideBounds=stage.zoomBounds;
-    }
-  },true);
+  stage.lockDragView=()=>{
+    if(id==='joinNear')comparison.zoom=stage.zoomBounds;
+    else comparison.wideBounds=stage.zoomBounds;
+  };
+  stage.releaseDragView=releaseComparison;
   canvas.onclick=e=>changeComparisonPixel(stage.toWorld(...canvasPoint(canvas,e)));
 }
 function releaseComparison(){
@@ -895,8 +930,6 @@ function releaseComparison(){
     comparison.zoom=null;comparison.wideBounds=null;drawComparison();
   }
 }
-window.addEventListener('pointerup',releaseComparison);
-window.addEventListener('pointercancel',releaseComparison);
 
 // Look along the ray from B to its nearest point V on the moving body.
 // S is the pink edge on that ray. A negative clearance puts S beyond V.
@@ -1086,18 +1119,27 @@ function showCornerFit(g){
   finish(v);
   $('buildRelation').textContent='C–R = '+n(g.w)+' pt across. C–D = '+n(g.h)+' pt down. '+(trial?'From D, two half-widths '+(g.w>g.h?'overshoot the top A by '+n(2*(g.w-g.h))+' pt at N.':'reach the top exactly.'):'Try the half-width as a radius to see whether two corners fit vertically.');
 }
-function drawCircleAndRecording(g){
-  const v=view('buildOverview',frameBounds(g,[B]));
+function drawPinkProbe(v,g){
+  pin(v,'B',B,'center of the pink circle',ink.circle,{prefer:[-20,-18]});
+  if(!g.drop)return;
+  const P=model.P,X=point(P.x,B.y),{T}=edgePoints(P,g);
+  segment(v,B,X,ink.travel,[4,3]);segment(v,X,P,ink.travel,[4,3]);
+  segment(v,B,P,ink.travel);
+  segment(v,B,T,ink.circle);
+  pin(v,'X',X,'turn from the horizontal move to the vertical move',ink.travel,{prefer:[18,-19]});
+  pin(v,'T',T,'point on the pink edge one radius from B',ink.circle,{prefer:[-18,18]});
+}
+function drawPinkGeometry(g){
+  const bounds=frameBounds(g,[B,model.P]);
+  const v=view('buildOverview',probeViewLock?.id==='buildOverview'?probeViewLock.bounds:bounds);
+  v.stage.zoomBounds=bounds;v.stage.toWorld=v.world;
   drawBuildInputs(v,g,frameEdgeMarks(g).crossings);
   pin(v,'C',g.center,'center of moving glass',ink.body);
-  pin(v,'B',B,'center of stationary circle',ink.circle,{prefer:[-15,19]});
-  if(g.drop){
-    const U=point(B.x+g.drop,B.y);
-    segment(v,B,U,ink.circle);pin(v,'U',U,'right edge of the pink circle',ink.circle);
-  }
+  drawPinkProbe(v,g);
+  probePin(v);
   finish(v);
-  $('buildRelation').textContent=g.drop?'B–U = '+n(g.drop)+' pt. '+(model.teachingTravel!==null?'The spacing slider keeps this radius fixed.':'Drag the opening slider toward 22% to shrink this circle at B.'):'The pink radius is zero. Only the teal body remains.';
-  $('buildGap').innerHTML='Safari recording, 0.135 seconds after touch. Follow the arrow to the lower-right rim beside the bright patch. The glass still bulges toward the button as the rest moves up and left. The shrinking pink circle is our way of drawing that shape. <a href="lesson-12-01-joining-two-shapes-softly.html">Recording and comparison in 12.1</a>';
+  $('buildRelation').textContent=g.drop?'The dashed legs B–X and X–P show the horizontal and vertical moves. The pink line B–T marks one radius. Drag the gold P to test another pixel.':'The pink circle at B has shrunk to zero. Drag P to test the teal shape.';
+  $('buildGap').innerHTML='Safari recording, 0.135 seconds after touch. The arrow points to the rim that bulges toward the button. The model uses the shrinking pink circle to draw this bulge. <a href="lesson-12-01-joining-two-shapes-softly.html">Recording and comparison in 12.1</a>';
 }
 let probeViewLock;
 function drawPixelGeometry(g){
@@ -1135,34 +1177,40 @@ function drawPixelGeometry(g){
 }
 function buildContext(g){
   const step=model.step, names=buildMoves[step], active=selectedMove[step];
+  const readTeal=step===3 && active===1;
+  const compareJoins=step===3 && active===2;
   $('crossGraph').hidden=true;
   $('guidedMoves').hidden=!names;
   if(names){
     $('guidedMoves').querySelectorAll('button').forEach((b,i)=>{
       b.textContent=names[i];b.setAttribute('aria-pressed',String(i===active));
     });
-    $('workbench').dataset.first=(step===2?['overview','main','edges']:['overview','edges','main'])[active];
+    const firstViews={2:['overview','main','edges'],3:['overview','overview','main'],4:['overview','edges','main']};
+    $('workbench').dataset.first=firstViews[step][active];
   }else if(step<=1) $('workbench').dataset.first='main';
   else delete $('workbench').dataset.first;
   $('arcControls').hidden=step>1 || g.f===0 || !frameEdgeMarks(g).crossings.length;
   $('cornerControls').hidden=step!==2;
   $('tryWidth').parentElement.hidden=step!==2 || active!==0;
   $('joinControls').hidden=step<3;
-  $('frameSoft').parentElement.hidden=step!==3;
+  $('frameSoft').parentElement.hidden=!compareJoins;
   $('testBuildEdge').parentElement.hidden=step>1;
   $('endpointFigure').hidden=step>1;
-  $('detailFigure').hidden=step===2 && active!==1;
+  $('detailFigure').hidden=(step===2 && active!==1) || (step===3 && !compareJoins);
   $('overviewFigure').hidden=step===2 && active!==0;
   $('buildEdgeFigure').hidden=step===2 && active!==2;
-  $('buildEdges').hidden=step===3;
-  $('recordedBulge').hidden=step!==3;
-  const headings=[['Both input edges','Pink edge under the magnifier'],['Both input edges','Pink edge under the magnifier'],['Compare the two half-sides','Right side between the arcs'],['Circle left on the button','The bulge in the recording'],['Locate P from the glass center C','Measure P against the teal edge']];
-  $('overviewTitle').textContent=headings[step][0];$('edgeTitle').textContent=headings[step][1];
-  $('buildOverview').querySelector('canvas').setAttribute('aria-label',headings[step][0]);
-  $('buildEdges').querySelector('canvas').setAttribute('aria-label',headings[step][1]);
+  $('buildEdges').hidden=step===3 && !readTeal;
+  $('recordedBulge').hidden=step!==3 || readTeal;
+  const edgeHeadings=['Both input edges','Pink edge under the magnifier'];
+  const tealHeadings=['Locate P from the glass center C','Measure P against the teal edge'];
+  const headings=[edgeHeadings,edgeHeadings,['Compare the two half-sides','Right side between the arcs'],['Measure P from the pink center B','The bulge in the recording'],tealHeadings];
+  const [overview,edges]=readTeal?tealHeadings:headings[step];
+  $('overviewTitle').textContent=overview;$('edgeTitle').textContent=edges;
+  $('buildOverview').querySelector('canvas').setAttribute('aria-label',overview);
+  $('buildEdges').querySelector('canvas').setAttribute('aria-label',edges);
   if(step===2)showCornerFit(g);
-  else if(step===3)drawCircleAndRecording(g);
-  else if(step===4)drawPixelGeometry(g);
+  else if(step===4 || readTeal)drawPixelGeometry(g);
+  else if(step===3)drawPinkGeometry(g);
   else drawBuildFrame(g);
 }
 
@@ -1215,11 +1263,17 @@ function drawStep(g){
     if(model.step===4)screenMap('map',g,true);
   }
 }
-const row=(name,expression)=>'<div><b>'+name+'</b> '+expression+'</div>';
+const row=(name,expression,explanation)=>'<div><b>'+name+'</b> '+expression+(explanation?
+  ' <button class="info" type="button" aria-label="How to calculate '+name+'" aria-haspopup="dialog" aria-controls="tip" aria-expanded="false">i</button><template>'+explanation+'</template>':'')+'</div>';
 const rows=(...lines)=>'<div class="numbers">'+lines.join('')+'</div>';
 const para=s=>'<p>'+s+'</p>';
 const result=s=>'<p class="result">'+s+'</p>';
-const detail=(label,content)=>'<details><summary>'+label+'</summary><div class="body">'+content+'</div></details>';
+$('workText').onclick=e=>{
+  const button=e.target.closest('.info');
+  if(!button)return;
+  if(button===tipOwner){closeTip();return}
+  openTip(button,button.getAttribute('aria-label'),button.nextElementSibling.content.cloneNode(true));
+};
 const exact=v=>Math.abs(v-Number(v.toFixed(4)))<1e-10;
 const eq=(...values)=>values.every(exact)?' = ':' ≈ ';
 function calc(a,op,b,value,unit=' pt'){
@@ -1235,8 +1289,94 @@ function easeLine(end,f){
 }
 function loweringRows(t,k){
   if(k<=0)return rows(row('Lowering','0 pt · the blend range is zero.'));
-  return rows(row('Range left','max(0, '+n(k)+' − '+n(t.gap)+')'+eq(k,t.gap,t.remaining)+n(t.remaining)+' pt'),
-    row('Lowering','('+n(t.remaining)+' × '+n(t.remaining)+') ÷ (4 × '+n(k)+')'+eq(t.remaining,k,t.lowering)+n(t.lowering)+' pt'));
+  const square=t.remaining*t.remaining,divisor=4*k;
+  return rows(row('Range left','max(0, '+n(k)+' − '+n(t.gap)+')'+eq(k,t.gap,t.remaining)+n(t.remaining)+' pt',
+      para('Take the gap out of the blend range. Stop at zero when the gap uses up the whole range.')),
+    row('Range left squared',calc(t.remaining,'×',t.remaining,square,' pt²')),
+    row('Four times the range',calc(4,'×',k,divisor)),
+    row('Lowering',calc(square,'÷',divisor,t.lowering),para('Lesson 12.1 squares the range left and divides by four times the blend range. This gives the amount to subtract from the plain reading.')));
+}
+function pinkInputs(P,g){
+  const x=P.x-B.x,y=P.y-B.y,bp=lengthBetween(P,B);
+  const xLine=calc(P.x,'−',B.x,x),yLine=calc(P.y,'−',B.y,y);
+  const lengthLine='length'+coord(point(x,y))+eq(x,y,bp)+n(bp)+' pt';
+  const squared=x*x+y*y;
+  return {
+    offsets:rows(row('B in screen coordinates',coord(B)+' pt'),row('P in screen coordinates',coord(P)+' pt'),
+      row('Horizontal B–X',xLine),row('Vertical X–P',yLine)),
+    distance:row('B–P',lengthLine,para('Start at B. Subtract B’s x from P’s x and B’s y from P’s y. These moves form the two perpendicular legs. To find the diagonal, <code>length</code> squares the two moves, adds the squares, and takes the square root.')+
+      rows(row('Horizontal B–X',xLine),row('Vertical X–P',yLine),
+        row('Horizontal move squared',calc(x,'×',x,x*x,' pt²')),row('Vertical move squared',calc(y,'×',y,y*y,' pt²')),
+        row('Sum of squares',calc(x*x,'+',y*y,squared,' pt²')),row('Diagonal B–P','√'+n(squared)+eq(squared,bp)+n(bp)+' pt'))),
+    radius:row('Pink radius B–T',calc(buttonRadius,'×',g.circleShare,g.drop),para('The circle starts with the 25 pt button radius. The share left falls to zero by the 22% opening mark.')+
+      rows(row('Share faded',easeLine(circleEnd,g.f)),
+        row('Share left','1 − '+n(ease(circleEnd,g.f))+eq(ease(circleEnd,g.f),g.circleShare)+n(g.circleShare)),
+        row('Pink radius B–T',calc(buttonRadius,'×',g.circleShare,g.drop)))),
+    signed:row('Pink reading b',calc(bp,'−',g.drop,bp-g.drop),para('Subtract the center-to-edge distance B–T from the center-to-pixel distance B–P. A positive result means P is past T. A negative result means it is still inside the circle.')),
+    reminder:para('The pink reading is the length from B to P minus one pink radius. The two inputs to <code>length</code> come from subtracting B from P.')+
+      rows(row('Horizontal B–X',xLine),row('Vertical X–P',yLine),row('B–P',lengthLine),row('Pink reading b',calc(bp,'−',g.drop,bp-g.drop)))
+  };
+}
+function pinkReadingText(P,g){
+  const pink=pinkInputs(P,g);
+  return para('Start at B, the center of the pink circle. The circle covers every point within one radius of B. We need the distance from B to P to see if P is within that reach.')+
+    para('The dashed legs go across to X and then vertically to P. Subtract the screen coordinates to find the two moves. <code>length</code> uses them to measure the diagonal B–P.')+
+    pink.offsets+rows(pink.distance)+
+    para(lengthBetween(P,B)>1e-8?
+      'Follow the line from B toward P. It hits the pink edge at T, exactly one radius from B. Subtract that radius from B–P. The result is positive past T, negative before T, and zero on the edge.':
+      'P is at B, the center. Every pink edge point is one radius away, so the drawing marks one of them as T. Subtract that radius from the zero distance B–P to get a negative reading.')+
+    para('The pink circle starts with the 25 pt button radius. The model uses <code>smoothstep</code> to fade it out by 22% open. Multiply 25 pt by the share left to get B–T.')+
+    rows(row('Radius share left','1 − smoothstep(0, '+n(circleEnd)+', '+n(g.f)+')'+eq(g.circleShare)+n(g.circleShare)),pink.radius,pink.signed);
+}
+function tealInputs(P,g,a){
+  const c=g.center,delta=point(P.x-c.x,P.y-c.y);
+  const xLine=calc(P.x,'−',c.x,delta.x),yLine=calc(P.y,'−',c.y,delta.y);
+  const position=rows(row('Horizontal C–H',xLine),row('Vertical H–P',yLine));
+  const call='roundedRectSd('+coord(delta)+', '+coord(point(g.w,g.h))+', '+n(g.r)+')'+eq(delta.x,delta.y,g.w,g.h,g.r,a)+signed(a)+' pt';
+  const {K}=edgePoints(P,g),kp=lengthBetween(P,K);
+  const inCore=Math.abs(delta.x)<=g.w-g.r && Math.abs(delta.y)<=g.h-g.r;
+  const measure=para(inCore?
+    'P lies inside the inner box from Step 5. From P, go to K on its nearest side, then go one radius farther to Q. Give the total a minus sign.':
+    'K is the nearest point of the inner box from Step 5. Follow the line from K toward P. It reaches Q at one radius from K. Subtract that radius from K–P.')+
+    rows(row('K to P in x',calc(P.x,'−',K.x,P.x-K.x)),row('K to P in y',calc(P.y,'−',K.y,P.y-K.y)),
+      row('K–P','length'+coord(point(P.x-K.x,P.y-K.y))+eq(P.x-K.x,P.y-K.y,kp)+n(kp)+' pt'),
+      row('K–Q',n(g.r)+' pt'),
+      row('Teal reading a',inCore?'−('+n(kp)+' + '+n(g.r)+')'+eq(kp,g.r,a)+signed(a)+' pt':calc(kp,'−',g.r,a)));
+  return {
+    position,
+    local:row('P relative to C',coord(delta)+' pt',para('Use P and C in screen coordinates. Subtract C’s x and y so the helper can measure from the center of the teal shape.')+position),
+    size:row('Half-size from Step 2',coord(point(g.w,g.h))+' pt',para('These are the two reaches from C to the right and bottom edges. Each starts at 25 pt and grows by this frame’s share of the change to the menu size.')+
+      rows(row('Half-width','mix('+n(buttonRadius)+', '+n(menuHalf.x)+', '+n(g.f)+')'+eq(g.w)+n(g.w)+' pt'),row('Half-height','mix('+n(buttonRadius)+', '+n(menuHalf.y)+', '+n(g.f)+')'+eq(g.h)+n(g.h)+' pt'))),
+    radius:row('Corner radius from Step 3',n(g.r)+' pt',para('The shorter half-side is the largest radius that fits. Step 3 moves from that limit toward 36 pt, then caps the request at the limit.')+
+      rows(row('Largest that fits','min('+n(g.w)+', '+n(g.h)+')'+eq(g.w,g.h,g.short)+n(g.short)+' pt'),
+        row('Radius requested','mix('+n(g.short)+', '+n(menuRadius)+', '+n(g.cornerShare)+')'+eq(g.short,g.cornerShare,g.proposed)+n(g.proposed)+' pt'),
+        row('Radius drawn','min('+n(g.proposed)+', '+n(g.short)+')'+eq(g.proposed,g.short,g.r)+n(g.r)+' pt'))),
+    signed:row('Teal reading a',call,measure),
+    reminder:para('Subtract C from P. Then give that position, the half-size from Step 2 and the radius from Step 3 to the helper. The result is the signed distance from P to Q.')+
+      rows(row('Horizontal offset from C',xLine),row('Vertical offset from C',yLine),row('Teal reading a',call))+
+      para('Choose <b>Find the teal reading</b> in Step 5 to follow the helper’s geometry.')
+  };
+}
+function joinTrace(g,P,t,soft){
+  const {f,k}=g,show=soft?t.joined:t.plain;
+  const teal=tealInputs(P,g,t.a),pink=pinkInputs(P,g);
+  let text=para('Start at the gold P in the magnified drawing. Compare P with Q on the teal edge and T on the pink edge. A plus reading puts P outside that shape. A minus reading puts it inside.')+
+    rows(row('Teal reading a',signed(t.a)+' pt',teal.reminder),row('Pink reading b',signed(t.b)+' pt',pink.reminder))+
+    para('The plain join keeps the smaller reading. Any pixel inside either input shape has a negative reading in at least one of them.')+
+    rows(row('Plain join','min('+n(t.a)+', '+n(t.b)+')'+eq(t.a,t.b,t.plain)+n(t.plain)+' pt'))+
+    para('The soft join can add glass outside both edges. It compares the gap between the two readings with the blend range. The range grows to 12 pt by 8% open.')+
+    rows(row('Gap between a and b','abs('+n(t.a)+' − ('+n(t.b)+'))'+eq(t.a,t.b,t.gap)+n(t.gap)+' pt',
+      para('Subtract the readings and drop the minus sign if the result is negative. The gap measures the difference between the two readings at P.')),
+      row('Share of the range',easeLine(blendEnd,f)),
+      row('Blend range',calc(blendMax,'×',ease(blendEnd,f),k),para('Multiply the full 12 pt range by the share reached at this opening fraction.')+
+        rows(row('Share of the range',easeLine(blendEnd,f)),row('Blend range',calc(blendMax,'×',ease(blendEnd,f),k)))));
+  if(k===0)text+=para('The blend range is zero. Keep the plain reading.');
+  else if(t.gap>=k)text+=para('The gap uses up the whole range. The soft join subtracts zero.');
+  else text+=para('The gap leaves room in the range. Lesson 12.1 uses that amount to find how much the soft join subtracts.');
+  return text+loweringRows(t,k)+rows(row('Soft join',calc(t.plain,'−',t.lowering,t.joined),
+    para('Subtract the lowering from the smaller reading. The soft outline reaches P when this result is zero or below.')))+
+    result((soft?'Soft':'Plain')+' join shown. P is <b>'+verdict(show)+'</b>.'+
+      (t.plain>0 && t.joined<0?(soft?' The purple strip now covers P.':' Switch on the soft join to see the purple strip cover P.'):''));
 }
 function radiusPlot(f){
   // The chosen transition ends at 30%. Beyond it every frame has radius 36 pt.
@@ -1249,9 +1389,9 @@ function radiusPlot(f){
     '<g fill="var(--ink)" font-size="12"><text x="0" y="13">pt</text><text x="4" y="'+(y(36)+4)+'">36</text><text x="4" y="90">25</text><text x="29" y="108">0%</text><text x="266" y="108">30% open</text></g></svg><figcaption>Blue is the radius we draw. Gold marks '+(f>cornerEnd?'the end of the transition. The radius stays at 36 pt.':n(100*f)+'% open · '+n(r)+' pt.')+'</figcaption></figure>';
 }
 function lessonText(g){
-  const {f,center:c,w,h,r,short,cornerShare,circleShare,drop:radius,k}=g;
+  const {f,center:c,w,h,r,short,cornerShare,drop:radius}=g;
   const P=model.P, t=readings(P,g);
-  const delta=point(P.x-c.x,P.y-c.y),bp=lengthBetween(P,B);
+  const delta=point(P.x-c.x,P.y-c.y);
   const title=s=>'<h3>'+s+'</h3>';
   if(model.step===0)return title('Where is C?')+
     para('Follow the dotted path from the button center B to the open menu center M. We need the position of C to draw this frame. From the top left of the screen, x counts right and y counts down. The recording puts B at '+KN(coord(B)+' pt')+' and M at '+KN(coord(M)+' pt')+', to about 4 pt.')+
@@ -1293,32 +1433,23 @@ function lessonText(g){
       result(side>1e-8?'The blue segment G–E is '+n(side)+' pt long.':'G and E share the same point on the edge. The two arcs use all of the height, leaving 0 pt of straight edge.');
   }
   if(model.step===3){
-    const soft=$('frameSoft').checked,plain=radius?t.plain:t.a,shown=soft?t.joined:plain;
-    return title('Which extra pixels round the bulge?')+
-      para('In the recording, the lower-right rim still reaches back toward the button. In our drawing, C moves away while a small circle stays at B. Its radius B–U shrinks from 25 pt to zero by the chosen 22% mark.')+
-      rows(row('Fraction faded',easeLine(circleEnd,f)),row('Radius share left','1 − '+n(ease(circleEnd,f))+eq(circleShare)+n(circleShare)),
-        row('Pink radius',calc(buttonRadius,'×',circleShare,radius)))+
-      (radius?para('The plain join draws every pixel inside either input shape. The soft join from 12.1 can also fill pixels just outside both. Use <b>Test the 4.1% pixel</b> to see P change sides when you switch joins.')+
-      para('At P, Q marks the closest teal edge and T marks the closest pink edge. <code>roundedRectSd</code> gives signed length P–Q. Subtracting the pink radius from B–P gives signed length P–T. A positive reading places P outside that shape. These two readings go into <code>smoothUnion</code>.')+
-      rows(row('Teal reading a at P',signed(t.a)+' pt'),row('Pink reading b at P',signed(t.b)+' pt'))+
-      detail('Where do the teal and pink readings come from?',
-        para('For the teal shape, subtract C from P to get P’s position relative to the center. Give that position, the half-size, and the radius to <code>roundedRectSd</code>. Step 5 shows how that helper measures to Q.')+
-        rows(row('P relative to C',coord(delta)+' pt'),row('Teal reading a','roundedRectSd('+coord(delta)+', '+coord(point(w,h))+', '+n(r)+')'+eq(t.a)+signed(t.a)+' pt'),
-          row('B–P','length'+coord(point(P.x-B.x,P.y-B.y))+eq(bp)+n(bp)+' pt'),row('Pink reading b',calc(bp,'−',radius,t.b))))+
-      para('The plain join keeps the smaller reading. The soft join compares the gap between the readings with the blend range. The range grows from 0 to 12 pt by 8% so the join rounds off during the opening.')+
-      rows(row('Plain join','min('+n(t.a)+', '+n(t.b)+')'+eq(t.a,t.b,t.plain)+n(t.plain)+' pt'),
-        row('Gap','abs('+n(t.a)+' − ('+n(t.b)+'))'+eq(t.gap)+n(t.gap)+' pt'),
-        row('Blend range at this frame',calc(blendMax,'×',ease(blendEnd,f),k)))+
-      para(k===0?'The range is zero, so the soft join subtracts 0 pt.':
-        t.gap<k?'The gap is within the range. The soft join subtracts '+n(t.lowering)+' pt from the plain reading.':
-        'The gap is at least as large as the range. There is 0 pt of range left, so the soft join subtracts 0 pt.')+
-      rows(row('Soft join',calc(plain,'−',t.lowering,t.joined)))+
-      detail('How much does smoothUnion subtract?',
-        rows(row('Share of the 12 pt range',easeLine(blendEnd,f)))+
-        para('Subtract the gap from the range and stop at zero. When the blend range is positive, square the range left and divide by four times the blend range. This is the lowering from Lesson 12.1.')+
-        loweringRows(t,k))+
-      result((soft?'Soft':'Plain')+' join selected. P is '+verdict(shown)+'.'):
-      result('At this frame the circle radius is zero. Only the teal edge supplies a reading.'));
+    if(selectedMove[3]===0)return title('How far is P from the pink edge?')+(radius?
+      para('The small pink circle stays at B as C moves away. It helps draw the bulge marked in the recording. First check whether the circle reaches the gold P.')+
+      pinkReadingText(P,g)+
+      result('Keep this signed distance as <b>b</b>. Read the teal edge next to get the second number for the join.'):
+      result('At 22% open the pink circle reaches zero radius. From this point on, read the teal edge alone.'));
+    if(selectedMove[3]===1){
+      const teal=tealInputs(P,g,t.a);
+      return title('How far is P from the teal edge?')+
+        para('Look at the dashed legs from C to H to P. Use the teal center C from Step 1. Subtract C’s screen coordinates from P’s to get the two moves.')+
+        teal.position+rows(teal.local,teal.size,teal.radius)+
+        para('Pass those three inputs to <code>roundedRectSd</code>. It measures from P to the closest teal edge at Q. Step 5 shows how the helper finds Q.')+
+        rows(teal.signed)+
+        result('Keep this signed distance as <b>a</b>. '+(radius?'Compare the joins next to see what the readings a and b do together.':'The pink circle is gone, so a determines whether the glass reaches P.'));
+    }
+    return title('Which extra pixels round the bulge?')+(radius?
+      joinTrace(g,P,t,$('frameSoft').checked):
+      rows(row('Teal reading a',signed(t.a)+' pt',tealInputs(P,g,t.a).reminder))+result('The pink circle is gone. P is '+verdict(t.a)+'.'));
   }
   const {K,Q}=edgePoints(P,g);
   const halfX=w-r,halfY=h-r,kp=lengthBetween(P,K);
@@ -1341,17 +1472,9 @@ function lessonText(g){
       row('K–Q',n(r)+' pt · the chosen radius'),
       row('Teal reading a',inCore?'−('+n(kp)+' + '+n(r)+')'+eq(kp,r,t.a)+signed(t.a)+' pt':calc(kp,'−',r,t.a)))+
     result('This is the value returned by <code>roundedRectSd</code>. Q is '+n(lengthBetween(P,Q))+' pt from P. '+(Math.abs(t.a)<1e-7?'P is on the teal edge.':t.a>0?'The positive sign places P outside the teal shape.':'The negative sign places P inside the teal shape.'));
-  let page=title('Does the purple glass reach P?')+
-    para('The teal shape is a rounded rectangle. Its helper takes the position from C, the half-sides and the chosen radius. The C–P and K–Q drawings show where each input comes from.')+
-    rows(row('Teal reading','roundedRectSd('+coord(delta)+', '+coord(point(w,h))+', '+n(r)+')'+eq(t.a)+signed(t.a)+' pt'));
-  if(!radius)return page+result('The pink circle is gone. P is '+verdict(t.a)+'.');
-  page+=para('<b>What does the pink circle say?</b> Measure from B to P. Subtract the radius to find P’s signed distance from the pink edge T.')+
-    rows(row('B to P','length'+coord(point(P.x-B.x,P.y-B.y))+eq(bp)+n(bp)+' pt'),row('Pink reading b',calc(bp,'−',radius,t.b)))+
-    para('<b>Does the soft join cover P?</b> Start with the smaller reading. The gap determines how much to lower it.')+
-    rows(row('Plain join','min('+n(t.a)+', '+n(t.b)+')'+eq(t.a,t.b,t.plain)+n(t.plain)+' pt'),row('Reading gap','abs('+n(t.a)+' − ('+n(t.b)+'))'+eq(t.gap)+n(t.gap)+' pt'));
-  page+=loweringRows(t,k)+rows(row('Joined',calc(t.plain,'−',t.lowering,t.joined)));
-  return page+result('P is <b>'+verdict(t.joined)+'</b>. '+(t.plain>0&&t.joined<0?'The purple strip covers P beyond both input edges.':'Zero marks the purple edge.'));
-
+  return title('Does the purple glass reach P?')+(radius?
+    joinTrace(g,P,t,true):
+    rows(tealInputs(P,g,t.a).signed)+result('The pink circle is gone. P is '+verdict(t.a)+'.'));
 }
 function drawQuiz(){
   const g=frameAt(.5),L=point(g.center.x-g.w,g.center.y);
@@ -1417,9 +1540,8 @@ function redraw(){
     ['P–Q · '+n(Math.abs(t.a))+' pt',...(g.drop?['P–T · '+n(Math.abs(t.b))+' pt']:[]), 'P · '+verdict(t.joined)]
   ];
   $('measures').innerHTML=metrics[model.step].map(s=>'<span>'+s+'</span>').join('');
-  const open=Array.from($('workText').querySelectorAll('details')).map(d=>d.open);
+  if(tipOwner?.matches('.info'))closeTip();
   $('workText').innerHTML=lessonText(g);
-  $('workText').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
   $('record').textContent=[
     '## 12.2 · The moving outline',...(teaching?['- Teaching example · size fraction: '+n(g.f)+' · center fraction: '+n(g.travel)]:['- Opening fraction: '+n(g.f)]),
     '- Center: '+coord(g.center)+' screen pt','- Half-width × half-height: '+n(g.w)+' × '+n(g.h)+' pt',
@@ -1475,21 +1597,18 @@ $('otherArc').onclick=()=>{$('walkPink').value=180;redraw()};
 for(const id of ['map','detail','buildOverview','buildEdges']){
   const stage=$(id);
   stage.querySelector('canvas').onclick=e=>{
-    if(model.step!==4 && !(model.step===3&&id==='detail'))return;
+    if(model.step<3)return;
     moveProbe(stage.toWorld(...canvasPoint(e.currentTarget,e)));
   };
 }
 for(const id of ['buildOverview','buildEdges']){
-  $(id).addEventListener('pointerdown',e=>{
-    if(model.step===4 && e.target.matches('.ptdot.drag'))probeViewLock={id,bounds:$(id).zoomBounds};
-  },true);
+  const stage=$(id);
+  stage.lockDragView=()=>{probeViewLock={id,bounds:stage.zoomBounds}};
+  stage.releaseDragView=endZoom;
 }
-$('detail').addEventListener('pointerdown',e=>{
-  if((model.step>=3||model.step===0)&&e.target.matches('.ptdot.drag'))fixedZoom=$('detail').zoomBounds;
-},true);
+$('detail').lockDragView=()=>{fixedZoom=$('detail').zoomBounds};
+$('detail').releaseDragView=endZoom;
 function endZoom(){if(fixedZoom||probeViewLock){fixedZoom=undefined;probeViewLock=undefined;redraw()}}
-window.addEventListener('pointerup',endZoom);
-window.addEventListener('pointercancel',endZoom);
 document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-answer]').forEach(opt=>opt.setAttribute('aria-pressed',opt===b));
   const lead={left:'Yes. ',right:'Adding the half-width reaches the right edge. ',full:'A full width goes from one edge to the other. We start halfway across, at C. '};
