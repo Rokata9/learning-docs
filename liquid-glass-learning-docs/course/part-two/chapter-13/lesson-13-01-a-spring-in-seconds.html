@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 13.1 — A spring in seconds</title>
+<script>
+/* Theme block of the part-two pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  html.point-dragging{overflow-anchor:none}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px 72px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1240px;margin:0 auto}
+  header.top a,.navfoot a,a{color:var(--blue)}
+  header.top a,.navfoot a{text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+  .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{letter-spacing:-.025em;font-size:clamp(25px,3vw,36px);line-height:1.15;margin:22px 0 10px}
+  h2{font-size:21px;margin:38px 0 8px;border-top:2px solid var(--line);padding-top:20px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:17px;margin:18px 0 6px}
+  p{font-size:15.5px;max-width:90ch;margin:8px 0}
+  p.lead{font-size:17px;max-width:94ch}
+  li{font-size:15px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  pre.code code{border:0;background:none;padding:0}
+  figure{margin:0}
+  figcaption{font-size:14px;color:var(--cap);max-width:96ch;margin-top:8px;line-height:1.45}
+  .stage{position:relative;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow:hidden}
+  .pointStage{touch-action:pan-y}
+  canvas{display:block;width:100%;height:auto;border:0;border-radius:8px;background:var(--paper)}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin:14px 0}
+  .pair>*{min-width:0}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:12px 16px;margin:18px 0}
+  .before h2{font-size:16px;border:0;margin:0 0 6px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:4px 0;padding-left:20px}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 3px}
+  #tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .info{display:inline-grid;place-items:center;width:21px;height:21px;margin-left:5px;padding:0;border:1px solid var(--blue);border-radius:50%;background:var(--tint);color:var(--blue);font:650 12.5px system-ui;cursor:pointer;vertical-align:middle}
+  #tip{position:fixed;z-index:60;width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip.open{display:block}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:2px 5px}
+  #tip b{color:var(--tipHi)}
+  #tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}
+  #tip p{font-size:13.5px;margin:5px 0}
+  #tip .numbers b{color:var(--tipHi)}
+  .ptdot{position:absolute;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #111827;cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{width:17px;height:17px;cursor:grab;z-index:7}.ptdot.drag:active{cursor:grabbing}
+  .ptdot.xs{width:10px;height:10px}
+  .ptlab{position:absolute;z-index:4;transform:translate(-50%,-50%);white-space:nowrap;font:750 14px/1.25 system-ui,sans-serif;min-width:24px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .ptdot:focus-visible,.ptlab:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0}
+  .ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:74px}
+  .btn{font-size:14px;padding:6px 13px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer;min-height:36px}
+  .btn:hover{background:var(--tint)}
+  .btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .rangeBox{margin:10px 0;padding:9px 12px;background:var(--soft);border:1px solid var(--line);border-radius:8px}
+  .rangeLabel{display:flex;justify-content:space-between;font-weight:650;gap:8px;margin:0 0 4px;font-size:14.5px}
+  .rangeLabel output{font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;margin:0;accent-color:var(--blue)}
+  .rangeEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--cap);margin-top:2px}
+  .locator{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--cap);margin:10px 0 0}
+  .locator svg{width:34px;height:64px;flex-shrink:0;color:var(--cap)}
+  .stepnav{margin:16px 0 12px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:62px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+  .panel{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:14px 16px;margin:12px 0}
+  .panel h3{margin:0 0 8px;font-size:19px;line-height:1.3}
+  .panel p:first-child{margin-top:0}
+  .numbers{margin:10px 0;padding:8px 11px;background:var(--paper);border:1px solid var(--line);border-radius:7px;font:13.8px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .numbers div{padding:2px 0;overflow-wrap:anywhere}
+  .numbers b{display:inline-block;font:650 13px/1.4 system-ui,sans-serif;color:var(--cap);margin-right:6px}
+  .result{border-left:3px solid var(--indigo);padding:7px 11px;background:var(--tint);margin:10px 0 0;font-size:15px}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:96ch;margin:12px 0}
+  table.trace{border-collapse:collapse;margin:10px 0;font-size:14px;width:100%}
+  table.trace th,table.trace td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+  table.trace th{background:var(--soft);font-size:13.5px}
+  table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-variant-numeric:tabular-nums}
+  .reading th:first-child{width:11.5em}
+  .codeLines th:first-child{width:16em}
+  pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink)}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .verdict{font-size:15px;margin-top:8px;font-weight:650}
+  .verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}
+  details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}
+  details>summary:hover{background:var(--soft)}
+  details .body{padding:4px 14px 14px}
+  .navfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;border-top:1px solid var(--line);margin-top:46px;padding-top:16px;font-size:14px}
+  .small{font-size:13.5px;color:var(--cap)}
+  [hidden]{display:none!important}
+  @media(max-width:860px){.pair{grid-template-columns:minmax(0,1fr)}.reading th:first-child,.codeLines th:first-child{width:auto}}
+  @media(max-width:520px){.wrap,header.top{padding-inline:12px}.panel{padding:11px}.btn{padding-inline:9px}.stepCard{min-height:54px;padding:6px 8px}.numbers{font-size:12.8px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../../liquid-glass-course.html">Course home</a>
+  <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-13--the-spring-motion">Chapter 13 plan</a>
+  <a href="../../glossary.html">Glossary</a>
+  <a href="../../reference-number-forms.html">How numbers are written</a>
+  <a href="../../../cheatsheet/chapter-13-the-spring-motion.html">Chapter 13 cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 13.1 — A spring in seconds</h1>
+<p class="lead">In Lesson 12.2, a slider moved the opening share from 0 on the button to 1 at the open menu. In the real app, a tap has to move that share on its own: quick as the glass leaves the button, slowing smoothly as it reaches the menu, and arriving at the same place at the same clock time on both 120-frame-per-second and 60-frame-per-second screens. We get that steady motion by updating a spring across tiny equal slices of a second. In this lesson you will calculate how one time slice updates the spring’s velocity and opening share, and explain why repeating that slice puts <b>H</b> on the curve—and <b>C</b> on the phone screen—at the same spot on every phone.</p>
+
+<section aria-label="Preview of the spring driving the opening glass">
+  <div class="pair">
+    <figure>
+      <div class="stage" id="heroScreen"><canvas width="580" height="340" role="img" aria-label="Lower part of the phone screen showing the glass outline partway along the dotted line from button B to menu M"></canvas></div>
+      <figcaption><b>On the phone screen.</b> The purple outline from Lesson 12.2 uses the spring’s current share to place its gold center <b>C</b> between the button center <b>B</b> and the open menu center <b>M</b>. At 0.113 seconds after leaving the button, C is already 75.8% of the way to M.</figcaption>
+      <div class="locator">
+        <svg viewBox="-35 -26 475 940" role="img" aria-label="Whole phone with the lower screen crop highlighted and the top-left origin marked"><rect x="0" y="0" width="402" height="874" rx="26" fill="none" stroke="currentColor" stroke-width="14"/><rect x="88" y="635" width="300" height="220" fill="var(--tintLine)" stroke="var(--indigo)" stroke-width="12"/><circle cx="0" cy="0" r="22" fill="var(--ink)"/></svg>
+        <span>The dot marks the phone’s top-left corner, (0, 0) pt.<br>Lesson 13.3 adds the upward arc above this straight B–M path.</span>
+      </div>
+    </figure>
+    <div>
+      <figure>
+        <div class="stage" id="heroChart"><canvas width="580" height="252" role="img" aria-label="Graph of opening share from 0 to 1 against time in seconds from 0 to 0.30 seconds, with 120 Hz and 60 Hz frame marks landing on the same teal curve"></canvas></div>
+        <figcaption><b>Opening share over clock time.</b> Both 120-frame-per-second ticks and 60-frame-per-second circles sit on the same teal curve because each frame runs the same 1/960-second slices.</figcaption>
+      </figure>
+      <div class="rangeBox">
+        <label class="rangeLabel" for="heroTime"><span>Time since leaving the button</span><output id="heroTimeOut" for="heroTime"></output></label>
+        <input id="heroTime" type="range" min="0" max="0.30" step="0.001" value="0.113">
+        <div class="rangeEnds"><span>0 s · leaves button</span><span>0.300 s · settled on menu</span></div>
+      </div>
+      <div class="ctl" id="heroPresets" role="group" aria-label="Preview moments">
+        <button class="btn" type="button" id="heroPlay">Play at ¼ speed</button>
+        <button class="btn" type="button" data-ht="0">0 s</button>
+        <button class="btn" type="button" data-ht="0.05">0.050 s</button>
+        <button class="btn" type="button" data-ht="0.1">0.100 s</button>
+        <button class="btn" type="button" data-ht="0.113">0.113 s · mid-flight</button>
+        <button class="btn" type="button" data-ht="0.25">0.250 s</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<p><b>Where this is used.</b> Lesson 13.3 runs two of these springs together—one slower and one quicker—and uses the gap between their shares to lift the flying glass above the straight path and strengthen its rim. Lesson 13.5 builds the Swift motion controller that advances the springs on every frame so the menu opens and closes smoothly at Safari’s speed. <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-13--the-spring-motion">Chapter 13 in the plan</a></p>
+
+<aside class="before">
+  <h2>Uses</h2>
+  <ul>
+    <li>Velocity measures how much a value changes in one full second. <a href="../../chapters/chapter-05/lesson-05-07-velocity.html">Lesson 5.7</a></li>
+    <li>A spring pulls a value toward its target while damping pushes back against its velocity. <a href="../../chapters/chapter-05/lesson-05-08-spring-intuition.html">Lesson 5.8</a></li>
+    <li>An opening share from 0 to 1 places and sizes the glass between the button center <b>B</b> = (342.3, 809.6) pt and the open menu center <b>M</b> = (238.8, 742.6) pt. <a href="../chapter-12/lesson-12-02-the-moving-outline.html#s1">Lesson 12.2</a></li>
+  </ul>
+</aside>
+
+<h2 id="s1"><span class="tag">Section 1 · worked example</span>Advance the opening spring in 1/960-second slices</h2>
+<p>In Safari’s recording, the finger presses the button for 0.100 seconds before the glass leaves it. We start our flight clock at <b>0 seconds</b> at the moment the glass leaves the button. The opening share starts at <span class="kn">0</span> (on the button) with velocity <span class="kn">0 per second</span> and aims for target <span class="kn">1</span> (the open menu). Green marks values we start with.</p>
+<p>We use two fitted settings for the opening travel spring: stiffness <span class="kn">441</span> (how hard the spring pulls toward the target) and damping <span class="kn">35.7</span> (how strongly the brake resists current motion). Both numbers were fitted to match the glass’s sideways travel and size growth across Safari’s recorded frames; Lesson 13.2 explains how to tune them. We choose <span class="kn">960</span> equal <a href="../../glossary.html#time-slice">time slices</a> per second—small enough to keep every spring in this menu smooth, and cleanly divisible by both 120 and 60 frames per second—so each slice lasts <b>1/960 of a second</b>.</p>
+
+<nav class="stepnav" aria-label="Steps for running a spring in seconds">
+  <div class="stepControls">
+    <button class="btn" type="button" id="stepBack">← Back</button>
+    <span class="stepCount" id="stepCount" aria-live="polite"></span>
+    <button class="btn" type="button" id="stepNext">Next →</button>
+  </div>
+  <ol class="stepCards" id="steps"></ol>
+</nav>
+
+<div class="pair">
+  <figure>
+    <div class="stage" id="workLeft"><canvas width="580" height="330" role="img" aria-label="Track and force diagram for the current step"></canvas></div>
+    <figcaption id="workLeftCap"></figcaption>
+  </figure>
+  <figure>
+    <div class="stage" id="workRight"><canvas width="580" height="330" role="img" aria-label="Time chart for the current step"></canvas></div>
+    <figcaption id="workRightCap"></figcaption>
+  </figure>
+</div>
+
+<div class="ctl" id="step4PredictBar" hidden role="group" aria-label="Predict one big update per 60 Hz frame">
+  <span class="ctlname">Predict first</span>
+  <button class="btn" type="button" data-s4pred="behind" aria-pressed="false">Behind 16 small slices</button>
+  <button class="btn" type="button" data-s4pred="same" aria-pressed="false">At the same share</button>
+  <button class="btn" type="button" data-s4pred="ahead" aria-pressed="false">Ahead of 16 small slices</button>
+</div>
+
+<div class="panel" id="workText" aria-live="polite"></div>
+
+<h2 id="s2"><span class="tag">Section 2 · live trace</span>Drag P along the curve and inspect one slice</h2>
+<p>Drag the gold dot <b>P</b> across the time chart—or drag the glass center <b>C</b> along the phone path—to inspect the exact slice that lands at that moment. With P focused, Left and Right arrow keys move by one time slice. Switch the time-slice size to compare <b>1/960 s</b> against updating only once per 120 Hz or 60 Hz frame.</p>
+
+<div class="ctl" id="traceSprings" role="group" aria-label="Choose a spring">
+  <span class="ctlname">Spring</span>
+  <button class="btn" type="button" data-spring="opening" aria-pressed="true">Opening · (441, 35.7)</button>
+  <button class="btn" type="button" data-spring="quick" aria-pressed="false">Quick lead · (600, 34.3)</button>
+  <button class="btn" type="button" data-spring="closing" aria-pressed="false">Stiff closing · (2304, 144)</button>
+</div>
+<div class="ctl" id="traceSlices" role="group" aria-label="Choose time-slice duration">
+  <span class="ctlname">Time slice</span>
+  <button class="btn" type="button" data-dt="960" aria-pressed="true">1/960 s · 8 per 120 Hz frame</button>
+  <button class="btn" type="button" data-dt="120" aria-pressed="false">1/120 s · 1 per 120 Hz frame</button>
+  <button class="btn" type="button" data-dt="60" aria-pressed="false">1/60 s · 1 per 60 Hz frame</button>
+</div>
+<div class="ctl" id="traceMoments" role="group" aria-label="Jump to a moment">
+  <span class="ctlname">Moment</span>
+  <button class="btn" type="button" data-tm="slice1">Slice 1</button>
+  <button class="btn" type="button" data-tm="slice2">Slice 2</button>
+  <button class="btn" type="button" data-tm="frame60">1/60 s · 1st 60 Hz frame</button>
+  <button class="btn" type="button" data-tm="tenth">0.100 s</button>
+  <button class="btn" type="button" data-tm="midflight">0.113 s · Safari 0.213 s frame</button>
+</div>
+
+<div class="pair">
+  <div>
+    <figure>
+      <div class="stage pointStage" id="liveChart"><canvas width="580" height="270" role="img" aria-label="Time chart with draggable gold point P on the active spring curve"></canvas></div>
+      <figcaption id="liveChartCap"></figcaption>
+    </figure>
+    <figure style="margin-top:14px">
+      <div class="stage pointStage" id="liveScreen"><canvas width="580" height="248" role="img" aria-label="Lower phone screen showing the glass center C placed by P's share"></canvas></div>
+      <figcaption id="liveScreenCap"></figcaption>
+    </figure>
+  </div>
+  <div>
+    <p id="liveSummary" class="result" style="margin-top:0"></p>
+    <table class="trace reading" id="liveTable">
+      <thead><tr><th scope="col">Calculation row</th><th scope="col">Values at selected P</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="small">Each slice carries full double-precision numbers into the next slice. <code>=</code> marks exact decimal values; <code>≈</code> marks rounded display numbers.</p>
+  </div>
+</div>
+
+<h2 id="s3"><span class="tag">Section 3 · check yourself</span>Two quick checks</h2>
+
+<h3>1. What is the velocity after one 1/960-second slice at R?</h3>
+<div class="pair">
+  <div>
+    <p>A test spring aims for target <span class="kn">1</span> with stiffness <span class="kn">480</span> and damping <span class="kn">24</span>. At the red marker <b>R</b>, its current value is <span class="kn">0.50</span> and its current velocity is <span class="kn">5 per second</span>. Advance across one <span class="kn">1/960-second</span> slice and find the new velocity.</p>
+    <div class="choices" role="group" aria-label="Velocity after one 1/960-second slice at R">
+      <button class="btn" type="button" data-q1="noDt" aria-pressed="false">125 per second</button>
+      <button class="btn" type="button" data-q1="addedBrake" aria-pressed="false">5.375 per second</button>
+      <button class="btn" type="button" data-q1="ok" aria-pressed="false">5.125 per second</button>
+    </div>
+    <div class="verdict" id="q1Verdict" role="status"></div>
+    <div id="q1Explain" hidden></div>
+  </div>
+  <figure>
+    <div class="stage" id="quiz1Stage"><canvas width="580" height="270" role="img" aria-label="Force bars and velocity slice diagram at red marker R"></canvas></div>
+    <figcaption id="quiz1Cap"></figcaption>
+  </figure>
+</div>
+
+<h3 id="q2Title" style="margin-top:28px">2. How many 1/960-second slices run by Frame 3 on a 60 Hz screen?</h3>
+<div class="pair">
+  <div>
+    <p>A phone in Low Power Mode refreshes at <span class="kn">60 Hz</span>, so each frame lasts <span class="kn">1/60 of a second</span>. Our spring loop advances in slices of <span class="kn">1/960 of a second</span>. The red marker <b>Q</b> sits at <b>Frame 3</b> after the glass leaves the button (<span class="kn">3/60 = 0.050 s</span>). How many 1/960-second slices run from 0 seconds to Q?</p>
+    <div class="choices" role="group" aria-label="Number of 1/960-second slices in 3 frames at 60 Hz">
+      <button class="btn" type="button" data-q2="half" aria-pressed="false">24 slices</button>
+      <button class="btn" type="button" data-q2="ok" aria-pressed="false">48 slices</button>
+      <button class="btn" type="button" data-q2="perFrame" aria-pressed="false">3 slices</button>
+    </div>
+    <div class="verdict" id="q2Verdict" role="status"></div>
+    <div id="q2Explain" hidden></div>
+  </div>
+  <figure>
+    <div class="stage" id="quiz2Stage"><canvas width="580" height="270" role="img" aria-label="Opening spring curve with 60 Hz frames marked and red dot Q at Frame 3"></canvas></div>
+    <figcaption id="quiz2Cap"></figcaption>
+  </figure>
+</div>
+
+<h2 id="s4"><span class="tag">Section 4 · Swift</span>Step the spring on the CPU</h2>
+<p>The spring runs once per frame on the CPU—not once per pixel in Metal—and hands its finished share to Lesson 12.2’s <code>frameAt</code>. In Lesson 13.5’s Swift build, <code>GlassSpring.step(_:)</code> runs one slice of <code>dt</code> seconds, and <code>advance(from:to:)</code> repeats <code>1.0 / 960.0</code> slices until the spring’s clock catches up to the frame timestamp <code>t</code>.</p>
+<div class="codebar"><button class="btn" type="button" data-copy="swiftCode">Copy Swift</button><span class="small" role="status"></span></div>
+<pre class="code"><code id="swiftCode">struct GlassSpring {
+    static let slice = 1.0 / 960.0
+
+    var value: Double
+    var velocity: Double = 0
+    var target: Double
+    var stiffness: Double
+    var damping: Double
+
+    mutating func step(_ dt: Double) {
+        let pull = stiffness * (target - value)
+        let brake = damping * velocity
+        velocity += (pull - brake) * dt
+        value += velocity * dt
+    }
+
+    mutating func advance(from time: inout Double, to t: Double) {
+        while time &lt; t {
+            let dt = min(Self.slice, t - time)
+            step(dt)
+            time += dt
+        }
+    }
+}</code></pre>
+<table class="trace reading codeLines">
+  <thead><tr><th scope="col">Line</th><th scope="col">What it does on the worked opening spring</th></tr></thead>
+  <tbody id="codeTableBody"></tbody>
+</table>
+
+<div class="navfoot">
+  <a href="../chapter-12/lesson-12-02-the-moving-outline.html">← Lesson 12.2 · The outline between button and menu</a>
+  <a href="../../../curriculum/safari_spring_menu_plan.md#chapter-13--the-spring-motion">Next in the plan · 13.2 · Stiffness and damping →</a>
+</div>
+</main>
+<div id="tip" role="dialog" aria-label="Details"><button class="tclose" id="tipClose" type="button" aria-label="Close details">×</button><div id="tipBody"></div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
+const KN = x => `<span class="kn">${x}</span>`;
+
+const DARKC = {
+  '#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848',
+  '#cbd5e1':'#44516a','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2',
+  '#334155':'#c3ccd8','#111827':'#ccd2dc',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)',
+  'rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe',
+  'rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)',
+  'rgba(15,118,110,0.14)':'rgba(94,234,212,0.16)',
+  'rgba(30,64,175,0.13)':'rgba(147,197,253,0.16)',
+  'rgba(157,23,77,0.14)':'rgba(249,168,212,0.17)',
+  'rgba(220,38,38,0.12)':'rgba(248,113,113,0.16)',
+  '#3730a3':'#c7d2fe','#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4',
+  '#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd','#be123c':'#fda4af',
+  '#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74',
+  '#075985':'#7dd3fc','#d97706':'#fbbf24','#059669':'#34d399'
+};
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const C = c => isDark() ? (DARKC[c] || c) : c;
+const FT = '-apple-system,"Segoe UI",Roboto,sans-serif';
+
+const ink = {
+  spring:'#0f766e',
+  pull:'#1e40af',
+  brake:'#9d174d',
+  glass:'#6b21a8',
+  probe:'#d97706',
+  quiet:'#64748b',
+  red:'#dc2626',
+  green:'#059669'
+};
+
+/* ---------- Accessible popup for points and inline ⓘ reminders ---------- */
+const tip = $('tip');
+let tipOwner;
+function openTip(button, title, content) {
+  if (typeof content === 'string') $('tipBody').textContent = content;
+  else $('tipBody').replaceChildren(content);
+  tip.setAttribute('aria-label', title);
+  tipOwner?.setAttribute('aria-expanded', 'false');
+  tipOwner = button;
+  button.setAttribute('aria-expanded', 'true');
+  tip.classList.add('open');
+  const rect = button.getBoundingClientRect();
+  tip.style.left = `${clamp(rect.left, 8, innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${rect.bottom + 10 + tip.offsetHeight <= innerHeight ?
+    rect.bottom + 10 : Math.max(8, rect.top - tip.offsetHeight - 10)}px`;
+}
+function closeTip(restoreFocus = false) {
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) tipOwner?.focus({preventScroll:true});
+  tipOwner = undefined;
+}
+$('tipClose').onclick = () => closeTip(true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tipOwner) closeTip(true); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('#tip, .ptdot, .ptlab, .info')) closeTip();
+});
+window.addEventListener('resize', () => closeTip());
+
+function keepCanvasInPlace(canvas, draw) {
+  const top = canvas.getBoundingClientRect().top;
+  draw();
+  const shift = canvas.getBoundingClientRect().top - top;
+  if (Math.abs(shift) >= 0.5) window.scrollBy({top:shift, behavior:'instant'});
+}
+
+const canvasPoint = (canvas, e) => {
+  const box = canvas.getBoundingClientRect();
+  return [(e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height];
+};
+
+function mark(stage, key, xy, details, fill, offset = [0, -22], move, nudge) {
+  stage.points ??= new Map();
+  let controls = stage.points.get(key);
+  if (!controls) {
+    const dotButton = document.createElement('button');
+    const label = document.createElement('button');
+    let suppressDragClick = false;
+    for (const button of [dotButton, label]) {
+      button.type = 'button';
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-haspopup', 'dialog');
+      const open = event => {
+        if (button === dotButton && event?.detail && suppressDragClick) return;
+        openTip(button, 'Point ' + controls.details[0], controls.details.join(' · '));
+      };
+      button.onclick = open;
+      button.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        open();
+      });
+      stage.append(button);
+    }
+    label.className = 'ptlab';
+    controls = {dotButton, label, details, move, nudge};
+    stage.points.set(key, controls);
+
+    dotButton.addEventListener('pointerdown', start => {
+      if (!start.isPrimary || start.button !== 0 || !controls.move) return;
+      start.preventDefault();
+      dotButton.focus({preventScroll:true});
+      suppressDragClick = false;
+      const canvas = stage.querySelector('canvas');
+      const dragEvents = new AbortController();
+      const options = {signal:dragEvents.signal};
+      let moved = false, pendingFrame = 0, latestMove;
+      const drawMove = () => {
+        pendingFrame = 0;
+        const event = latestMove;
+        latestMove = undefined;
+        closeTip();
+        controls.move(...canvasPoint(canvas, event));
+      };
+      dotButton.setPointerCapture(start.pointerId);
+      dotButton.addEventListener('pointermove', event => {
+        if (event.pointerId !== start.pointerId) return;
+        if (!moved) {
+          if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 3) return;
+          moved = true;
+          document.documentElement.classList.add('point-dragging');
+        }
+        latestMove = event;
+        if (!pendingFrame) pendingFrame = requestAnimationFrame(() => keepCanvasInPlace(canvas, drawMove));
+      }, options);
+      const end = event => {
+        if (event.pointerId !== start.pointerId) return;
+        dragEvents.abort();
+        if (pendingFrame) cancelAnimationFrame(pendingFrame);
+        if (moved) {
+          suppressDragClick = true;
+          keepCanvasInPlace(canvas, () => { if (latestMove) drawMove(); });
+          document.documentElement.classList.remove('point-dragging');
+        }
+      };
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        dotButton.addEventListener(type, end, options);
+      }
+    });
+    dotButton.addEventListener('keydown', e => {
+      const by = {ArrowLeft:[-1, 0], ArrowUp:[0, -1], ArrowRight:[1, 0], ArrowDown:[0, 1]}[e.key];
+      if (!by || !controls.nudge) return;
+      e.preventDefault();
+      controls.nudge(...by, e.shiftKey);
+    });
+  }
+  Object.assign(controls, {details, move, nudge});
+  controls.used = true;
+  const {dotButton, label} = controls;
+  label.textContent = details[0];
+  dotButton.className = move ? 'ptdot drag' : 'ptdot xs';
+  const cv = stage.querySelector('canvas');
+  const [x, y] = xy;
+  const left = `${100 * x / cv.width}%`, top = `${100 * y / cv.height}%`;
+  dotButton.style.left = left;
+  dotButton.style.top = top;
+  dotButton.style.background = fill;
+  label.style.left = `clamp(22px, calc(${left} + ${offset[0]}px), calc(100% - 22px))`;
+  label.style.top = `clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  for (const button of [dotButton, label]) {
+    button.hidden = false;
+    button.setAttribute('aria-label', details.join(', '));
+  }
+}
+function beginPoints(stage) { stage.points?.forEach(p => { p.used = false; }); }
+function endPoints(stage) { stage.points?.forEach(p => { if (!p.used) p.dotButton.hidden = p.label.hidden = true; }); }
+
+/* ---------- Canvas drawing helpers ---------- */
+function fitCanvas(stage, baseHeight) {
+  const cv = stage.querySelector('canvas');
+  const box = cv.getBoundingClientRect();
+  const w = Math.max(300, Math.round(box.width || cv.width));
+  const h = baseHeight;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = C('#ffffff');
+  ctx.fillRect(0, 0, w, h);
+  beginPoints(stage);
+  return {stage, cv, ctx, w, h, pins:[]};
+}
+function halo(ctx, draw, color, w = 2.4, dash = []) {
+  for (const [lw, col] of [[w + 3, C('rgba(17,24,39,0.92)')], [w, C(color)]]) {
+    ctx.save();
+    ctx.setLineDash(dash);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = col;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+function line(ctx, x1, y1, x2, y2, color, w = 2.4, dash = []) {
+  halo(ctx, () => { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }, color, w, dash);
+}
+function arrow(ctx, x1, y1, x2, y2, color, w = 2.8, head = 11) {
+  const L = Math.hypot(x2 - x1, y2 - y1);
+  if (L < 1) return;
+  const h = Math.min(head, L * 0.55);
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  const bx = x2 - h * Math.cos(a), by = y2 - h * Math.sin(a);
+  line(ctx, x1, y1, bx, by, color, w);
+  const s = h * 0.54;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(bx + s * Math.sin(a), by - s * Math.cos(a));
+  ctx.lineTo(bx - s * Math.sin(a), by + s * Math.cos(a));
+  ctx.closePath();
+  ctx.fillStyle = C(color);
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = C('#111827');
+  ctx.stroke();
+}
+function plate(ctx, text, x, y, color = '#111827', align = 'left') {
+  ctx.font = '650 14px ' + FT;
+  ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width + 14;
+  let px = align === 'right' ? x - tw : align === 'center' ? x - tw / 2 : x;
+  px = clamp(px, 6, ctx.canvas.width - tw - 6);
+  const py = clamp(y - 12, 6, ctx.canvas.height - 30);
+  ctx.fillStyle = C('rgba(255,255,255,0.96)');
+  ctx.strokeStyle = C('#cbd5e1');
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(px, py, tw, 24, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = C(color);
+  ctx.textAlign = 'left';
+  ctx.fillText(text, px + 7, py + 12);
+}
+function xTickText(ctx, text, px, py, w) {
+  ctx.textAlign = px > w - 56 ? 'right' : px < 38 ? 'left' : 'center';
+  ctx.fillText(text, clamp(px, 8, w - 8), py);
+}
+
+function addPin(v, key, xy, role, coords, color, opts = {}) {
+  v.pins.push({key, display:opts.display || key, xy, role, coords, color,
+    prefer:opts.prefer || [0, -23], move:opts.move, nudge:opts.nudge});
+}
+function finishPins(v, topPad = 36) {
+  const placed = [], dots = v.pins.map(p => p.xy);
+  for (const p of v.pins) {
+    const [x, y] = p.xy;
+    const candidates = [p.prefer, [0, -23], [24, -18], [-24, -18], [24, 18], [-24, 18], [0, 24], [44, -20], [-44, -20], [46, 16], [-46, 16]];
+    let best = [clamp(x + p.prefer[0], 22, v.w - 22), clamp(y + p.prefer[1], topPad, v.h - 16)];
+    let bestScore = Infinity;
+    for (const [dx, dy] of candidates) {
+      const lx = clamp(x + dx, 24, v.w - 24), ly = clamp(y + dy, topPad, v.h - 16);
+      const hits = placed.filter(([px, py]) => Math.abs(lx - px) < 34 && Math.abs(ly - py) < 25).length
+        + dots.filter(([px, py]) => Math.abs(lx - px) < 20 && Math.abs(ly - py) < 19).length;
+      const score = hits * 1000 + Math.hypot(dx - p.prefer[0], dy - p.prefer[1]) * 0.3;
+      if (score < bestScore) { bestScore = score; best = [lx, ly]; }
+    }
+    placed.push(best);
+    v.ctx.beginPath();
+    v.ctx.moveTo(x, y);
+    v.ctx.lineTo(best[0], best[1]);
+    v.ctx.lineWidth = 1.1;
+    v.ctx.strokeStyle = C(p.color);
+    v.ctx.stroke();
+    mark(v.stage, p.key, p.xy, [p.display, p.role, p.coords], C(p.color), [best[0] - x, best[1] - y], p.move, p.nudge);
+  }
+  endPoints(v.stage);
+}
+
+/* ---------- Number formatting (one source of truth) ---------- */
+function fmt(v, digits = 4) {
+  const clean = Math.abs(v) < 1e-12 ? 0 : v;
+  return String(Number(clean.toFixed(digits))).replace('-', '−');
+}
+function isExact(v, digits = 4) {
+  return Math.abs(Number(v.toFixed(digits)) - v) < 1e-11;
+}
+function eqSign(v, digits = 4) { return isExact(v, digits) ? '=' : '≈'; }
+function parenNeg(v, digits = 4) { const s = fmt(v, digits); return v < 0 ? `(${s})` : s; }
+
+/* ---------- Spring physics (one source of truth: matches SafariMenuMotion.swift) ---------- */
+const SLICE = 1 / 960;
+const SPRINGS = {
+  opening:{name:'Opening travel spring', stiffness:441, damping:35.7, start:0, target:1, maxT:0.30},
+  quick:{name:'Quick opening spring', stiffness:600, damping:34.3, start:0, target:1, maxT:0.30},
+  closing:{name:'Stiff closing spring', stiffness:2304, damping:144, start:1, target:0, maxT:0.10}
+};
+
+function oneSlice(state, dt) {
+  const gap = state.target - state.value;
+  const pull = state.stiffness * gap;
+  const brake = state.damping * state.velocity;
+  const net = pull - brake;
+  const dv = net * dt;
+  const nextVelocity = state.velocity + dv;
+  const dx = nextVelocity * dt;
+  const nextValue = state.value + dx;
+  return {
+    dt,
+    startValue:state.value,
+    startVelocity:state.velocity,
+    target:state.target,
+    stiffness:state.stiffness,
+    damping:state.damping,
+    gap, pull, brake, net, dv,
+    velocity:nextVelocity,
+    dx,
+    value:nextValue
+  };
+}
+
+/* Advance from t = 0 to targetTime using slices of maxSlice (matching SafariMenuMotion.advance(to:)). */
+function simulateTo(spec, targetTime, maxSlice = SLICE) {
+  let time = 0;
+  let value = spec.start;
+  let velocity = 0;
+  let fullSlices = 0;
+  let leftoverDt = 0;
+  let last = {
+    dt:0, startValue:value, startVelocity:0, target:spec.target,
+    stiffness:spec.stiffness, damping:spec.damping,
+    gap:spec.target - value, pull:spec.stiffness * (spec.target - value),
+    brake:0, net:spec.stiffness * (spec.target - value),
+    dv:0, velocity:0, dx:0, value
+  };
+  const points = [{t:0, value, velocity, stepIndex:0, last}];
+  let idx = 0;
+  while (targetTime - time > 1e-12) {
+    const rem = targetTime - time;
+    const isFull = rem >= maxSlice - 1e-12;
+    const dt = isFull ? maxSlice : rem;
+    last = oneSlice({value, velocity, target:spec.target, stiffness:spec.stiffness, damping:spec.damping}, dt);
+    value = last.value;
+    velocity = last.velocity;
+    time = isFull ? (fullSlices + 1) * maxSlice : targetTime;
+    if (isFull) fullSlices++; else leftoverDt = dt;
+    idx++;
+    points.push({t:time, value, velocity, stepIndex:idx, last});
+  }
+  return {t:targetTime, value, velocity, fullSlices, leftoverDt, totalSlices:idx, last, points};
+}
+
+function sampleCurve(spec, maxT, maxSlice = SLICE) {
+  return simulateTo(spec, maxT, maxSlice).points;
+}
+
+/* ---------- Lesson 12.2 moving outline helpers (for the phone screen view) ---------- */
+const B = {x:342.3, y:809.6}, M = {x:238.8, y:742.6};
+const buttonRadius = 25, menuHalf = {x:130.5, y:94}, menuRadius = 36;
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth01 = (end, x) => { const t = clamp(x / end, 0, 1); return t * t * (3 - 2 * t); };
+
+function frameOutlineAt(share) {
+  const center = {x:mix(B.x, M.x, share), y:mix(B.y, M.y, share)};
+  const fSize = clamp(share, 0, 1.25);
+  const w = Math.max(8, mix(buttonRadius, menuHalf.x, fSize));
+  const h = Math.max(8, mix(buttonRadius, menuHalf.y, fSize));
+  const short = Math.min(w, h);
+  const cornerShare = smooth01(0.30, clamp(share, 0, 1));
+  const circleShare = 1 - smooth01(0.22, clamp(share, 0, 1));
+  const r = Math.min(mix(short, menuRadius, cornerShare), short);
+  const drop = buttonRadius * circleShare;
+  const k = 12 * smooth01(0.08, clamp(share, 0, 1));
+  return {share, center, w, h, r, drop, k};
+}
+function rrSd(px, py, w, h, r) {
+  const qx = Math.abs(px) - (w - r), qy = Math.abs(py) - (h - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+function joinedReading(px, py, g) {
+  const a = rrSd(px - g.center.x, py - g.center.y, g.w, g.h, g.r);
+  if (g.drop <= 0) return a;
+  const b = Math.hypot(px - B.x, py - B.y) - g.drop;
+  const plain = Math.min(a, b);
+  if (g.k <= 0) return plain;
+  const rem = Math.max(0, g.k - Math.abs(a - b));
+  return plain - (rem * rem) / (4 * g.k);
+}
+const contourCache = new Map();
+function joinedContour(g) {
+  const key = g.share.toFixed(4);
+  if (contourCache.has(key)) return contourCache.get(key);
+  if (contourCache.size > 24) contourCache.delete(contourCache.keys().next().value);
+  const origin = {x:mix(B.x, g.center.x, 0.5), y:mix(B.y, g.center.y, 0.5)};
+  const pts = Array.from({length:360}, (_, i) => {
+    const ang = (i * 2 * Math.PI) / 360, dx = Math.cos(ang), dy = Math.sin(ang);
+    let lo = 0, hi = 260;
+    for (let it = 0; it < 24; it++) {
+      const mid = (lo + hi) / 2;
+      if (joinedReading(origin.x + dx * mid, origin.y + dy * mid, g) <= 0) lo = mid; else hi = mid;
+    }
+    return {x:origin.x + dx * lo, y:origin.y + dy * lo};
+  });
+  contourCache.set(key, pts);
+  return pts;
+}
+
+function drawPhoneScreen(stageId, baseH, share, opts = {}) {
+  const v = fitCanvas($(stageId), baseH);
+  const {ctx, w, h} = v;
+  const bounds = {left:88, right:388, top:635, bottom:855};
+  const scale = Math.min((w - 34) / (bounds.right - bounds.left), (h - 56) / (bounds.bottom - bounds.top));
+  const ox = w / 2 - ((bounds.left + bounds.right) / 2) * scale;
+  const oy = (h + 32) / 2 - ((bounds.top + bounds.bottom) / 2) * scale;
+  const xy = p => [ox + p.x * scale, oy + p.y * scale];
+  const world = (px, py) => ({x:(px - ox) / scale, y:(py - oy) / scale});
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = C('#e2e8f0');
+  ctx.beginPath();
+  for (let gx = 100; gx <= 380; gx += 50) { const px = xy({x:gx, y:0})[0]; ctx.moveTo(px, 34); ctx.lineTo(px, h); }
+  for (let gy = 650; gy <= 850; gy += 50) { const py = xy({x:0, y:gy})[1]; ctx.moveTo(0, py); ctx.lineTo(w, py); }
+  ctx.stroke();
+
+  ctx.fillStyle = C('#475569');
+  ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('Screen pt · origin (0, 0) top-left · x →   y ↓', 12, 21);
+  const unit = 50 * scale;
+  ctx.textAlign = 'right';
+  ctx.fillText('50 pt', w - 18 - unit, 21);
+  ctx.textAlign = 'left';
+  ctx.strokeStyle = C('#475569');
+  ctx.beginPath();
+  ctx.moveTo(w - 12 - unit, 13); ctx.lineTo(w - 12 - unit, 20); ctx.lineTo(w - 12, 20); ctx.lineTo(w - 12, 13);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 33, w, h - 33);
+  ctx.clip();
+
+  /* Resting menu reference outline */
+  const restTL = xy({x:M.x - menuHalf.x, y:M.y - menuHalf.y});
+  halo(ctx, () => { ctx.roundRect(restTL[0], restTL[1], 2 * menuHalf.x * scale, 2 * menuHalf.y * scale, menuRadius * scale); }, ink.quiet, 1.8, [5, 5]);
+  /* Button circle reference */
+  const bXY = xy(B), mXY = xy(M);
+  halo(ctx, () => { ctx.arc(bXY[0], bXY[1], buttonRadius * scale, 0, Math.PI * 2); }, ink.brake, 1.6, [4, 4]);
+  /* Straight B–M path */
+  line(ctx, bXY[0], bXY[1], mXY[0], mXY[1], ink.pull, 2, [3, 5]);
+
+  /* Moving glass outline */
+  const g = frameOutlineAt(share);
+  ctx.beginPath();
+  if (g.drop <= 0) {
+    const tl = xy({x:g.center.x - g.w, y:g.center.y - g.h});
+    ctx.roundRect(tl[0], tl[1], 2 * g.w * scale, 2 * g.h * scale, g.r * scale);
+  } else {
+    const pts = joinedContour(g);
+    pts.forEach((p, i) => { const q = xy(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.closePath();
+  }
+  ctx.fillStyle = C('rgba(233,213,255,0.62)');
+  ctx.fill();
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = C('rgba(17,24,39,0.92)');
+  ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = C(ink.glass);
+  ctx.stroke();
+
+  if (share < -0.15 || share > 1.25) {
+    plate(ctx, `Share ${fmt(share, 3)} is off the 0 … 1 path`, 14, h - 22, ink.red);
+  }
+  ctx.restore();
+
+  const cClamped = {
+    x:clamp(g.center.x, bounds.left + 8, bounds.right - 8),
+    y:clamp(g.center.y, bounds.top + 8, bounds.bottom - 8)
+  };
+  addPin(v, 'B', bXY, 'button center (share 0)', `(${fmt(B.x, 1)}, ${fmt(B.y, 1)}) screen pt`, ink.brake, {prefer:[22, 16]});
+  addPin(v, 'M', mXY, 'open menu center (share 1)', `(${fmt(M.x, 1)}, ${fmt(M.y, 1)}) screen pt`, ink.pull, {prefer:[-22, -20]});
+  addPin(v, 'C', xy(cClamped),
+    opts.dragShare ? 'current glass center · drag along B–M' : 'current glass center',
+    `(${fmt(g.center.x, 2)}, ${fmt(g.center.y, 2)}) screen pt · share ${fmt(share, 4)}`,
+    ink.probe, {
+      prefer:[22, -20],
+      move:opts.dragShare ? (px, py) => {
+        const wp = world(px, py);
+        const dx = M.x - B.x, dy = M.y - B.y;
+        const proj = clamp(((wp.x - B.x) * dx + (wp.y - B.y) * dy) / (dx * dx + dy * dy), 0, 1);
+        opts.dragShare(proj);
+      } : undefined,
+      nudge:opts.nudgeTime
+    });
+  finishPins(v);
+}
+
+/* ---------- Hero section ---------- */
+const heroState = {t:0.113, playing:false, raf:0, lastNow:0};
+const heroCurve960 = sampleCurve(SPRINGS.opening, 0.30, SLICE);
+
+function drawHero() {
+  const sim = simulateTo(SPRINGS.opening, heroState.t, SLICE);
+  drawPhoneScreen('heroScreen', 330, sim.value);
+
+  const v = fitCanvas($('heroChart'), 250);
+  const {ctx, w, h} = v;
+  const L = 50, R = 18, T = 38, Bpad = 36;
+  const cw = w - L - R, ch = h - T - Bpad;
+  const X = t => L + (t / 0.30) * cw;
+  const Y = val => T + ((1.08 - val) / 1.14) * ch;
+
+  ctx.fillStyle = C('#475569');
+  ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('Opening share (0 … 1) vs time (s) · 1/960 s slices', 12, 21);
+
+  ctx.strokeStyle = C('#e2e8f0');
+  ctx.lineWidth = 1;
+  ctx.font = '12.5px ' + FT;
+  for (const val of [0, 0.5, 1]) {
+    const py = Y(val);
+    ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(w - R, py); ctx.stroke();
+    ctx.fillStyle = C('#475569');
+    ctx.textAlign = 'right';
+    ctx.fillText(String(val), L - 7, py + 4);
+  }
+  for (let ms = 0; ms <= 300; ms += 50) {
+    const px = X(ms / 1000);
+    ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, h - Bpad); ctx.stroke();
+    ctx.fillStyle = C('#475569');
+    xTickText(ctx, (ms / 1000).toFixed(2) + ' s', px, h - Bpad + 18, w);
+  }
+  ctx.textAlign = 'left';
+
+  /* Target dashed line at 1 */
+  line(ctx, L, Y(1), w - R, Y(1), ink.quiet, 1.5, [4, 4]);
+
+  /* 1/960 s curve */
+  halo(ctx, () => {
+    heroCurve960.forEach((pt, i) => {
+      const px = X(pt.t), py = Y(pt.value);
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    });
+  }, ink.spring, 2.6);
+
+  /* 120 Hz ticks (every 8 slices) and 60 Hz circles (every 16 slices) */
+  for (let k = 8; k <= 288; k += 8) {
+    const pt = heroCurve960[k];
+    if (!pt) break;
+    const px = X(pt.t), py = Y(pt.value);
+    if (k % 16 === 0) {
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fillStyle = C('#ffffff'); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = C(ink.pull); ctx.stroke();
+    } else {
+      ctx.strokeStyle = C(ink.spring); ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px, py + 4); ctx.stroke();
+    }
+  }
+
+  /* Current time vertical guide and pin H */
+  const hx = X(heroState.t), hy = Y(sim.value);
+  line(ctx, hx, T, hx, h - Bpad, ink.probe, 1.8, [3, 3]);
+  plate(ctx, 'Circles: 60 Hz frames · Ticks: 120 Hz frames', L + 8, h - Bpad - 14, ink.pull);
+
+  addPin(v, 'H', [hx, hy], 'selected moment on the 1/960 s curve',
+    `t = ${fmt(heroState.t, 3)} s · share ${eqSign(sim.value, 3)} ${fmt(sim.value, 3)} (${fmt(sim.value * 100, 1)}%)`,
+    ink.probe, {prefer:[heroState.t > 0.22 ? -34 : 28, -22]});
+  finishPins(v);
+
+  $('heroTime').value = heroState.t;
+  $('heroTimeOut').textContent = `${fmt(heroState.t, 3)} s · share ${eqSign(sim.value, 3)} ${fmt(sim.value, 3)} (${fmt(sim.value * 100, 1)}%)`;
+  document.querySelectorAll('#heroPresets [data-ht]').forEach(b => {
+    b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.ht) - heroState.t) < 5e-4));
+  });
+}
+
+function stopHeroPlay() {
+  heroState.playing = false;
+  if (heroState.raf) cancelAnimationFrame(heroState.raf);
+  heroState.raf = 0;
+  $('heroPlay').textContent = 'Play at ¼ speed';
+  $('heroPlay').setAttribute('aria-pressed', 'false');
+}
+$('heroPlay').onclick = () => {
+  if (heroState.playing) { stopHeroPlay(); return; }
+  if (heroState.t >= 0.299) heroState.t = 0;
+  heroState.playing = true;
+  heroState.lastNow = performance.now();
+  $('heroPlay').textContent = 'Pause';
+  $('heroPlay').setAttribute('aria-pressed', 'true');
+  const tick = now => {
+    if (!heroState.playing) return;
+    const elapsed = (now - heroState.lastNow) / 1000;
+    heroState.lastNow = now;
+    heroState.t = Math.min(0.30, heroState.t + elapsed * 0.25);
+    drawHero();
+    if (heroState.t >= 0.30) stopHeroPlay();
+    else heroState.raf = requestAnimationFrame(tick);
+  };
+  heroState.raf = requestAnimationFrame(tick);
+};
+$('heroTime').oninput = e => { stopHeroPlay(); heroState.t = Number(e.target.value); drawHero(); };
+$('heroPresets').addEventListener('click', e => {
+  const b = e.target.closest('[data-ht]');
+  if (!b) return;
+  stopHeroPlay();
+  heroState.t = Number(b.dataset.ht);
+  drawHero();
+});
+
+/* ---------- Worked calculations precomputed from the single source of truth ---------- */
+const s1Sim = simulateTo(SPRINGS.opening, SLICE, SLICE);
+const s2Sim = simulateTo(SPRINGS.opening, 2 * SLICE, SLICE);
+const f16Sim = simulateTo(SPRINGS.opening, 16 * SLICE, SLICE);
+const tenth960 = simulateTo(SPRINGS.opening, 0.1, SLICE);
+const tenth120 = simulateTo(SPRINGS.opening, 0.1, 1 / 120);
+const tenth60 = simulateTo(SPRINGS.opening, 0.1, 1 / 60);
+const midflightSim = simulateTo(SPRINGS.opening, 0.113, SLICE);
+const big60First = oneSlice({value:0, velocity:0, target:1, stiffness:441, damping:35.7}, 1 / 60);
+const close60Curve = sampleCurve(SPRINGS.closing, 0.10, 1 / 60);
+const close960Curve = sampleCurve(SPRINGS.closing, 0.10, SLICE);
+
+/* ---------- Formatting helpers for Section 1 prose & calculation blocks ---------- */
+const rowHTML = (name, expr, infoHtml) =>
+  `<div><b>${name}</b> ${expr}${infoHtml ? ` <button class="info" type="button" aria-label="How ${name} was found" aria-haspopup="dialog" aria-expanded="false">i</button><template>${infoHtml}</template>` : ''}</div>`;
+const rowsHTML = (...items) => `<div class="numbers">${items.join('')}</div>`;
+const pHTML = s => `<p>${s}</p>`;
+
+$('workText').addEventListener('click', e => {
+  const b = e.target.closest('.info');
+  if (!b) return;
+  if (b === tipOwner) { closeTip(); return; }
+  openTip(b, b.getAttribute('aria-label'), b.nextElementSibling.content.cloneNode(true));
+});
+
+/* ---------- Section 1: 5-step titled stepper ---------- */
+const STEP_TITLES = [
+  'Pull from rest in slice 1',
+  'Damping pushes back in slice 2',
+  '8 slices at 120 Hz, 16 at 60 Hz',
+  'Why one update per frame drifts',
+  'A stiff spring breaks at 1/60 s'
+];
+const workModel = {step:0, s4Pred:null, s4Shown:false};
+
+const stepButtons = STEP_TITLES.map((title, i) => {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn stepCard';
+  b.innerHTML = `<span class="stepNumber">Step ${i + 1}</span>${title}`;
+  b.onclick = () => setWorkStep(i);
+  li.append(b);
+  $('steps').append(li);
+  return b;
+});
+
+function updateStepperNav() {
+  const shown = innerWidth < 680 ? 3 : 5;
+  const first = clamp(workModel.step - 1, 0, STEP_TITLES.length - shown);
+  $('steps').style.setProperty('--shown-steps', shown);
+  $('stepCount').textContent = `Step ${workModel.step + 1} of ${STEP_TITLES.length}`;
+  stepButtons.forEach((b, i) => {
+    b.parentElement.hidden = i < first || i >= first + shown;
+    if (i === workModel.step) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
+  });
+  $('stepBack').disabled = workModel.step === 0;
+  $('stepNext').disabled = workModel.step === STEP_TITLES.length - 1;
+}
+
+function drawSliceForceDiagram(stageId, sliceObj, idxLabel) {
+  const v = fitCanvas($(stageId), 330);
+  const {ctx, w} = v;
+  ctx.fillStyle = C('#475569');
+  ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('Opening share track (0 … 1) and pushes (/s per second)', 12, 21);
+
+  /* Top track: 0 to 1 */
+  const tx0 = 56, tx1 = w - 48, ty = 78;
+  const TX = val => tx0 + clamp(val, 0, 1) * (tx1 - tx0);
+  line(ctx, tx0, ty, tx1, ty, '#94a3b8', 3);
+  for (const val of [0, 0.25, 0.5, 0.75, 1]) {
+    const px = TX(val);
+    ctx.strokeStyle = C('#64748b'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px, ty - 6); ctx.lineTo(px, ty + 6); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.font = '12.5px ' + FT; ctx.textAlign = 'center';
+    ctx.fillText(val === 0 ? '0 · button' : val === 1 ? '1 · menu' : String(val), px, ty + 20);
+  }
+  ctx.textAlign = 'left';
+
+  /* Remaining gap bar from startValue to target 1 */
+  const sLabels = ['S₀', 'S₁', 'S₂'];
+  const sStartLab = sLabels[idxLabel - 1], sEndLab = sLabels[idxLabel];
+  line(ctx, TX(sliceObj.startValue), ty - 18, TX(1), ty - 18, ink.pull, 2.4);
+  plate(ctx, `Remaining gap ${eqSign(sliceObj.gap, 7)} ${fmt(sliceObj.gap, 7)}`, (TX(sliceObj.startValue) + TX(1)) / 2, ty - 34, ink.pull, 'center');
+
+  addPin(v, 'Sstart', [TX(sliceObj.startValue), ty],
+    `opening share at start of slice ${idxLabel}`, `share ${eqSign(sliceObj.startValue, 7)} ${fmt(sliceObj.startValue, 7)}`,
+    ink.spring, {display:sStartLab, prefer:[-22, -18]});
+  addPin(v, 'T', [TX(1), ty], 'target share (open menu)', 'target = 1', ink.quiet, {prefer:[18, -18]});
+
+  /* Magnified start-of-track inset (0 to 0.0018) so S0, S1, S2 separate clearly */
+  const zx0 = 56, zx1 = w - 48, zy = 172;
+  const ZX = val => zx0 + clamp(val / 0.0018, 0, 1) * (zx1 - zx0);
+  ctx.fillStyle = C('#f8fafc');
+  ctx.strokeStyle = C('#cbd5e1');
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(26, 118, w - 52, 84, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C('#475569'); ctx.font = '600 12.5px ' + FT;
+  ctx.fillText('Magnified start of track (share 0 to 0.0018 · display enlargement ×550)', 38, 134);
+  line(ctx, zx0, zy, zx1, zy, '#94a3b8', 2.4);
+  const endCol = idxLabel === 2 ? ink.probe : ink.spring;
+  arrow(ctx, ZX(sliceObj.startValue), zy, ZX(sliceObj.value), zy, endCol, 3, 10);
+  for (const val of [0, 0.0005, 0.0010, 0.0015]) {
+    const px = ZX(val);
+    ctx.fillStyle = C('#475569'); ctx.font = '12px ' + FT; ctx.textAlign = 'center';
+    ctx.fillRect(px - 0.5, zy + 4, 1, 5);
+    ctx.fillText(val.toFixed(4), px, zy + 19);
+  }
+  ctx.textAlign = 'left';
+  addPin(v, 'Sz0', [ZX(sliceObj.startValue), zy],
+    `magnified start of slice ${idxLabel}`, `share ${eqSign(sliceObj.startValue, 6)} ${fmt(sliceObj.startValue, 6)}`,
+    ink.spring, {display:sStartLab, prefer:[-24, -17]});
+  addPin(v, 'Sz1', [ZX(sliceObj.value), zy],
+    `magnified end of slice ${idxLabel}`, `share ${eqSign(sliceObj.value, 6)} ${fmt(sliceObj.value, 6)}`,
+    endCol, {display:sEndLab, prefer:[28, -17]});
+
+  /* Bottom force bars: pull right, brake left, net push right */
+  const bx0 = 168, maxW = w - bx0 - 44;
+  const F = val => (val / 460) * maxW;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13px ' + FT;
+  ctx.fillText('Pull (→ target)', 26, 228);
+  arrow(ctx, bx0, 228, bx0 + F(sliceObj.pull), 228, ink.pull, 3.2, 11);
+  plate(ctx, `${eqSign(sliceObj.pull, 4)} ${sliceObj.pull.toFixed(sliceObj.pull % 1 ? 4 : 0)}`, bx0 + F(sliceObj.pull) - 6, 228, ink.pull, 'right');
+
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13px ' + FT;
+  ctx.fillText('Brake (← opposes v)', 26, 266);
+  if (sliceObj.brake > 0.01) {
+    const rawBw = F(sliceObj.brake), bw = Math.max(26, rawBw);
+    arrow(ctx, bx0 + bw, 266, bx0, 266, ink.brake, 3.2, 10);
+    const note = rawBw < 26 ? ' (arrow enlarged for visibility)' : '';
+    plate(ctx, `brake ${eqSign(sliceObj.brake, 4)} ${fmt(sliceObj.brake, 4)}${note}`, bx0 + bw + 8, 266, ink.brake, 'left');
+  } else {
+    ctx.beginPath(); ctx.arc(bx0, 266, 4, 0, Math.PI * 2); ctx.fillStyle = C(ink.brake); ctx.fill();
+    plate(ctx, 'brake = 0 (velocity is 0 /s)', bx0 + 14, 266, ink.brake, 'left');
+  }
+
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13px ' + FT;
+  ctx.fillText('Net push (pull − brake)', 26, 304);
+  arrow(ctx, bx0, 304, bx0 + F(sliceObj.net), 304, ink.spring, 3.2, 11);
+  plate(ctx, `${eqSign(sliceObj.net, 4)} ${fmt(sliceObj.net, 4)}`, bx0 + F(sliceObj.net) - 6, 304, ink.spring, 'right');
+
+  finishPins(v);
+}
+
+function drawTwoSlicesChart(stageId, showSecond) {
+  const v = fitCanvas($(stageId), 330);
+  const {ctx, w} = v;
+  ctx.fillStyle = C('#475569');
+  ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('First two 1/960 s slices · top: velocity (/s) · bottom: share', 12, 21);
+
+  const L = 66, R = 26, X = idx => L + (idx / 2) * (w - L - R);
+  /* Top panel: velocity 0 to 1.05 /s */
+  const vt0 = 44, vh = 104, VY = val => vt0 + (1 - val / 1.05) * vh;
+  /* Bottom panel: share 0 to 0.0016 */
+  const st0 = 186, sh = 104, SY = val => st0 + (1 - val / 0.0016) * sh;
+
+  ctx.strokeStyle = C('#e2e8f0'); ctx.lineWidth = 1;
+  ctx.font = '12px ' + FT;
+  for (const val of [0, 0.5, 1.0]) {
+    const py = VY(val);
+    ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(w - R, py); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(1) + ' /s', L - 6, py + 4);
+  }
+  for (const val of [0, 0.0008, 0.0016]) {
+    const py = SY(val);
+    ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(w - R, py); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(4), L - 6, py + 4);
+  }
+  for (const [idx, lab] of [[0, '0 s'], [1, '1/960 s'], [2, '2/960 s']]) {
+    const px = X(idx);
+    ctx.beginPath(); ctx.moveTo(px, vt0); ctx.lineTo(px, st0 + sh); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.textAlign = 'center';
+    ctx.fillText(lab, px, st0 + sh + 18);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C('#334155'); ctx.font = '650 12.5px ' + FT;
+  ctx.fillText('Velocity (share change per second)', L + 6, vt0 + 12);
+  ctx.fillText('Opening share (0 … 1)', L + 6, st0 + 12);
+
+  const p0v = [X(0), VY(0)], p1v = [X(1), VY(s1Sim.velocity)], p2v = [X(2), VY(s2Sim.velocity)];
+  const p0s = [X(0), SY(0)], p1s = [X(1), SY(s1Sim.value)], p2s = [X(2), SY(s2Sim.value)];
+
+  line(ctx, p0v[0], p0v[1], p1v[0], p1v[1], showSecond ? ink.quiet : ink.pull, showSecond ? 2 : 3);
+  line(ctx, p0s[0], p0s[1], p1s[0], p1s[1], showSecond ? ink.quiet : ink.spring, showSecond ? 2 : 3);
+
+  if (showSecond) {
+    line(ctx, p1v[0], p1v[1], p2v[0], p2v[1], ink.pull, 3.2);
+    line(ctx, p1s[0], p1s[1], p2s[0], p2s[1], ink.spring, 3.2);
+  }
+
+  addPin(v, 'V0', p0v, 'velocity at t = 0 s', '0 /s', ink.pull, {display:'V₀', prefer:[20, -18]});
+  addPin(v, 'V1', p1v, 'velocity after slice 1 (1/960 s)', `${fmt(s1Sim.velocity, 6)} /s`, ink.pull, {display:'V₁', prefer:[-24, -20]});
+  addPin(v, 'S0', p0s, 'opening share at t = 0 s', '0', ink.spring, {display:'S₀', prefer:[20, -18]});
+  addPin(v, 'S1', p1s, 'opening share after slice 1 (1/960 s)', `≈ ${fmt(s1Sim.value, 6)}`, ink.spring, {display:'S₁', prefer:[-24, -20]});
+
+  if (showSecond) {
+    addPin(v, 'V2', p2v, 'velocity after slice 2 (2/960 s)', `≈ ${fmt(s2Sim.velocity, 6)} /s`, ink.probe, {display:'V₂', prefer:[-28, 20]});
+    addPin(v, 'S2', p2s, 'opening share after slice 2 (2/960 s)', `≈ ${fmt(s2Sim.value, 6)}`, ink.probe, {display:'S₂', prefer:[-28, 20]});
+  }
+  finishPins(v);
+}
+
+function drawStep3Frames() {
+  /* Left view: 120 Hz vs 60 Hz frame ruler across the first 1/60 s (16 slices) */
+  const vl = fitCanvas($('workLeft'), 330);
+  const {ctx, w} = vl;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('First 1/60 s split into sixteen 1/960 s slices', 12, 21);
+
+  const rx0 = 44, rx1 = w - 34;
+  const RX = k => rx0 + (k / 16) * (rx1 - rx0);
+
+  /* Row 1: 960 slices */
+  ctx.fillStyle = C('#334155'); ctx.font = '650 13px ' + FT;
+  ctx.fillText('Spring loop: 16 equal slices of 1/960 s', rx0, 56);
+  for (let k = 0; k < 16; k++) {
+    const x0 = RX(k), x1 = RX(k + 1);
+    ctx.fillStyle = C(k < 8 ? 'rgba(15,118,110,0.14)' : 'rgba(30,64,175,0.13)');
+    ctx.strokeStyle = C(ink.spring);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.rect(x0 + 1, 66, x1 - x0 - 2, 26); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('#111827'); ctx.font = '600 11.5px ' + FT; ctx.textAlign = 'center';
+    ctx.fillText(String(k + 1), (x0 + x1) / 2, 83);
+  }
+
+  /* Row 2: 120 Hz frames (2 frames of 8 slices) */
+  ctx.textAlign = 'left'; ctx.fillStyle = C('#334155'); ctx.font = '650 13px ' + FT;
+  ctx.fillText('120 Hz screen: 1 frame every 1/120 s = 8 slices', rx0, 126);
+  for (const [fIdx, k0, k1] of [[1, 0, 8], [2, 8, 16]]) {
+    const x0 = RX(k0), x1 = RX(k1);
+    ctx.fillStyle = C('rgba(15,118,110,0.14)');
+    ctx.strokeStyle = C(ink.spring); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x0 + 1, 136, x1 - x0 - 2, 34, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('#111827'); ctx.font = '650 13px ' + FT; ctx.textAlign = 'center';
+    ctx.fillText(`120 Hz frame ${fIdx} (8 slices)`, (x0 + x1) / 2, 157);
+  }
+
+  /* Row 3: 60 Hz frame (1 frame of 16 slices) */
+  ctx.textAlign = 'left'; ctx.fillStyle = C('#334155'); ctx.font = '650 13px ' + FT;
+  ctx.fillText('60 Hz screen: 1 frame every 1/60 s = 16 slices', rx0, 204);
+  ctx.fillStyle = C('rgba(30,64,175,0.13)');
+  ctx.strokeStyle = C(ink.pull); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(rx0 + 1, 214, rx1 - rx0 - 2, 34, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C('#111827'); ctx.font = '650 13px ' + FT; ctx.textAlign = 'center';
+  ctx.fillText(`60 Hz frame 1 (all 16 slices → same share ≈ ${fmt(f16Sim.value, 4)})`, (rx0 + rx1) / 2, 235);
+  ctx.textAlign = 'left';
+
+  /* Time axis at bottom */
+  line(ctx, rx0, 278, rx1, 278, '#64748b', 2);
+  addPin(vl, 'F0', [RX(0), 278], 'flight start (0 slices)', 't = 0 s · share = 0', ink.quiet, {display:'F₀', prefer:[18, 22]});
+  addPin(vl, 'F1', [RX(8), 278], '1st 120 Hz frame (8 slices)', `t = 1/120 s ≈ 0.0083 s · share ≈ ${fmt(heroCurve960[8].value, 4)}`, ink.spring, {display:'F₁', prefer:[0, 22]});
+  addPin(vl, 'F2', [RX(16), 278], '2nd 120 Hz frame = 1st 60 Hz frame (16 slices)', `t = 1/60 s ≈ 0.0167 s · share ≈ ${fmt(f16Sim.value, 4)}`, ink.pull, {display:'F₂', prefer:[-32, 22]});
+  finishPins(vl);
+
+  /* Right view: full opening curve to 0.25 s showing 0.100 s (0.688) and 0.113 s (0.758) */
+  const vr = fitCanvas($('workRight'), 330);
+  const rctx = vr.ctx, rw = vr.w, rh = vr.h;
+  rctx.fillStyle = C('#475569'); rctx.font = '600 13.5px ' + FT;
+  rctx.fillText(`Opening share vs time (s) · both screens hit ${fmt(midflightSim.value, 3)} at 0.113 s`, 12, 21);
+
+  const L = 54, R = 26, T = 42, Bpad = 40;
+  const X = t => L + (t / 0.25) * (rw - L - R);
+  const Y = val => T + ((1.06 - val) / 1.12) * (rh - T - Bpad);
+
+  rctx.strokeStyle = C('#e2e8f0'); rctx.lineWidth = 1; rctx.font = '12.5px ' + FT;
+  const midRound = Number(midflightSim.value.toFixed(3));
+  for (const val of [0, 0.5, midRound, 1]) {
+    const py = Y(val);
+    rctx.beginPath(); rctx.moveTo(L, py); rctx.lineTo(rw - R, py); rctx.stroke();
+    rctx.fillStyle = C('#475569'); rctx.textAlign = 'right';
+    rctx.fillText(val === midRound ? fmt(midflightSim.value, 3) : String(val), L - 7, py + 4);
+  }
+  for (const t of [0, 0.05, 0.10, 0.15, 0.20, 0.25]) {
+    const px = X(t);
+    rctx.beginPath(); rctx.moveTo(px, T); rctx.lineTo(px, rh - Bpad); rctx.stroke();
+    rctx.fillStyle = C('#475569');
+    xTickText(rctx, t.toFixed(2) + ' s', px, rh - Bpad + 18, rw);
+  }
+  rctx.textAlign = 'left';
+  line(rctx, L, Y(1), rw - R, Y(1), ink.quiet, 1.5, [4, 4]);
+
+  halo(rctx, () => {
+    heroCurve960.forEach((pt, i) => {
+      if (pt.t > 0.2501) return;
+      const px = X(pt.t), py = Y(pt.value);
+      if (i) rctx.lineTo(px, py); else rctx.moveTo(px, py);
+    });
+  }, ink.spring, 2.8);
+
+  line(rctx, X(0.113), T, X(0.113), rh - Bpad, ink.probe, 1.8, [3, 3]);
+  addPin(vr, 'F2r', [X(16 * SLICE), Y(f16Sim.value)], 'after 16 slices (1/60 s, same F₂ as left)', `t ≈ 0.0167 s · share ≈ ${fmt(f16Sim.value, 4)}`, ink.pull, {display:'F₂', prefer:[34, 16]});
+  addPin(vr, 'K96', [X(0.10), Y(tenth960.value)], 'after 96 slices (12 frames at 120 Hz / 6 at 60 Hz)', `t = 0.100 s · share ≈ ${fmt(tenth960.value, 3)}`, ink.spring, {display:'K₉₆', prefer:[-42, -20]});
+  addPin(vr, 'M113', [X(0.113), Y(midflightSim.value)], 'Safari mid-flight frame (108 full slices + 0.0005 s)', `t = 0.113 s · share ≈ ${fmt(midflightSim.value, 3)}`, ink.probe, {display:'M₁₁₃', prefer:[38, 18]});
+  finishPins(vr);
+}
+
+function drawStep4Drift() {
+  const revealed = Boolean(workModel.s4Pred) || workModel.s4Shown;
+  const c960 = sampleCurve(SPRINGS.opening, 0.14, SLICE);
+  const c120 = sampleCurve(SPRINGS.opening, 0.14, 1 / 120);
+  const c60 = sampleCurve(SPRINGS.opening, 0.14, 1 / 60);
+
+  /* Left view: first 1/60 s close-up comparing 16 small slices (0.0538) vs 1 big 1/60 s update (0.1225) */
+  const vl = fitCanvas($('workLeft'), 330);
+  const {ctx, w, h} = vl;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('First 1/60 s frame: 16 small slices vs 1 big frame update', 12, 21);
+
+  const L = 58, R = 28, T = 44, Bpad = 40;
+  const X = t => L + (t / (1 / 60)) * (w - L - R);
+  const Y = val => T + (1 - val / 0.14) * (h - T - Bpad);
+
+  ctx.strokeStyle = C('#e2e8f0'); ctx.lineWidth = 1; ctx.font = '12px ' + FT;
+  for (const val of (revealed ? [0, 0.05, 0.10, 0.1225] : [0, 0.05, 0.10])) {
+    const py = Y(val);
+    ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(w - R, py); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(4), L - 6, py + 4);
+  }
+  for (const [k, lab] of [[0, '0 s'], [8, '1/120 s (8 slices)'], [16, '1/60 s (16 slices)']]) {
+    const px = X(k * SLICE);
+    ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, h - Bpad); ctx.stroke();
+    ctx.fillStyle = C('#475569');
+    xTickText(ctx, lab, px, h - Bpad + 18, w);
+  }
+  ctx.textAlign = 'left';
+
+  /* 16 small slices curve */
+  halo(ctx, () => {
+    for (let k = 0; k <= 16; k++) {
+      const pt = c960[k], px = X(pt.t), py = Y(pt.value);
+      if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+  }, ink.spring, 2.8);
+
+  addPin(vl, 'O0', [X(0), Y(0)], 'start at rest', 't = 0 s · share = 0', ink.quiet, {display:'S₀', prefer:[20, -18]});
+  addPin(vl, 'G16', [X(1 / 60), Y(f16Sim.value)], '16 slices of 1/960 s', `t = 1/60 s · share ≈ ${fmt(f16Sim.value, 4)}`, ink.spring, {display:'G₁₆', prefer:[-36, 20]});
+  if (revealed) {
+    line(ctx, X(0), Y(0), X(1 / 60), Y(big60First.value), ink.red, 2.6);
+    addPin(vl, 'B1', [X(1 / 60), Y(big60First.value)], 'one single update of 1/60 s', `t = 1/60 s · share = ${fmt(big60First.value, 4)}`, ink.red, {display:'U₁', prefer:[-36, -18]});
+  } else {
+    plate(ctx, '? Where does 1 single update of 1/60 s land?', L + 14, T + 24, ink.quiet, 'left');
+  }
+  finishPins(vl);
+
+  /* Right view: 0 to 0.14 s showing 0.688 (and 0.721 vs 0.753 once revealed) at t = 0.100 s */
+  const vr = fitCanvas($('workRight'), 330);
+  const rctx = vr.ctx, rw = vr.w, rh = vr.h;
+  rctx.fillStyle = C('#475569'); rctx.font = '600 13.5px ' + FT;
+  rctx.fillText(revealed
+    ? 'At 0.100 s: one update per frame gives 0.721 or 0.753 instead of 0.688'
+    : 'Opening share to 0.14 s · predict how one update per frame compares', 12, 21);
+
+  const RX = t => L + (t / 0.14) * (rw - L - R);
+  const RY = val => T + (1 - val / 0.95) * (rh - T - Bpad);
+
+  rctx.strokeStyle = C('#e2e8f0'); rctx.lineWidth = 1; rctx.font = '12px ' + FT;
+  for (const val of (revealed ? [0, 0.25, 0.50, 0.688, 0.753, 0.90] : [0, 0.25, 0.50, 0.688, 0.90])) {
+    const py = RY(val);
+    rctx.beginPath(); rctx.moveTo(L, py); rctx.lineTo(rw - R, py); rctx.stroke();
+    rctx.fillStyle = C('#475569'); rctx.textAlign = 'right';
+    rctx.fillText(val.toFixed(3), L - 6, py + 4);
+  }
+  for (const t of [0, 0.05, 0.10, 0.14]) {
+    const px = RX(t);
+    rctx.beginPath(); rctx.moveTo(px, T); rctx.lineTo(px, rh - Bpad); rctx.stroke();
+    rctx.fillStyle = C('#475569');
+    xTickText(rctx, t.toFixed(2) + ' s', px, rh - Bpad + 18, rw);
+  }
+  rctx.textAlign = 'left';
+
+  const drawSeries = (pts, col, dash = []) => {
+    halo(rctx, () => {
+      pts.forEach((pt, i) => {
+        if (pt.t > 0.1401) return;
+        const px = RX(pt.t), py = RY(pt.value);
+        if (i) rctx.lineTo(px, py); else rctx.moveTo(px, py);
+      });
+    }, col, 2.5, dash);
+  };
+  if (revealed) {
+    drawSeries(c60, ink.red);
+    drawSeries(c120, ink.pull, [6, 4]);
+  }
+  drawSeries(c960, ink.spring);
+
+  line(rctx, RX(0.10), T, RX(0.10), rh - Bpad, ink.probe, 1.6, [3, 3]);
+  addPin(vr, 'D960', [RX(0.10), RY(tenth960.value)], '1/960 s slices (96 slices on any screen)', `t = 0.100 s · share ≈ ${fmt(tenth960.value, 3)}`, ink.spring, {display:'P₉₆₀', prefer:[36, 18]});
+  if (revealed) {
+    addPin(vr, 'D120', [RX(0.10), RY(tenth120.value)], '1 update per 120 Hz frame (12 updates)', `t = 0.100 s · share ≈ ${fmt(tenth120.value, 3)}`, ink.pull, {display:'P₁₂₀', prefer:[-42, 6]});
+    addPin(vr, 'D60', [RX(0.10), RY(tenth60.value)], '1 update per 60 Hz frame (6 updates)', `t = 0.100 s · share ≈ ${fmt(tenth60.value, 3)}`, ink.red, {display:'P₆₀', prefer:[-38, -20]});
+  }
+  finishPins(vr);
+}
+
+function drawStep5Break() {
+  /* Left view: track showing 1 → 0.36 → 1.0256 → −0.5626 overshoot vs smooth 1/960 s glide */
+  const vl = fitCanvas($('workLeft'), 330);
+  const {ctx, w} = vl;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('Stiff closing spring (2304, 144) on the 0 … 1 track', 12, 21);
+
+  const tx0 = 46, tx1 = w - 36;
+  const TX = val => tx0 + ((val - (-0.75)) / (1.35 - (-0.75))) * (tx1 - tx0);
+
+  /* Shade valid 0..1 track zone */
+  ctx.fillStyle = C('rgba(15,118,110,0.14)');
+  ctx.fillRect(TX(0), 54, TX(1) - TX(0), 232);
+  line(ctx, TX(0), 54, TX(0), 286, ink.spring, 1.8, [4, 4]);
+  line(ctx, TX(1), 54, TX(1), 286, ink.quiet, 1.8, [4, 4]);
+
+  for (const [val, lab] of [[-0.5, '−0.5'], [0, '0 · button (target)'], [0.5, '0.5'], [1, '1 · start (menu)']]) {
+    const px = TX(val);
+    ctx.fillStyle = C('#475569'); ctx.font = '12px ' + FT; ctx.textAlign = 'center';
+    ctx.fillText(lab, px, 304);
+  }
+  ctx.textAlign = 'left';
+
+  /* Top lane: 1/960 s smooth closing across 0, 1/60 s, 2/60 s, 3/60 s */
+  ctx.fillStyle = C('#334155'); ctx.font = '650 13px ' + FT;
+  ctx.fillText('With 1/960 s slices (16 per 60 Hz frame): glides smoothly to 0', 22, 68);
+  line(ctx, TX(1), 108, TX(0), 108, ink.spring, 3);
+  addPin(vl, 'C0s', [TX(1), 108], 'start at menu (0 s)', 'value = 1', ink.spring, {display:'G₀', prefer:[18, -18]});
+  addPin(vl, 'C1s', [TX(close960Curve[16].value), 108], 'after 16 slices (1/60 s)', `value ≈ ${fmt(close960Curve[16].value, 3)}`, ink.spring, {display:'G₁', prefer:[0, 20]});
+  addPin(vl, 'C2s', [TX(close960Curve[32].value), 108], 'after 32 slices (2/60 s)', `value ≈ ${fmt(close960Curve[32].value, 3)}`, ink.spring, {display:'G₂', prefer:[-20, -18]});
+
+  /* Bottom lane: 1/60 s big updates bouncing wider each frame */
+  ctx.fillStyle = C('#334155'); ctx.font = '650 13px ' + FT;
+  ctx.fillText('With 1 update per 60 Hz frame (dt = 1/60 s): swings wider each frame', 22, 148);
+  const f1 = close60Curve[1].value, f2 = close60Curve[2].value, f3 = close60Curve[3].value;
+  arrow(ctx, TX(1), 190, TX(f1), 190, ink.red, 2.8, 10);
+  arrow(ctx, TX(f1), 224, TX(f2), 224, ink.red, 2.8, 10);
+  arrow(ctx, TX(f2), 258, TX(f3), 258, ink.red, 2.8, 10);
+  plate(ctx, 'Frame 1: 1 → 0.36', 24, 190, ink.red);
+  plate(ctx, 'Frame 2: 0.36 → 1.0256 (past 1!)', 24, 224, ink.red);
+  plate(ctx, 'Frame 3: 1.0256 → −0.5626', TX(f3) + 8, 258, ink.red);
+
+  addPin(vl, 'W1', [TX(f1), 190], '60 Hz frame 1 (one 1/60 s update)', `value = ${fmt(f1, 4)} · velocity = −38.4 /s`, ink.red, {display:'W₁', prefer:[0, -19]});
+  addPin(vl, 'W2', [TX(f2), 224], '60 Hz frame 2 (one 1/60 s update)', `value = ${fmt(f2, 4)} · velocity = +39.936 /s`, ink.red, {display:'W₂', prefer:[16, -19]});
+  addPin(vl, 'W3', [TX(f3), 258], '60 Hz frame 3 (one 1/60 s update)', `value ≈ ${fmt(f3, 4)} · velocity ≈ −95.293 /s`, ink.red, {display:'W₃', prefer:[-16, -19]});
+  finishPins(vl);
+
+  /* Right view: time chart 0 to 4/60 s showing blow-up vs calm settle */
+  const vr = fitCanvas($('workRight'), 330);
+  const rctx = vr.ctx, rw = vr.w, rh = vr.h;
+  rctx.fillStyle = C('#475569'); rctx.font = '600 13.5px ' + FT;
+  rctx.fillText('Value vs time (s) for stiff closing spring (2304, 144)', 12, 21);
+
+  const L = 56, R = 26, T = 42, Bpad = 40;
+  const X = t => L + (t / (4 / 60)) * (rw - L - R);
+  const Y = val => T + ((2.35 - val) / (2.35 - (-0.85))) * (rh - T - Bpad);
+
+  rctx.strokeStyle = C('#e2e8f0'); rctx.lineWidth = 1; rctx.font = '12px ' + FT;
+  for (const val of [-0.5, 0, 1, 2]) {
+    const py = Y(val);
+    rctx.beginPath(); rctx.moveTo(L, py); rctx.lineTo(rw - R, py); rctx.stroke();
+    rctx.fillStyle = C('#475569'); rctx.textAlign = 'right';
+    rctx.fillText(String(val), L - 6, py + 4);
+  }
+  for (let k = 0; k <= 4; k++) {
+    const px = X(k / 60);
+    rctx.beginPath(); rctx.moveTo(px, T); rctx.lineTo(px, rh - Bpad); rctx.stroke();
+    rctx.fillStyle = C('#475569');
+    xTickText(rctx, k === 0 ? '0 s' : `${k}/60 s`, px, rh - Bpad + 18, rw);
+  }
+  rctx.textAlign = 'left';
+
+  line(rctx, L, Y(0), rw - R, Y(0), ink.quiet, 1.5, [4, 4]);
+
+  halo(rctx, () => {
+    close960Curve.forEach((pt, i) => {
+      if (pt.t > 4 / 60 + 1e-6) return;
+      const px = X(pt.t), py = Y(pt.value);
+      if (i) rctx.lineTo(px, py); else rctx.moveTo(px, py);
+    });
+  }, ink.spring, 2.8);
+
+  halo(rctx, () => {
+    for (let k = 0; k <= 4; k++) {
+      const pt = close60Curve[k];
+      const px = X(pt.t), py = Y(pt.value);
+      if (k) rctx.lineTo(px, py); else rctx.moveTo(px, py);
+    }
+  }, ink.red, 2.6);
+
+  addPin(vr, 'B0', [X(0), Y(1)], 'start at open menu', 't = 0 s · value = 1', ink.spring, {display:'G₀', prefer:[22, -18]});
+  addPin(vr, 'BF1', [X(1 / 60), Y(close60Curve[1].value)], 'frame 1 with dt = 1/60 s', 't = 1/60 s · value = 0.36', ink.red, {display:'W₁', prefer:[24, 18]});
+  addPin(vr, 'BF2', [X(2 / 60), Y(close60Curve[2].value)], 'frame 2 with dt = 1/60 s (jumps above 1)', 't = 2/60 s · value = 1.0256', ink.red, {display:'W₂', prefer:[-28, -20]});
+  addPin(vr, 'BF3', [X(3 / 60), Y(close60Curve[3].value)], 'frame 3 with dt = 1/60 s', `t = 3/60 s · value ≈ ${fmt(close60Curve[3].value, 4)}`, ink.red, {display:'W₃', prefer:[-32, 18]});
+  addPin(vr, 'BF4', [X(4 / 60), Y(close60Curve[4].value)], 'frame 4 with dt = 1/60 s (explodes)', `t = 4/60 s · value ≈ ${fmt(close60Curve[4].value, 3)}`, ink.red, {display:'W₄', prefer:[-36, 20]});
+  addPin(vr, 'GS4', [X(4 / 60), Y(close960Curve[64].value)], 'after 64 slices of 1/960 s', `t = 4/60 s · value ≈ ${fmt(close960Curve[64].value, 4)}`, ink.spring, {display:'G₄', prefer:[-38, -20]});
+  finishPins(vr);
+}
+
+function renderWorkedStep() {
+  const st = workModel.step;
+  $('step4PredictBar').hidden = st !== 3;
+  if (tipOwner?.matches('.info')) closeTip();
+
+  if (st === 0) {
+    drawSliceForceDiagram('workLeft', s1Sim.last, 1);
+    drawTwoSlicesChart('workRight', false);
+    $('workLeftCap').textContent = 'At t = 0 s, S₀ sits at 0 (the button) with velocity 0 /s. The magnified box enlarges the first 0.0018 of the track so the move arrow from S₀ to S₁ is visible; the bottom arrows show the direction and strength of pull, brake, and net push.';
+    $('workRightCap').textContent = 'Across the first 1/960 s slice, velocity rises from V₀ (0 /s) to V₁ (0.459375 /s), and the opening share moves from S₀ (0) to S₁ (≈ 0.000479).';
+    $('workText').innerHTML =
+      `<h3>How far does the spring move during the very first 1/960 of a second?</h3>` +
+      pHTML(`First find how much of the trip is still left from <b>S₀</b> (${KN('0')}) to the target <b>T</b> (${KN('1')}). Multiply that remaining gap by stiffness (${KN('441')}) to get the forward <b>pull</b>. At the start, velocity <b>V₀</b> is ${KN('0 /s')}, so damping (${KN('35.7')}) produces zero <b>brake</b>.`) +
+      rowsHTML(
+        rowHTML('Remaining gap', `${KN('1')} − ${KN('0')} = 1`),
+        rowHTML('Pull toward target', `${KN('441')} × 1 = 441`),
+        rowHTML('Damping brake', `${KN('35.7')} × ${KN('0')} = 0`),
+        rowHTML('Net push', `441 − 0 = 441`)
+      ) +
+      pHTML(`In Lesson 5.8, one unitless tick added the whole push straight to velocity. Here, <b>441</b> is how much velocity would grow across <b>one full second</b>. Our slice lasts only ${KN('1/960 s')}—one second split into 960 equal parts—so we multiply by <code>1/960</code> (the same as dividing by 960).`) +
+      rowsHTML(
+        rowHTML('Time slice dt', `${KN('1')} ÷ ${KN('960')} ≈ 0.001042 s`),
+        rowHTML('Velocity gain', `441 ÷ ${KN('960')} = 0.459375 /s`),
+        rowHTML('Velocity at V₁', `${KN('0')} + 0.459375 = 0.459375 /s`),
+        rowHTML('Share gain', `0.459375 ÷ ${KN('960')} ≈ 0.0004785 (6-place display: 0.000479)`),
+        rowHTML('Share at S₁', `${KN('0')} + 0.0004785 ≈ 0.0004785 (≈ 0.000479)`)
+      ) +
+      `<p class="result">After one slice (1/960 s), the share is at <b>S₁ ≈ 0.000479</b> and carries velocity <b>V₁ = 0.459375 /s</b> into Slice 2. Notice that the share update uses the new velocity V₁ that this slice just found.</p>`;
+    return;
+  }
+
+  if (st === 1) {
+    drawSliceForceDiagram('workLeft', s2Sim.last, 2);
+    drawTwoSlicesChart('workRight', true);
+    $('workLeftCap').textContent = 'Entering Slice 2 at S₁, the spring is moving at 0.459375 /s. Damping now pushes backward (pink arrow, 16.3997) against that motion, trimming the net push from 440.7890 down to 424.3893.';
+    $('workRightCap').textContent = 'Velocity climbs again from V₁ to V₂ (≈ 0.901447 /s), so the move from S₁ to S₂ covers almost twice as much ground as Slice 1—reaching S₂ ≈ 0.001418.';
+    const s2 = s2Sim.last;
+    const rem1 = pHTML('Slice 1 ended with exact share 0.000478515625 (from 0.459375 ÷ 960) and exact velocity V₁ = 0.459375 /s (from 441 ÷ 960). The code carries full double precision into Slice 2.');
+    $('workText').innerHTML =
+      `<h3>Now the glass is moving. How does damping push back in Slice 2?</h3>` +
+      pHTML(`Slice 2 begins where Slice 1 ended: at <b>S₁ ≈ 0.0004785</b> with velocity <b>V₁ = 0.459375 /s</b>. Because S₁ is a hair closer to 1, the remaining gap and forward pull shrink slightly. Because velocity is now positive (moving toward 1), multiplying damping (${KN('35.7')}) by velocity creates a <b>brake</b> that opposes the motion—so we <b>subtract</b> the brake from the pull.`) +
+      rowsHTML(
+        rowHTML('Remaining gap', `${KN('1')} − 0.0004785 ≈ ${fmt(s2.gap, 7)}`, rem1),
+        rowHTML('Pull toward target', `${KN('441')} × ${fmt(s2.gap, 7)} ≈ ${s2.pull.toFixed(4)}`),
+        rowHTML('Damping brake', `${KN('35.7')} × 0.459375 = ${fmt(s2.brake, 7)} (≈ ${fmt(s2.brake, 4)})`, rem1),
+        rowHTML('Net push', `${s2.pull.toFixed(4)} − ${fmt(s2.brake, 4)} ≈ ${fmt(s2.net, 4)}`)
+      ) +
+      pHTML(`Scale that net push by ${KN('1/960 s')} to get Slice 2’s velocity gain, add it to V₁, and move the share across the next ${KN('1/960 s')}:`) +
+      rowsHTML(
+        rowHTML('Velocity gain', `${fmt(s2.net, 4)} ÷ ${KN('960')} ≈ ${fmt(s2.dv, 6)} /s`),
+        rowHTML('Velocity at V₂', `0.459375 + ${fmt(s2.dv, 6)} ≈ ${fmt(s2.velocity, 6)} /s`),
+        rowHTML('Share gain', `${fmt(s2.velocity, 6)} ÷ ${KN('960')} ≈ ${fmt(s2.dx, 6)}`),
+        rowHTML('Share at S₂', `0.0004785 + ${fmt(s2.dx, 6)} ≈ ${fmt(s2.value, 6)}`)
+      ) +
+      `<p class="result">Velocity still grows (0.459375 → <b>0.901447 /s</b>), so the share takes a bigger stride to <b>S₂ ≈ 0.001418</b>. But the velocity gain shrank from +0.459375 /s in Slice 1 to +0.442072 /s in Slice 2 because the brake resisted the motion.</p>`;
+    return;
+  }
+
+  if (st === 2) {
+    drawStep3Frames();
+    const f16Str = fmt(f16Sim.value, 4), midStr = fmt(midflightSim.value, 3), mid4 = fmt(midflightSim.value, 4);
+    const cx113 = fmt(B.x + (M.x - B.x) * midflightSim.value, 1);
+    const pressAlignInfo = pHTML('In Lesson 13.5’s full press-and-release controller (<code>SafariMenuMotion.opening(at: 0.213)</code>), releasing the finger at <code>0.065 s</code> aligns the <code>1/960 s</code> grid so flight begins at <code>0.1004 s</code> (<code>108.08</code> slices before <code>0.213 s</code>), giving share <code>≈ 0.756</code> and <code>C.x ≈ 264.0 pt</code>.');
+    $('workLeftCap').textContent = `One 60 Hz frame lasts 1/60 s—the exact duration of two 120 Hz frames (2 × 1/120 s). Both run the same 16 slices of 1/960 s and land at F₂ (share ≈ ${f16Str}).`;
+    $('workRightCap').textContent = `Repeating the loop passes F₂ (≈ ${f16Str}), K₉₆ (≈ ${fmt(tenth960.value, 3)} at 0.100 s), and M₁₁₃ (≈ ${midStr} at 0.113 s—Safari’s 0.213 s mid-flight frame).`;
+    $('workText').innerHTML =
+      `<h3>How do 120 Hz and 60 Hz screens stay in step and reach ${midStr} at 0.113 seconds?</h3>` +
+      pHTML(`A screen’s <a href="../../glossary.html#refresh-rate">refresh rate</a> in <b>Hertz (Hz)</b> counts how many frames it draws in 1 second. On the iPhone 16 Pro at ${KN('120 Hz')}, one frame lasts <b>1/120 of a second</b> (≈ 0.0083 s). On a ${KN('60 Hz')} screen (such as Low Power Mode), one frame lasts <b>1/60 of a second</b> (≈ 0.0167 s). Divide each frame duration by ${KN('1/960 s')} to count how many slices fit inside one frame:`) +
+      rowsHTML(
+        rowHTML('Slices per 120 Hz frame', `(1 ÷ ${KN('120')}) ÷ (1 ÷ ${KN('960')}) = 960 ÷ 120 = 8 slices`),
+        rowHTML('Slices per 60 Hz frame', `(1 ÷ ${KN('60')}) ÷ (1 ÷ ${KN('960')}) = 960 ÷ 60 = 16 slices`),
+        rowHTML('After 1/60 s on either screen', `2 × 8 slices = 1 × 16 slices = 16 slices → share ≈ ${f16Str} at F₂`),
+        rowHTML('After 0.100 s on either screen', `12 × 8 slices = 6 × 16 slices = 96 slices → share ≈ ${fmt(tenth960.value, 3)} at K₉₆`)
+      ) +
+      pHTML(`What if a frame timestamp lands between whole slices—such as ${KN('0.113 s')} after leaving the button (Safari’s 0.213 s recording frame minus the 0.100 s press)? The loop runs <b>108 full slices</b> of 1/960 s to reach <code>108 ÷ 960 = 0.1125 s</code>, then runs <b>one short leftover slice</b> of <code>0.113 − 0.1125 = 0.0005 s</code>, and hands the share to Lesson 12.2’s horizontal move from <b>B</b> (${KN('342.3 pt')}) to <b>M</b> (${KN('238.8 pt')}):`) +
+      rowsHTML(
+        rowHTML('108 full slices of 1/960 s', `108 ÷ ${KN('960')} = 0.1125 s → share ≈ ${fmt(heroCurve960[108].value, 4)} (≈ 0.756)`),
+        rowHTML('Leftover time to 0.113 s', `${KN('0.113')} − 0.1125 = 0.0005 s → share ≈ ${mid4} (≈ ${midStr}) at M₁₁₃`, pressAlignInfo),
+        rowHTML('Full x move B → M', `${KN('238.8')} − ${KN('342.3')} = −103.5 pt (leftward)`),
+        rowHTML('C’s x at 0.113 s', `${KN('342.3')} + (−103.5) × ${mid4} ≈ ${cx113} pt`, pressAlignInfo)
+      ) +
+      `<p class="result">At <b>0.113 s</b>, the spring puts the glass at <b>${midStr}</b> on every screen—placing C’s x at <b>${cx113} pt</b>, within 3.6 pt of the 260.2 pt measured in Safari’s 0.213 s frame.</p>`;
+    return;
+  }
+
+  if (st === 3) {
+    const revealed = Boolean(workModel.s4Pred) || workModel.s4Shown;
+    const f16Str = fmt(f16Sim.value, 4);
+    drawStep4Drift();
+    $('workLeftCap').textContent = revealed
+      ? `Across the first 1/60 s, 16 small slices bend smoothly to G₁₆ (≈ ${f16Str}). One single 1/60 s update shoots up to U₁ (0.1225).`
+      : `Across the first 1/60 s, 16 slices of 1/960 s bend smoothly from S₀ to G₁₆ (share ≈ ${f16Str}). Predict where one single 1/60 s update lands.`;
+    $('workRightCap').textContent = revealed
+      ? 'By 0.100 s, taking one update per frame drifts to P₁₂₀ (≈ 0.721) at 120 Hz and P₆₀ (≈ 0.753) at 60 Hz, instead of P₉₆₀ (≈ 0.688).'
+      : 'With 1/960 s slices, 0.100 s reaches P₉₆₀ (share ≈ 0.688). Pick a prediction above to compare one update per frame.';
+
+    const calcBody =
+      pHTML(`Suppose a 60 Hz screen skips the 16 small slices and runs just <b>one big update</b> with <code>dt = 1/60 s</code> from rest. Look at what the four lines do across that whole 1/60 s:`) +
+      rowsHTML(
+        rowHTML('Pull and brake held fixed', `pull = ${KN('441')} × (1 − 0) = 441 · brake = ${KN('35.7')} × 0 = 0`),
+        rowHTML('Velocity gain in 1/60 s', `441 ÷ ${KN('60')} = 7.35 /s`),
+        rowHTML('Share gain in 1/60 s', `7.35 ÷ ${KN('60')} = 0.1225 → U₁ = 0.1225 (versus G₁₆ ≈ ${f16Str})`)
+      ) +
+      pHTML(`Two errors pile up across that wide 1/60 s gap: first, the brake stays at zero for that entire 1/60 s even though the glass started moving immediately; second, the share moves as if velocity had already been 7.35 /s from the very start of the frame. By <b>0.100 s</b>, different screens no longer agree:`) +
+      rowsHTML(
+        rowHTML('1/960 s slices (both screens)', `96 slices → P₉₆₀ ≈ ${fmt(tenth960.value, 3)}`),
+        rowHTML('1 update per 120 Hz frame', `12 updates of 1/120 s → P₁₂₀ ≈ ${fmt(tenth120.value, 3)}`),
+        rowHTML('1 update per 60 Hz frame', `6 updates of 1/60 s → P₆₀ ≈ ${fmt(tenth60.value, 3)}`)
+      ) +
+      `<p class="result">With one update per frame, a 60 Hz phone moves the glass noticeably further in the same 0.100 s (<b>0.753</b>) than a 120 Hz phone (<b>0.721</b>), and both overshoot the 1/960 s curve (<b>0.688</b>).</p>`;
+
+    if (!revealed) {
+      $('workText').innerHTML =
+        `<h3>What goes wrong if we update the spring only once per frame?</h3>` +
+        pHTML(`Keep stiffness (${KN('441')}), damping (${KN('35.7')}), start (${KN('0')}), and target (${KN('1')}) fixed, and change only the slice duration from <code>1/960 s</code> to one whole 60 Hz frame of <code>1/60 s</code>. Across that single 1/60 s update from rest, pull stays at its starting value of 441 and brake stays at 0. Will that single update land behind, at, or ahead of <b>G₁₆</b> (≈ ${f16Str})? Choose one of the <b>Predict first</b> buttons above to check in the same view.`) +
+        `<details id="s4Details"><summary>Reveal the 1/60-second calculation</summary><div class="body">${calcBody}</div></details>`;
+      $('s4Details').addEventListener('toggle', e => {
+        if (e.target.open && !workModel.s4Shown) {
+          workModel.s4Shown = true;
+          renderWorkedStep();
+        }
+      });
+      return;
+    }
+
+    const predNote = workModel.s4Pred === 'ahead'
+      ? `<p class="verdict ok">Right—one big 1/60 s update lands ahead at U₁ = 0.1225, versus G₁₆ ≈ ${f16Str} for 16 small slices.</p>`
+      : workModel.s4Pred
+      ? `<p class="verdict no">Check U₁ above G₁₆: holding pull at full 441 and brake at 0 for the whole 1/60 s pushes the single update ahead to 0.1225, versus ${f16Str} for 16 small slices.</p>`
+      : '';
+    $('workText').innerHTML =
+      `<h3>What goes wrong if we update the spring only once per frame?</h3>` +
+      predNote +
+      calcBody;
+    return;
+  }
+
+  drawStep5Break();
+  $('workLeftCap').textContent = 'Green zone: the 0 … 1 path between button and menu. With 1/960 s slices (top), the stiff closing spring glides from 1 to 0. With one 1/60 s update per frame (bottom), Frame 2 already jumps past 1 to 1.0256.';
+  $('workRightCap').textContent = `Each 1/60 s update over-corrects harder than the last: 1 → 0.36 → 1.0256 → −0.5626 → +${fmt(close60Curve[4].value, 3)}, reaching +${fmt(close60Curve[6].value, 2)} by 0.100 s.`;
+  $('workText').innerHTML =
+    `<h3>Why does the stiff closing spring (2304, 144) break at 1/60 of a second?</h3>` +
+    pHTML(`When the open menu closes (Chapter 14), its quick lead spring starts at ${KN('value = 1')} (menu) and pulls toward ${KN('target = 0')} (button) with stiffness ${KN('2304')} and damping ${KN('144')}. Try stepping it once per 60 Hz frame (<code>dt = 1/60 s</code>):`) +
+    rowsHTML(
+      rowHTML('Frame 1 pull & brake', `pull = ${KN('2304')} × (${KN('0')} − ${KN('1')}) = −2304 · brake = ${KN('144')} × 0 = 0`),
+      rowHTML('Frame 1 velocity & value', `velocity = −2304 ÷ ${KN('60')} = −38.4 /s · W₁ = 1 + (−38.4 ÷ 60) = 0.36`),
+      rowHTML('Frame 2 pull & brake', `pull = 2304 × (0 − 0.36) = −829.44 · brake = 144 × (−38.4) = −5529.6`),
+      rowHTML('Frame 2 net push', `−829.44 − (−5529.6) = +4700.16 (the late brake pushes upward 5.7× harder than pull!)`),
+      rowHTML('Frame 2 velocity & value', `velocity = −38.4 + (4700.16 ÷ 60) = +39.936 /s · W₂ = 0.36 + (39.936 ÷ 60) = 1.0256`)
+    ) +
+    pHTML(`At <b>W₂ = 1.0256</b>, the spring is farther from 0 than where it began, moving backward faster (+39.936 /s) than Frame 1 moved forward (−38.4 /s). Every frame swings wider until the glass flies off the screen. With ${KN('1/960 s')} slices, Slice 1 changes velocity by only <code>−2304 ÷ 960 = −2.4 /s</code> (value <code>0.9975</code>), so Slice 2’s brake (<code>−345.6</code>) gently trims the pull instead of reversing it.`) +
+    `<div class="note"><b>Model choice and limit.</b> <code>1/960 s</code> is our chosen CPU slice (8 slices per 120 Hz frame). It keeps every spring in this course—up to stiffness 2304—smooth and identical across 60 Hz and 120 Hz screens at a cost of a few dozen multiplications per frame. An even stiffer spring would need a still smaller slice. This loop is our app’s own spring model, not Apple’s private SwiftUI solver.</div>`;
+}
+
+function setWorkStep(i) {
+  closeTip();
+  workModel.step = clamp(i, 0, STEP_TITLES.length - 1);
+  updateStepperNav();
+  renderWorkedStep();
+}
+$('stepBack').onclick = () => setWorkStep(workModel.step - 1);
+$('stepNext').onclick = () => setWorkStep(workModel.step + 1);
+document.querySelector('.stepnav').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  setWorkStep(workModel.step + (e.key === 'ArrowRight' ? 1 : -1));
+  stepButtons[workModel.step].focus();
+});
+$('step4PredictBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-s4pred]');
+  if (!b) return;
+  workModel.s4Pred = b.dataset.s4pred;
+  document.querySelectorAll('[data-s4pred]').forEach(btn => btn.setAttribute('aria-pressed', String(btn === b)));
+  renderWorkedStep();
+});
+
+/* ---------- Section 2: Live trace explorer ---------- */
+const liveState = {springKey:'opening', denom:960, t:0.113};
+
+function setLiveTime(rawT) {
+  const spec = SPRINGS[liveState.springKey];
+  liveState.t = clamp(rawT, 1 / liveState.denom, spec.maxT);
+  drawLiveTrace();
+}
+
+function snapLiveToMoment(name) {
+  const dt = 1 / liveState.denom;
+  if (name === 'slice1') liveState.t = dt;
+  else if (name === 'slice2') liveState.t = Math.min(SPRINGS[liveState.springKey].maxT, 2 * dt);
+  else if (name === 'frame60') liveState.t = 1 / 60;
+  else if (name === 'tenth') liveState.t = 0.10;
+  else if (name === 'midflight') liveState.t = Math.min(SPRINGS[liveState.springKey].maxT, 0.113);
+  drawLiveTrace();
+}
+
+function drawLiveTrace() {
+  const spec = SPRINGS[liveState.springKey];
+  const dt = 1 / liveState.denom;
+  const maxT = spec.maxT;
+  liveState.t = clamp(liveState.t, dt, maxT);
+
+  const basePts = sampleCurve(spec, maxT, SLICE);
+  const activePts = liveState.denom === 960 ? basePts : sampleCurve(spec, maxT, dt);
+  const sim = simulateTo(spec, liveState.t, dt);
+  const refSim = simulateTo(spec, liveState.t, SLICE);
+
+  /* Chart */
+  const v = fitCanvas($('liveChart'), 270);
+  const {ctx, w, h} = v;
+  const L = 54, R = 20, T = 40, Bpad = 38;
+  const vals = activePts.map(p => p.value).concat([0, 1]);
+  const lo = Math.max(-3.5, Math.min(...vals) - 0.08);
+  const hi = Math.min(9.0, Math.max(...vals) + 0.08);
+  const X = t => L + (t / maxT) * (w - L - R);
+  const Y = val => T + ((hi - clamp(val, lo, hi)) / (hi - lo)) * (h - T - Bpad);
+
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13.5px ' + FT;
+  ctx.fillText(`${spec.name} · (${spec.stiffness}, ${spec.damping}) · slice 1/${liveState.denom} s`, 12, 21);
+
+  ctx.strokeStyle = C('#e2e8f0'); ctx.lineWidth = 1; ctx.font = '12px ' + FT;
+  const yTicks = hi > 1.8 ? [0, 1, Math.round(hi * 10) / 10] : [0, 0.5, 1];
+  for (const val of yTicks) {
+    if (val < lo || val > hi) continue;
+    const py = Y(val);
+    ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(w - R, py); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.textAlign = 'right';
+    ctx.fillText(String(val), L - 6, py + 4);
+  }
+  const tStep = maxT <= 0.11 ? 0.02 : 0.05;
+  for (let t = 0; t <= maxT + 1e-6; t += tStep) {
+    const px = X(t);
+    ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, h - Bpad); ctx.stroke();
+    ctx.fillStyle = C('#475569');
+    xTickText(ctx, t.toFixed(2) + ' s', px, h - Bpad + 18, w);
+  }
+  ctx.textAlign = 'left';
+
+  line(ctx, L, Y(spec.target), w - R, Y(spec.target), ink.quiet, 1.4, [4, 4]);
+
+  if (liveState.denom !== 960) {
+    halo(ctx, () => {
+      basePts.forEach((pt, i) => {
+        const px = X(pt.t), py = Y(pt.value);
+        if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      });
+    }, ink.spring, 2, [5, 4]);
+  }
+
+  const activeCol = liveState.denom === 960 ? ink.spring : liveState.denom === 120 ? ink.pull : ink.red;
+  halo(ctx, () => {
+    activePts.forEach((pt, i) => {
+      const px = X(pt.t), py = Y(pt.value);
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    });
+  }, activeCol, 2.7);
+
+  if (liveState.denom <= 120) {
+    for (const pt of activePts) {
+      ctx.beginPath(); ctx.arc(X(pt.t), Y(pt.value), 3.3, 0, Math.PI * 2);
+      ctx.fillStyle = C(activeCol); ctx.fill();
+    }
+  }
+
+  const px = X(liveState.t), py = Y(sim.value);
+  line(ctx, px, T, px, h - Bpad, ink.probe, 1.6, [3, 3]);
+
+  const toTime = cx => clamp(((cx - L) / (w - L - R)) * maxT, dt, maxT);
+  v.cv.onclick = e => {
+    if (e.target !== v.cv) return;
+    setLiveTime(toTime(canvasPoint(v.cv, e)[0]));
+  };
+
+  addPin(v, 'P', [px, py],
+    'selected moment · drag left or right along time',
+    `t = ${fmt(liveState.t, 4)} s · value ${eqSign(sim.value, 4)} ${fmt(sim.value, 4)}`,
+    ink.probe, {
+      prefer:[liveState.t > maxT * 0.72 ? -34 : 30, -22],
+      move:cx => setLiveTime(toTime(cx)),
+      nudge:(dx, _dy, shift) => {
+        const stepT = shift ? (1 / 120) : dt;
+        const snapped = Math.round(liveState.t / stepT) * stepT + dx * stepT;
+        setLiveTime(snapped);
+      }
+    });
+  finishPins(v);
+
+  $('liveChartCap').textContent = liveState.denom === 960
+    ? `Teal curve: 1/960 s slices. Click the chart or drag P to inspect any slice.`
+    : `Solid curve: 1/${liveState.denom} s updates (dots mark each update). Dashed teal reference: 1/960 s slices (value ≈ ${fmt(refSim.value, 4)} at this t).`;
+
+  /* Synced phone screen */
+  drawPhoneScreen('liveScreen', 248, sim.value, {
+    dragShare:targetShare => {
+      /* Find the point along the active curve closest to targetShare */
+      let bestT = activePts[1]?.t || dt, bestDiff = Infinity;
+      for (let i = 1; i < activePts.length; i++) {
+        const d = Math.abs(activePts[i].value - targetShare);
+        if (d < bestDiff) { bestDiff = d; bestT = activePts[i].t; }
+      }
+      setLiveTime(bestT);
+    },
+    nudgeTime:(dx, dy, shift) => {
+      const stepT = shift ? (1 / 120) : dt;
+      setLiveTime(liveState.t + (dx - dy) * stepT);
+    }
+  });
+  const g = frameOutlineAt(sim.value);
+  $('liveScreenCap').textContent = `At share ${fmt(sim.value, 4)}, C sits at (${fmt(g.center.x, 2)}, ${fmt(g.center.y, 2)}) screen pt on the straight B–M path.`;
+
+  /* Summary + 6-row trace table (one row per calculation step of the final slice) */
+  const s = sim.last;
+  const isFullSlice = Math.abs(s.dt - 1 / liveState.denom) < 1e-12;
+  const dtExpr = isFullSlice ? `(1/${liveState.denom})` : fmt(s.dt, 6);
+  const dtExact = isFullSlice || isExact(s.dt, 6);
+  const opEq = (okInputs, val, d) => (okInputs && isExact(val, d)) ? '=' : '≈';
+  const svExact = isExact(s.startValue, 6), svelExact = isExact(s.startVelocity, 6);
+  const gapExact = svExact && isExact(s.gap, 6);
+  const pullExact = gapExact && isExact(s.pull, 4);
+  const brakeExact = svelExact && isExact(s.brake, 4);
+  const netExact = pullExact && brakeExact && isExact(s.net, 4);
+  const dvExact = netExact && dtExact && isExact(s.dv, 6);
+  const velExact = svelExact && dvExact && isExact(s.velocity, 6);
+  const dxExact = velExact && dtExact && isExact(s.dx, 6);
+
+  const sliceDesc = sim.leftoverDt > 1e-12
+    ? `${sim.fullSlices} full slices of 1/${liveState.denom} s + leftover slice ${fmt(sim.leftoverDt, 6)} s`
+    : `Slice #${sim.totalSlices} of 1/${liveState.denom} s (${fmt(sim.totalSlices / (liveState.denom / 120), 2)} frames at 120 Hz)`;
+
+  $('liveSummary').innerHTML =
+    `At <b>t = ${fmt(liveState.t, 4)} s</b> (${sliceDesc}): <b>value ${eqSign(sim.value, 4)} ${fmt(sim.value, 4)}</b>` +
+    (liveState.denom !== 960 ? ` · 1/960 s reference gives <b>${fmt(refSim.value, 4)}</b> (difference ${fmt(sim.value - refSim.value, 4)})` : '') +
+    ` · velocity ${eqSign(sim.velocity, 4)} <b>${fmt(sim.velocity, 4)} /s</b>.`;
+
+  const rows = [
+    ['1. Clock time & slice', `t ${eqSign(liveState.t, 6)} ${fmt(liveState.t, 6)} s · this slice dt = ${isFullSlice ? `1/${liveState.denom} s (≈ ${fmt(s.dt, 6)} s)` : `${fmt(s.dt, 6)} s`} · ${sliceDesc}`],
+    ['2. Start of this slice', `value ${eqSign(s.startValue, 6)} ${fmt(s.startValue, 6)} · velocity ${eqSign(s.startVelocity, 6)} ${fmt(s.startVelocity, 6)} /s · target = ${KN(String(s.target))}`],
+    ['3. Pull toward target', `gap = ${KN(String(s.target))} − ${parenNeg(s.startValue, 6)} ${opEq(svExact, s.gap, 6)} ${fmt(s.gap, 6)}<br>pull = ${KN(String(s.stiffness))} × ${parenNeg(s.gap, 6)} ${opEq(gapExact, s.pull, 4)} ${fmt(s.pull, 4)}`],
+    ['4. Damping brake', `brake = ${KN(String(s.damping))} × ${parenNeg(s.startVelocity, 6)} ${opEq(svelExact, s.brake, 4)} ${fmt(s.brake, 4)}`],
+    ['5. Update velocity', `net push = ${fmt(s.pull, 4)} − ${parenNeg(s.brake, 4)} ${opEq(pullExact && brakeExact, s.net, 4)} ${fmt(s.net, 4)}<br>gain = ${fmt(s.net, 4)} × ${dtExpr} ${opEq(netExact && dtExact, s.dv, 6)} ${fmt(s.dv, 6)} /s<br>velocity = ${fmt(s.startVelocity, 6)} + ${parenNeg(s.dv, 6)} ${opEq(svelExact && dvExact, s.velocity, 6)} <b>${fmt(s.velocity, 6)} /s</b>`],
+    ['6. Update value', `gain = ${fmt(s.velocity, 6)} × ${dtExpr} ${opEq(velExact && dtExact, s.dx, 6)} ${fmt(s.dx, 6)}<br>value = ${fmt(s.startValue, 6)} + ${parenNeg(s.dx, 6)} ${opEq(svExact && dxExact, s.value, 6)} <b>${fmt(s.value, 6)}</b><br><code>frameAt(${fmt(s.value, 4)})</code> → C = (${fmt(g.center.x, 2)}, ${fmt(g.center.y, 2)}) pt`]
+  ];
+  $('liveTable').querySelector('tbody').innerHTML =
+    rows.map(([th, td]) => `<tr><th scope="row">${th}</th><td class="f">${td}</td></tr>`).join('');
+
+  /* Button states */
+  document.querySelectorAll('#traceSprings [data-spring]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.spring === liveState.springKey)));
+  document.querySelectorAll('#traceSlices [data-dt]').forEach(b =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.dt) === liveState.denom)));
+}
+
+$('traceSprings').addEventListener('click', e => {
+  const b = e.target.closest('[data-spring]');
+  if (!b) return;
+  liveState.springKey = b.dataset.spring;
+  liveState.t = Math.min(liveState.t, SPRINGS[liveState.springKey].maxT);
+  drawLiveTrace();
+});
+$('traceSlices').addEventListener('click', e => {
+  const b = e.target.closest('[data-dt]');
+  if (!b) return;
+  liveState.denom = Number(b.dataset.dt);
+  if (liveState.t < 1 / liveState.denom) liveState.t = 1 / liveState.denom;
+  drawLiveTrace();
+});
+$('traceMoments').addEventListener('click', e => {
+  const b = e.target.closest('[data-tm]');
+  if (b) snapLiveToMoment(b.dataset.tm);
+});
+
+/* ---------- Section 3: Two questions ---------- */
+let q1Choice = null, q2Choice = null;
+
+function drawQuiz1() {
+  const v = fitCanvas($('quiz1Stage'), 274);
+  const {ctx, w} = v;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('Question 1 · At R: value = 0.50, velocity = 5 /s, stiffness = 480, damping = 24', 12, 21);
+
+  /* Track 0 to 1 */
+  const tx0 = 52, tx1 = w - 42, ty = 80;
+  const TX = val => tx0 + val * (tx1 - tx0);
+  line(ctx, tx0, ty, tx1, ty, '#94a3b8', 2.8);
+  line(ctx, TX(0.5), ty - 16, TX(1), ty - 16, ink.pull, 2.2);
+  plate(ctx, 'Remaining gap = 1 − 0.50 = 0.50', (TX(0.5) + TX(1)) / 2, ty - 32, ink.pull, 'center');
+  addPin(v, 'R', [TX(0.5), ty], 'test state at start of slice', 'value = 0.50 · velocity = 5 /s', ink.red, {prefer:[-22, 22]});
+  addPin(v, 'Tq1', [TX(1), ty], 'target', 'target = 1', ink.quiet, {display:'T', prefer:[18, 22]});
+
+  /* Force bars */
+  const bx0 = 168, maxW = w - bx0 - 40, F = val => (val / 260) * maxW;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13px ' + FT;
+  ctx.fillText('Pull (→ target)', 24, 144);
+  arrow(ctx, bx0, 144, bx0 + F(240), 144, ink.pull, 3, 10);
+  plate(ctx, '480 × 0.50 = 240', bx0 + F(240) - 6, 144, ink.pull, 'right');
+
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13px ' + FT;
+  ctx.fillText('Brake (← opposes v)', 24, 180);
+  arrow(ctx, bx0 + F(120), 180, bx0, 180, ink.brake, 3, 10);
+  plate(ctx, '24 × 5 = 120', bx0 + F(120) + 8, 180, ink.brake, 'left');
+
+  if (q1Choice) {
+    ctx.fillStyle = C('#475569'); ctx.font = '600 13px ' + FT;
+    ctx.fillText('Net push (240 − 120)', 24, 216);
+    arrow(ctx, bx0, 216, bx0 + F(120), 216, ink.spring, 3, 10);
+    plate(ctx, 'net = 120 → ÷ 960 = +0.125 /s', bx0 + F(120) + 8, 216, ink.spring, 'left');
+    plate(ctx, 'New velocity: 5 + 0.125 = 5.125 /s', bx0, 250, ink.green, 'left');
+  } else {
+    plate(ctx, 'Choose an answer to reveal net push and the 1/960 s gain', 24, 230, ink.quiet, 'left');
+  }
+  finishPins(v);
+  $('quiz1Cap').textContent = q1Choice
+    ? 'Subtract brake (120) from pull (240) to get net push 120, divide by 960 for the 1/960 s gain (+0.125 /s), and add to 5 /s.'
+    : 'Red R sits halfway to T (gap 0.50), moving toward T at 5 /s.';
+}
+
+document.querySelectorAll('[data-q1]').forEach(b => b.onclick = () => {
+  q1Choice = b.dataset.q1;
+  document.querySelectorAll('[data-q1]').forEach(btn => btn.setAttribute('aria-pressed', String(btn === b)));
+  const ok = q1Choice === 'ok';
+  $('q1Verdict').className = 'verdict ' + (ok ? 'ok' : 'no');
+  const why = {
+    ok:'Yes — 5.125 per second.',
+    noDt:'Not 125 per second: that adds the full 1-second net push (120) directly to 5 without multiplying by the 1/960 s time slice.',
+    addedBrake:'Not 5.375 per second: that comes from adding the brake to the pull (240 + 120 = 360, then 360 ÷ 960 = 0.375) instead of subtracting the brake so it opposes velocity.'
+  }[q1Choice];
+  $('q1Verdict').textContent = why;
+  const ex = $('q1Explain');
+  ex.hidden = false;
+  ex.innerHTML = rowsHTML(
+    rowHTML('Remaining gap', `1 − 0.50 = 0.50`),
+    rowHTML('Pull toward target', `480 × 0.50 = 240`),
+    rowHTML('Damping brake', `24 × 5 = 120`),
+    rowHTML('Net push', `240 − 120 = 120`),
+    rowHTML('Velocity gain in 1/960 s', `120 ÷ 960 = 0.125 /s`),
+    rowHTML('New velocity', `5 + 0.125 = 5.125 /s`)
+  );
+  drawQuiz1();
+});
+
+function drawQuiz2() {
+  const v = fitCanvas($('quiz2Stage'), 270);
+  const {ctx, w, h} = v;
+  ctx.fillStyle = C('#475569'); ctx.font = '600 13.5px ' + FT;
+  ctx.fillText('Question 2 · Opening spring across 60 Hz frames (1/60 s each)', 12, 21);
+
+  const L = 54, R = 22, T = 40, Bpad = 38;
+  const maxT = 4 / 60;
+  const X = t => L + (t / maxT) * (w - L - R);
+  const Y = val => T + (1 - val / 0.62) * (h - T - Bpad);
+
+  ctx.strokeStyle = C('#e2e8f0'); ctx.lineWidth = 1; ctx.font = '12px ' + FT;
+  for (const val of [0, 0.25, 0.50]) {
+    const py = Y(val);
+    ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(w - R, py); ctx.stroke();
+    ctx.fillStyle = C('#475569'); ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(2), L - 6, py + 4);
+  }
+  for (let f = 0; f <= 4; f++) {
+    const px = X(f / 60);
+    ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, h - Bpad); ctx.stroke();
+    ctx.fillStyle = C('#475569');
+    xTickText(ctx, f === 0 ? '0 s' : `Frame ${f}`, px, h - Bpad + 18, w);
+  }
+  ctx.textAlign = 'left';
+
+  if (q2Choice) {
+    for (let f = 0; f < 3; f++) {
+      const x0 = X(f / 60), x1 = X((f + 1) / 60);
+      ctx.fillStyle = C(f % 2 === 0 ? 'rgba(15,118,110,0.14)' : 'rgba(30,64,175,0.13)');
+      ctx.fillRect(x0 + 1, T, x1 - x0 - 2, h - T - Bpad);
+      plate(ctx, '16 slices', (x0 + x1) / 2, T + 18, ink.spring, 'center');
+    }
+  }
+
+  halo(ctx, () => {
+    for (let k = 0; k <= 64; k++) {
+      const pt = heroCurve960[k];
+      const px = X(pt.t), py = Y(pt.value);
+      if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+  }, ink.spring, 2.7);
+
+  const qPt = heroCurve960[48];
+  addPin(v, 'Q', [X(3 / 60), Y(qPt.value)], 'Frame 3 on a 60 Hz screen (3/60 = 0.050 s)',
+    `t = 0.050 s · 48 slices of 1/960 s · share ≈ ${fmt(qPt.value, 3)}`, ink.red, {prefer:[-32, -22]});
+
+  if (q2Choice) {
+    const halfPt = heroCurve960[24];
+    const big3 = simulateTo(SPRINGS.opening, 3 / 60, 1 / 60);
+    addPin(v, 'H24', [X(24 / 960), Y(halfPt.value)], '24 slices (only 0.025 s, halfway to Q)', `t = 0.025 s · share ≈ ${fmt(halfPt.value, 3)}`, ink.pull, {display:'24', prefer:[26, 18]});
+    addPin(v, 'U3', [X(3 / 60), Y(big3.value)], '3 single-frame updates of 1/60 s (drifts high)', `t = 0.050 s · share ≈ ${fmt(big3.value, 3)}`, ink.probe, {display:'3 big', prefer:[-36, -18]});
+  }
+  finishPins(v);
+  $('quiz2Cap').textContent = q2Choice
+    ? 'Each 1/60 s frame holds 16 slices of 1/960 s, so 3 frames run 16 × 3 = 48 slices (matching 6 frames × 8 slices at 120 Hz).'
+    : 'Red Q marks Frame 3 on a 60 Hz screen (t = 3/60 = 0.050 s).';
+}
+
+document.querySelectorAll('[data-q2]').forEach(b => b.onclick = () => {
+  q2Choice = b.dataset.q2;
+  document.querySelectorAll('[data-q2]').forEach(btn => btn.setAttribute('aria-pressed', String(btn === b)));
+  const ok = q2Choice === 'ok';
+  $('q2Verdict').className = 'verdict ' + (ok ? 'ok' : 'no');
+  const big3Val = fmt(simulateTo(SPRINGS.opening, 3 / 60, 1 / 60).value, 3);
+  const q48Val = fmt(heroCurve960[48].value, 3);
+  const why = {
+    ok:'Yes — 48 slices.',
+    half:'Not 24 slices: 24 comes from using 8 slices per frame (the count for a 1/120 s frame at 120 Hz), which only reaches 0.025 s—halfway to Q.',
+    perFrame:`Not 3 slices: running 1 update per 1/60 s frame skips the 1/960 s loop and makes the share drift up to ≈ ${big3Val} instead of ≈ ${q48Val} at Q.`
+  }[q2Choice];
+  $('q2Verdict').textContent = why;
+  const ex = $('q2Explain');
+  ex.hidden = false;
+  ex.innerHTML = rowsHTML(
+    rowHTML('Slices in one 60 Hz frame', `(1 ÷ 60) ÷ (1 ÷ 960) = 960 ÷ 60 = 16 slices`),
+    rowHTML('Slices across 3 frames', `3 × 16 = 48 slices (48 ÷ 960 = 0.050 s)`),
+    rowHTML('120 Hz match at 0.050 s', `6 frames × 8 slices = 48 slices → same share ≈ ${fmt(heroCurve960[48].value, 3)}`)
+  );
+  drawQuiz2();
+});
+
+/* ---------- Section 4: Swift code line table & copy button ---------- */
+function populateCodeTable() {
+  const s1 = s1Sim.last, s2 = s2Sim.last;
+  const lines = [
+    ['static let slice = 1.0 / 960.0', `Fixes the simulation time slice at ${KN('1/960 s')} (≈ 0.001042 s): 8 slices per 120 Hz frame, 16 per 60 Hz frame.`],
+    ['var value, velocity, target…', `Starts the opening travel spring at <code>value</code> = ${KN('0')}, <code>velocity</code> = ${KN('0')} /s, <code>target</code> = ${KN('1')}, <code>stiffness</code> = ${KN('441')}, <code>damping</code> = ${KN('35.7')}.`],
+    ['mutating func step(_ dt: Double)', `In Swift, <code>step(_:)</code> runs one time slice of duration <code>dt</code> seconds and updates <code>velocity</code> and <code>value</code> in place.`],
+    ['let pull = stiffness * (target - value)', `Slice 1: <code>441 × (1 − 0) = 441</code>. Slice 2: <code>441 × ${fmt(s2.gap, 7)} ≈ ${s2.pull.toFixed(4)}</code>.`],
+    ['let brake = damping * velocity', `Slice 1: <code>35.7 × 0 = 0</code>. Slice 2: <code>35.7 × 0.459375 ≈ ${fmt(s2.brake, 4)}</code>.`],
+    ['velocity += (pull - brake) * dt', `Subtracts <code>brake</code> from <code>pull</code>, scales by <code>dt</code>, and adds to velocity: <code>0 → 0.459375 /s</code> in Slice 1, then <code>≈ ${fmt(s2.velocity, 6)} /s</code> in Slice 2.`],
+    ['value += velocity * dt', `Uses the updated velocity to advance the share across <code>dt</code>: <code>≈ ${fmt(s1.value, 6)}</code> after Slice 1, <code>≈ ${fmt(s2.value, 6)}</code> after Slice 2.`],
+    ['while time < t { let dt = min(…) }', `For <code>t</code> = ${KN('0.113 s')}, runs 108 full slices of <code>1/960 s</code> (to <code>0.1125 s</code>) plus one leftover slice of <code>0.0005 s</code>, reaching <code>value ≈ ${fmt(midflightSim.value, 3)}</code>.`]
+  ];
+  $('codeTableBody').innerHTML = lines.map(([code, desc]) =>
+    `<tr><th scope="row"><code>${code}</code></th><td>${desc}</td></tr>`).join('');
+}
+
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+  const text = $(b.dataset.copy).textContent;
+  const status = b.nextElementSibling;
+  try {
+    if (!navigator.clipboard) throw Error();
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copied.';
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    b.focus();
+    status.textContent = ok ? 'Copied.' : 'Select the code to copy it.';
+  }
+});
+
+function redrawAll() {
+  updateStepperNav();
+  drawHero();
+  renderWorkedStep();
+  drawLiveTrace();
+  drawQuiz1();
+  drawQuiz2();
+}
+window.onThemeChange = redrawAll;
+window.addEventListener('resize', redrawAll);
+populateCodeTable();
+redrawAll();
+</script>
+</body>
+</html>
