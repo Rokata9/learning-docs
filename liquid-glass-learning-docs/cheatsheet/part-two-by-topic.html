@@ -2453,6 +2453,9 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   .proofMath{background:var(--mathBg);border:1px solid var(--mathLine)}
   .tx-hl{background:var(--hlBg);border:1.5px solid var(--hlLine);border-radius:6px;padding:2px 5px}
   .tx-note{background:var(--hlBg);border:1.5px solid var(--hlLine);border-radius:6px;padding:1px 7px}
+  .nw{white-space:nowrap}
+  .proofList{margin:8px 0 4px;padding-left:22px}
+  .proofList li{margin:8px 0}
   .proofKey{background:var(--hlBg);border:1.5px solid var(--hlLine);border-radius:6px;padding:6px 9px}
   .tx-why mtext{font:italic 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--muted)}
   .tx-note mtext{font:italic 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink)}
@@ -2563,9 +2566,13 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
     </section>
     <section hidden>
       <h3>Why the fold is below G</h3>
-      <p class="proofKey">The fold is the pixel whose source lies closest to the outline Q. So the length that is shortest is the source’s distance from Q: |QT| ≈ 15.12 pt.</p>
-      <p class="proofKey"><strong>To prove:</strong> F, the pixel below G, is the fold: its source T is closer to Q than the source S of any other pixel D, so |QT| &lt; |QS| for every D ≠ F.</p>
-      <p><strong>In short:</strong> all red lines have the same slant. GB is the one that only touches the rim, at G (the tangent). Move P off G, left or right, and P drops below GB, so its red line runs below GB and lands right of B. So S lands right of T, and |QS| &gt; |QT|.</p>
+      <ul class="proofList">
+        <li>△PUV ∼ △QLM, give each line the slant of QM. All other lines for other points should have the same slant.</li>
+        <li>PV ∥ QM =&gt; KN ⟂ PV and GB ∥ QM =&gt; GB ⟂ KN</li>
+        <li>Moving H toward G moves V closer to L, so S closer to Q, which is what we want.</li>
+        <li>Past G, a line ⟂ KN doesn’t meet the rim.</li>
+        <li>All this proves that at G, |KH| is at its maximum, w. So F, below G, reads T, below B, with the minimum |QT|. F is the point of the fold line.</li>
+      </ul>
     </section>
     <section hidden>
       <h3>Calculate the fold depth</h3>
@@ -3638,14 +3645,14 @@ const proofResults = [
   'D reads S, straight below V.',
   'KN is perpendicular to QM and to PV.',
   'H lies on the ray KN. |KH| ≤ |KG|, with equality at G.',
-  'GB is the tangent at G. For every D ≠ F, PV lies below GB, so V is right of B: |QS| > |QT|.',
+  'At G, |KH| is at its maximum, w. So F, below G, reads T, below B, with the minimum |QT|.',
   '|QF| gives the fold depth.'
 ];
 const proofScenes = [
   'Triangles QLM and PUV have matching teal angle arcs and right-angle squares. S, below V, is the source of D.',
   'Matching teal angles at Q and K are alpha. The purple angle at Q is beta. QM and KN meet at a right angle at J.',
   'The rays KQ and KE bound the shaded quarter circle. Drag P to see the perpendicular KH reach the radius KP when P, H, and G meet.',
-  'The gold line GB is the tangent to the rim at G, at a right angle to KG, drawn down to the screen. The red line PV is parallel to it. With D left or right of F, P lies below GB, so PV lies below GB and V lands right of B, the gap shown in teal. So S, below V, is deeper than T, below B.',
+  'The red line PV crosses KN at a right angle, at H. △KHP has hypotenuse KP, one rim radius, so |KH| is shorter than |KG|. The gold line GB, F’s red line, crosses KN at G, the farthest point, and meets the top guide at B, left of V.',
   'Right triangles KFG and KQN share the marked angle alpha at K. QF is the fold depth.',
   'Drag pixel D to compare its source S with the fold-line pixel F and its source T.'
 ];
@@ -3850,14 +3857,14 @@ function proofOver(ctx,boxes,slice) {
     angle('Q',0,b,step===1 ? 'β' : '',beta,4.2);
     square('J',b+Math.PI,-a,1.4);
   });
-  if(step>=2) layer(step===2,()=>{
+  if(step>=2) layer(step===2 || step===3,()=>{
     line('KN',gold,1.7);
     line(pAngle>a ? 'HV' : 'PV',red,2.6);
     line('KH',gold,onFold ? 5.4 : 3.2);
     if(onFold) square('H',Math.PI-a,b,2.2);
     else square('H',-a,pAngle<a ? b+Math.PI : b,1.25);
   });
-  if(step>=2) layer(step===2,()=>{
+  if(step>=2) layer(step===2 || step===3,()=>{
     fill('KHP','rgba(147,197,253,0.24)');
     line('KP',turnInk.height,2.8,{halo:onFold ? 0 : 2});
     line('DP',guide,1.3,{dash:[4,4],halo:0});
@@ -3936,7 +3943,7 @@ function proofOver(ctx,boxes,slice) {
     G:'the unique point one rim radius from K on the ray through N',F:'pixel on the fold line, directly below G',B:'where the line through G parallel to QM meets the top guide',
     T:'source read by F'
   };
-  const active = ['QDLMPUVS','QLMKNJ','QEDNKPHVG','QDKPVGFBST','QKNGF','QKDFGST'][step];
+  const active = ['QDLMPUVS','QLMKNJ','QEDNKPHVG','QDKNPHVGFBST','QKNGF','QKDFGST'][step];
   const visible = 'QDLMPUVS'+(step>=1 ? 'KNJ' : '')+(step>=2 ? 'EHG' : '')+(step>=3 ? 'FBT' : '');
   const aliases = onFold && step>=3 ? {P:['H','G'],D:['F'],S:['T'],V:['B']}
     : onFold && step===2 ? {P:['H','G']} : {};
@@ -3976,6 +3983,10 @@ function proofOver(ctx,boxes,slice) {
   }
   if(step===3) {
     measure('K','G','|KG| = w',gold,0);
+    if(!onFold) {
+      measure('K','H','|KH|',gold,1);
+      measure('K','P','|KP| = w',turnInk.height,2);
+    }
     if(!onFold) measure('B','V','|BV|',alpha,1);
     turnLabel(ctx,boxes,'|QT|',turnProject(at([0,-2.4])),{stripe:gold,prefer:1});
     if(!onFold) turnLabel(ctx,boxes,'|QS|',turnProject(at([0,-4.6])),{stripe:red,prefer:1});
