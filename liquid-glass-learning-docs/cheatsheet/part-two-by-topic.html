@@ -2583,17 +2583,6 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
         <div class="ml"><div class="tex">{|QF|} = w - {|KF|} = \hl{w - \frac{w^2}{\sqrt{w^2 + m^2}}}</div><span class="why">fold depth</span></div>
       </div>
     </section>
-    <section hidden>
-      <h3>Check with numbers</h3>
-      <p>For the in-flight rim, <i>w</i> = <span class="kn">28 pt</span> and <i>m</i> = <span class="kn">24 pt</span>.</p>
-      <div class="proofMath" id="proofWorkLines"></div>
-      <p>Drag D along the screen line or use its arrow keys. Compare its source S with F’s source T.</p>
-      <div class="turnControls">
-        <button class="btn" id="proofToFold" type="button">Move D to F</button>
-        <button class="btn" id="proofReset" type="button">Reset D and view</button>
-      </div>
-      <div class="turnVerdict" id="proofVerdict" aria-live="polite"></div>
-    </section>
   </div>
 </div>
 </section>
@@ -3635,16 +3624,14 @@ const proofResults = [
   'D reads S, straight below V.',
   'KN is perpendicular to QM and to PV.',
   'H lies on the ray KN. |KH| ≤ |KG|, with equality at G.',
-  'At G, |KH| is at its maximum, w. So F, below G, reads T, below B, with the minimum |QT|.',
-  '|QF| gives the fold depth.'
+  'At G, |KH| is at its maximum, w. So F, below G, reads T, below B, with the minimum |QT|.'
 ];
 const proofScenes = [
   'Triangles QLM and PUV have matching teal angle arcs and right-angle squares. S, below V, is the source of D.',
   'Matching teal angles at Q and K are alpha. The purple angle at Q is beta. QM and KN meet at a right angle at J.',
   'The rays KQ and KE bound the shaded quarter circle. Drag P to see the perpendicular KH reach the radius KP when P, H, and G meet.',
   'The red line PV crosses KN at a right angle, at H. △KHP has hypotenuse KP, one rim radius, so |KH| is shorter than |KG|. The gold line GB, F’s red line, crosses KN at G, the farthest point, and meets the top guide at B, left of V.',
-  'Right triangles KFG and KQN share the marked angle alpha at K. QF is the fold depth.',
-  'Drag pixel D to compare its source S with the fold-line pixel F and its source T.'
+  'Right triangles KFG and KQN share the marked angle alpha at K. QF is the fold depth.'
 ];
 const proofView = makeView($('proofScene'),$('proofStage'),
   {scene:'proof',px:[],pair:[],slice:true,bands:false,bandNames:false,foldLine:false,group:'all',statics:false,max:24,step:0,lift:0,look:'edge',hot:'source',probe:null,bare:true});
@@ -3659,8 +3646,8 @@ const proofPins = {
   }),
   D:turnPin(proofView.stage,'d still','D',{
     dragAnchor:proofAnchor,
-    drag:(x,y)=>{if(proof.step===3 || proof.step===5) proofDrag(x,y);},
-    key:(way,big)=>{if(proof.step===3 || proof.step===5) setProofPixel(proof.d+way*(big ? 1 : .1));}
+    drag:(x,y)=>{if(proof.step===3) proofDrag(x,y);},
+    key:(way,big)=>{if(proof.step===3) setProofPixel(proof.d+way*(big ? 1 : .1));}
   })
 };
 for(const [key,kind] of [
@@ -3901,7 +3888,7 @@ function proofOver(ctx,boxes,slice) {
       stroke([points[key],[depth,z]],guide,1.1,{dash:[3,3],halo:0});
     }
   }
-  if(step>=4) layer(step===5,()=>{
+  if(step>=4) layer(false,()=>{
     for(const [from,to,z,tint] of [['D','S',-3,red],['F','T',-5,gold]]) {
       for(const key of [from,to]) {
         const [depth] = points[key];
@@ -3919,10 +3906,6 @@ function proofOver(ctx,boxes,slice) {
     stroke([[0,-2],[g.depth,-2]],turnInk.depth,2.5);
     for(const depth of [0,g.depth]) stroke([[depth,-1.3],[depth,-2.7]],turnInk.depth,2);
   }
-  if(step===5) {
-    line('FG',gold,2.5);
-    if(!onFold) line('DP',turnInk.height,2.5);
-  }
 
   const details = {
     Q:'outline and origin of the slice',E:'top of the quarter circle, straight above K',
@@ -3933,7 +3916,7 @@ function proofOver(ctx,boxes,slice) {
     G:'the unique point one rim radius from K on the ray through N',F:'pixel on the fold line, directly below G',B:'where the line through G parallel to QM meets the top guide',
     T:'source read by F'
   };
-  const active = ['QDLMPUVS','QLMKNJ','QEDNKPHVG','QDKNPHVGFBST','QKNGF','QKDFGST'][step];
+  const active = ['QDLMPUVS','QLMKNJ','QEDNKPHVG','QDKNPHVGFBST','QKNGF'][step];
   const visible = 'QDLMPUVS'+(step>=1 ? 'KNJ' : '')+(step>=2 ? 'EHG' : '')+(step>=3 ? 'FBT' : '');
   const aliases = onFold && step>=3 ? {P:['H','G'],D:['F'],S:['T'],V:['B']}
     : onFold && step===2 ? {P:['H','G']} : {};
@@ -3948,7 +3931,7 @@ function proofOver(ctx,boxes,slice) {
     const alias = aliases[key] || [];
     const name = [key,...alias].join(' = ');
     pin.textContent = name;
-    pin.classList.toggle('still',!(key==='D' && (step===3 || step===5)) && !(key==='P' && (step===2 || step===3)));
+    pin.classList.toggle('still',!(key==='D' && step===3) && !(key==='P' && (step===2 || step===3)));
     pin.classList.toggle('proofEarlier',![key,...alias].some(letter=>active.includes(letter)));
     const description = [key,...alias].map(letter=>details[letter]).join('. ');
     const position = placePin(pin,atName(key),[name,description,`Depth ${f(depth,3)} pt, height ${f(height,3)} pt`]);
@@ -4028,20 +4011,6 @@ function placeProofPin(ctx,boxes,anchor,button,halfWidth) {
   button.hidden = true;
 }
 
-function drawProofCheck() {
-  const {width:w,max:m} = turnSettings(), root = Math.hypot(w,m), leg = w*w/root;
-  const d = turnRead(proof.d), fold = turnRead(readTurn({width:w,max:m})), n = value=>fx(value,3);
-  $('proofWorkLines').innerHTML = eq([
-    `|KN| = √(${KN(w)}² + ${KN(m)}²) = √${w*w+m*m} ≈ ${n(root)} pt`,
-    `|KF| = ${KN(w)}² / √${w*w+m*m} ≈ ${n(leg)} pt`,
-    `|QF| = ${KN(w)} − ${KN(w)}² / √${w*w+m*m} ≈ ${n(w-leg)} pt`
-  ]);
-  const verdict = $('proofVerdict'), onFold = d.depth===fold.depth;
-  verdict.dataset.state = onFold ? 'same' : '';
-  const say = onFold ? `<strong>D and F coincide</strong>Both read from ${n(fold.source)} pt inside the outline, to three decimals.`
-    : `<strong>Source depths</strong>|QT| ≈ ${n(fold.source)} pt. |QS| ≈ ${n(d.source)} pt.`;
-  if(verdict.innerHTML!==say) verdict.innerHTML = say;
-}
 function drawProofComparison() {
   $('proofSame').setAttribute('aria-pressed',proofGeometry().onFold);   /* pressed while D is F */
 }
@@ -4055,7 +4024,6 @@ function drawProof() {
     $('proofSourceRatios').hidden = atTop;
     $('proofSourceTop').hidden = !atTop;
     if(proof.step===3) drawProofComparison();
-    if(proof.step===5) drawProofCheck();
   });
 }
 proofView.over = proofOver;
@@ -4095,7 +4063,6 @@ function proofDrag(x,y) {
   if(value!==null) setProofPixel(value);
 }
 const moveProofToFold = ()=>setProofPixel(inView(proofView,()=>readTurn(turnSettings())));
-$('proofToFold').onclick = moveProofToFold;
 $('proofPlaceP').onclick = moveProofToFold;
 $('proofSame').onclick = moveProofToFold;
 $('proofLeft').onclick = ()=>setProofPixel(proofStart);
@@ -4103,12 +4070,6 @@ $('proofRight').onclick = ()=>setProofPixel(18);
 $('proofResetP').onclick = ()=>{
   closeTip();
   setProofPixel(proofStart);
-};
-$('proofReset').onclick = ()=>{
-  closeTip();
-  proof.d = proofStart;
-  proofHome();
-  drawProof();
 };
 showProofStep();
 proofHome();
