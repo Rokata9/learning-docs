@@ -1843,6 +1843,9 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
   .subFig{margin:0}.subFig figcaption{font-size:13.5px}
   #radiusStage canvas{width:100%;height:260px}
   #pinkStage canvas,#tealStage canvas,#joinStage canvas{width:100%;height:300px}
+  .tx-pk{background:#fce7f3;color:#9d174d;border-radius:3px;padding:0 2px}
+  :root[data-theme=dark] .tx-pk{background:rgba(244,114,182,.28);color:#fbcfe8}
+  #tip .pinkHi{background:rgba(244,114,182,.32);color:#fbcfe8;border-radius:3px;padding:0 3px}
   .texRow{display:flex;align-items:center;gap:2px}.texRow .tex{min-width:0}
   @media(max-width:760px){.subSplit{grid-template-columns:minmax(0,1fr)}}
   .sumStep{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper)}
@@ -1935,8 +1938,8 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
       <p class="sumNote">Follow the line from B toward P. It hits the pink edge at T, exactly one radius from B. Subtract that radius from B–P.</p>
       <p class="sumNote">The pink circle starts with the 25 pt button radius. The model uses smoothstep to fade it out by 22% open.</p>
       <div class="tex">\text{Radius share left} = 1 - \operatorname{smoothstep}(0, \kn{0.22}, \kn{0.04}) \approx 0.912847</div>
-      <div class="tex">\text{Pink radius}\;B\text{–}T = \kn{25} \times 0.912847 \approx 22.8212\;\text{pt}</div>
-      <div class="tex">\text{Pink reading}\;b = 24.4131 - 22.8212 = 1.5919\;\text{pt}</div>
+      <div class="tex">\text{Pink radius}\;B\text{–}T = \kn{25} \times 0.912847 \approx \pk{22.8212\;\text{pt}}</div>
+      <div class="tex">\text{Pink reading}\;b = 24.4131 - \pk{22.8212} = 1.5919\;\text{pt}</div>
       <p class="result">Keep this signed distance as <b>b</b>. Read the teal edge next to get the second number for the join.</p>
      </div></div>
     </div>
@@ -1961,8 +1964,8 @@ pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;back
       <figcaption>At P compare the two dashed input edges. Q is the closest point on the teal edge, T the closest point on the pink edge.</figcaption>
      </figure>
      <div>
-      <div class="tex">\text{Teal reading}\;a = {+19.3617}\;\text{pt}</div>
-      <div class="tex">\text{Pink reading}\;b = {+1.5919}\;\text{pt}</div>
+      <div class="texRow"><div class="tex">\text{Teal reading}\;a = {+19.3617}\;\text{pt}</div><button class="info" type="button" id="tealInfo" aria-label="How to calculate Teal reading a" aria-haspopup="dialog" aria-expanded="false">i</button></div>
+      <div class="texRow"><div class="tex">\text{Pink reading}\;b = {+1.5919}\;\text{pt}</div><button class="info" type="button" id="pinkInfo" aria-label="How to calculate Pink reading b" aria-haspopup="dialog" aria-expanded="false">i</button></div>
       <div class="tex">\text{Plain join} = \min(19.3617, 1.5919) = 1.5919\;\text{pt}</div>
       <div class="tex">\text{Gap between}\;a\;\text{and}\;b = \operatorname{abs}(19.3617 - 1.5919) = 17.7698\;\text{pt}</div>
       <div class="tex">\text{Share of the range} = \operatorname{smoothstep}(0, \kn{0.08}, \kn{0.04}) = 0.5</div>
@@ -2508,6 +2511,24 @@ function drawJoinFig(){
   pin(v,'P',P,'screen pixel being tested · (356.3, 829.6) pt',ink.probe,{prefer:[22,-18]});
   finish(v);
 }
+// 4.3: the tooltips of the two readings, as in the lesson's "Compare the joins".
+function infoTip(id,title,html){
+  $(id).onclick = e => {
+    e.stopPropagation();
+    if(tipOwner===e.currentTarget){ closeTip(); return; }
+    const box=document.createElement('div'); box.innerHTML=html;
+    closeTip();
+    openTip(e.currentTarget,title,box);
+  };
+}
+infoTip('tealInfo','How to calculate Teal reading a',
+  '<p>Subtract C from P. Then give that position, the half-size from Step 2 and the radius from Step 3 to the helper. The result is the signed distance from P to Q.</p>'
+  +'<div class="numbers"><div><b>Horizontal offset from C</b>356.3 − 321.6 = 34.7 pt</div><div><b>Vertical offset from C</b>829.6 − 796.2 = 33.4 pt</div>'
+  +'<div><b>Teal reading a</b>roundedRectSd((34.7, 33.4), (29.22, 27.76), 27.76) ≈ +19.3617 pt</div></div>');
+infoTip('pinkInfo','How to calculate Pink reading b',
+  '<p>The pink reading is the length from B to P minus one pink radius. The two inputs to <code>length</code> come from subtracting B from P.</p>'
+  +'<div class="numbers"><div><b>Horizontal B–X</b>356.3 − 342.3 = 14 pt</div><div><b>Vertical X–P</b>829.6 − 809.6 = 20 pt</div>'
+  +'<div><b>B–P</b>length(14, 20) ≈ 24.4131 pt</div><div><b>Pink reading b</b>24.4131 − <span class="pinkHi">22.8212</span> = 1.5919 pt</div></div>');
 $('loweringInfo').onclick = e => {
   e.stopPropagation();
   if(tipOwner===e.currentTarget){ closeTip(); return; }
@@ -7022,6 +7043,7 @@ const TeX = (() => {
       if(v === 'color'){ const c = arg().textContent.replace(/\s/g, ''); const b = arg(); return el('mrow', [b], {style:'color:' + c}); }
       if(v === 'kn') return el('mrow', [arg()], {class:'tx-kn'});
       if(v === 'hl') return el('mrow', [arg()], {class:'tx-hl'});
+      if(v === 'pk') return el('mrow', [arg()], {class:'tx-pk'}); /* a pink highlight, e.g. the pink radius B–T */
       if(v === 'why') return el('mrow', [arg()], {class:'tx-why'}); /* a plain grey side note inside a line, e.g. \why{\text{from panel 2}} */
       if(v === 'note') return el('mrow', [arg()], {class:'tx-note'}); /* a highlighted side note inside a line, e.g. \note{\text{push rule}} */
       if(v === 'bold') return el('mrow', [arg()], {class:'tx-b'});
