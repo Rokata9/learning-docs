@@ -1,3 +1,3 @@
 # Repository guidance
 
-For work under `liquid-glass-learning-docs/`, read the [Liquid Glass authoring rules](liquid-glass-learning-docs/AGENTS.md). For a lesson-generation or lesson-question task, begin with the [Liquid Glass chat starter](liquid-glass-learning-docs/NEW_CHAT_PROMPT.md).
+For work under `liquid-glass-learning-docs/`, read the [Liquid Glass authoring rules](liquid-glass-learning-docs/AGENTS.md). Three skills in `.claude/skills/` say how each job goes: `lesson` (make a lesson), `ask-lesson` (answer a question about one) and `cheatsheet`. Use the one that fits, also when the user describes the job in their own words.

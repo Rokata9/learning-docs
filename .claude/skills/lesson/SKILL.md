@@ -1,0 +1,68 @@
+---
+name: lesson
+description: Generate a lesson of the Liquid Glass course in liquid-glass-learning-docs - one lesson page, with lab files for a build lesson, checked and recorded. Use when the user asks for the next lesson, names one to make ("generate lesson 13.3"), or asks to rework a whole lesson page.
+argument-hint: "[lesson, for example 13.3, or next]"
+allowed-tools: Bash("${CLAUDE_SKILL_DIR}/state.sh")
+---
+
+# Generate a lesson
+
+Where things stand now:
+
+!`"${CLAUDE_SKILL_DIR}/state.sh"`
+
+Lesson asked for: $ARGUMENTS (empty or “next” means the first entry of section 4
+of the plan that has no page)
+
+All paths below are inside `liquid-glass-learning-docs/`. Make this one lesson
+only.
+
+## 1. Before you write
+
+1. When GitHub has commits that this checkout does not have, tell the learner
+   before you build on either version. Lessons are also made in cloud sessions,
+   and one lesson was once made twice.
+2. Read `AGENTS.md` (the rules) and `CURRENT_STATE.md` (values, files, paths).
+3. In `curriculum/safari_spring_menu_plan.md`: the introduction to section 4,
+   the entry of the lesson and the entries around it, its layer in section 1,
+   the facts it needs from section 4.6, and the open items in section 5 that
+   touch it. Read the entry that first uses this lesson’s result, even if it is
+   further down. When the plan says that an entry is kept from part one, check
+   that page in its place.
+4. Read the page of the lesson before. `state/lessons.md` has what the earlier
+   lessons leave for later ones, in a few lines each.
+5. Take the layout and the helpers from the newest part-two page.
+   `state/page-kit.md` says what each page added.
+6. For a `B` or `E` lesson, read the lab files and the chapter screen, and check
+   that the lab and Xcode are there. When something is missing, say so, do what
+   can be done and checked without it, and name what is blocked.
+
+## 2. Write it
+
+Follow “Design the lesson before writing HTML” in `AGENTS.md`, then make the
+files that “Lesson types and scope” asks for.
+
+## 3. Check it
+
+1. `node tools/check-lesson.mjs <page>` goes through every step in light and
+   dark. Fix what it reports. Then look at its pictures yourself: it finds
+   labels that overlap or are cut and sums that do not add up. It cannot see
+   whether a picture explains anything. `tools/README.md` says how to use it.
+2. The rest of “Before delivery” in `AGENTS.md`: the first read, the worked
+   example, dragging, and the build in Xcode for `B` and `E`.
+
+## 4. Record and hand over
+
+- Add the lesson to `state/lessons.md` in at most five short lines: what a later
+  lesson takes from it (functions, numbers, names), what the learner decided, and
+  what is open. No description of the page and no list of checks: the page shows
+  the first, and the chat reports the second. Bring “Next” in `CURRENT_STATE.md`
+  up to date. Add new helpers to `state/page-kit.md`.
+- In chat: the changed files, what was checked and what was not, any conflict
+  that is left, and the progress line of `CURRENT_STATE.md`.
+- Commit or push only when asked. In a cloud session without a shared checkout,
+  deliver one patch, its base commit, and the `git apply` command to run from
+  the root of the repository.
+- Stay in this chat for questions. Only when the rest of the job will not fit in
+  its context: record what is done and what is open, and start a fresh session
+  with a complete brief.
