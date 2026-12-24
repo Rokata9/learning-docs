@@ -1,6 +1,6 @@
 # The part-two cheatsheet
 
-Page: `cheatsheet/part-two-by-topic.html`. The [cheatsheet skill](../../.claude/skills/cheatsheet/SKILL.md) holds its format.
+Page: `cheatsheet/part-two-by-topic.html`. The [cheatsheet skill](../.claude/skills/cheatsheet/SKILL.md) holds its format.
 
 | Topic | Title | Lessons | Cards |
 | --- | --- | --- | --- |

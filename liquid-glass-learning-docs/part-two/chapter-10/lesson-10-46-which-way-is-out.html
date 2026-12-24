@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 10.46 — Which way is out?</title>
+<script>
+/* Theme block of the part-two pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 0}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+  .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{font-size:27px;margin:20px 0 2px}h2{font-size:21px;margin:46px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:26px 0 6px}p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:16px 0}canvas{display:block;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}.stage{position:relative}
+  .heroGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,762px),1fr));gap:28px;align-items:start}
+  .grid3d{display:grid;grid-template-columns:760px minmax(0,1fr);gap:24px;align-items:start}
+  .ideaGrid{display:grid;grid-template-columns:760px minmax(0,1fr);gap:24px;align-items:start;margin-top:14px}.ideaCap{min-height:200px;margin-bottom:12px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .pair{display:grid;grid-template-columns:auto auto;gap:28px;justify-content:start;align-items:start}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:14px 18px;margin:20px 0}
+  .before h2{font-size:18px;border:0;margin:0 0 8px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:6px 0}
+  .info{display:inline-block;width:17px;height:17px;line-height:15px;border-radius:50%;border:1px solid var(--blue);color:var(--blue);background:var(--tint);font-size:11px;text-align:center;cursor:pointer;padding:0;vertical-align:2px;font-family:inherit;margin-left:3px}
+  .info:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  .numberTip{border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+  .numberTip:focus-visible,.numberTip:hover{outline:1px solid var(--blue);outline-offset:2px;border-radius:2px}
+  #tip{position:fixed;z-index:60;max-width:420px;max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip.open{display:block}#tip.wide{max-width:600px}
+#tip.xwide{max-width:min(820px,calc(100vw - 20px))}
+#tip ul{margin:6px 0 0;padding-left:18px}#tip li{font-size:13.5px;margin:3px 0;line-height:1.4}#tip img{width:100%;display:block;border-radius:6px;margin-top:8px}
+#tip .tsec{color:var(--tipHi);font-weight:700;font-size:13px;margin:12px 0 0}
+#tip .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tip .tgrid pre{font-size:11.5px}
+#tip .tnote{margin:10px 0 0}#tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;margin:8px 0 0;background:var(--tipBox);border:1px solid var(--tipLine);border-radius:6px;padding:8px 10px;color:var(--tipInk)}
+  .ptdot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--dot);cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.sm{width:15px;height:15px;border-width:2.5px}
+  .ptdot.compact{width:4px;height:4px;border-width:1px}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+  pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink);max-width:1550px}pre.code .cm{color:var(--cap)}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0 0}table.trace td.cl{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre;width:1%}#code46Table td:nth-child(3){width:27%}
+  .ptlab{position:absolute;background:transparent;border:0;border-radius:4px;padding:0;cursor:pointer;z-index:4}.ptlab:hover,.ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  table.trace tr.new td{background:var(--newRow)}table.trace tr.grp td{background:var(--tint);font-weight:700;font-size:13.5px}
+  .readout{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;line-height:1.7;white-space:pre-wrap}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.ctl label{font-size:14px;display:flex;align-items:center;gap:8px}.ctl input[type=range]{width:150px}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:70px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}.btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .viewbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.viewbar .btn{font-size:13px;padding:4px 10px}.viewbar .hint{font-size:13px;color:var(--muted);margin-left:6px}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}.iosnote{border-left:4px solid var(--indigo);background:var(--tint);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}details details{margin:8px 0;background:var(--soft)}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,6),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+  .capl{margin:6px 0 0;padding-left:20px}.capl ul{list-style:circle;padding-left:24px;margin:2px 0 4px}.capl li{font-size:15px;line-height:1.45;margin:3px 0}
+  .stepcap{min-height:230px;font-size:15.5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  .legend{list-style:none;padding:0;margin:8px 0}.legend li{position:relative;padding-left:42px;margin:7px 0;font-size:15px;line-height:1.45}.legend.two{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;max-width:1500px}.legend li>span:first-child{position:absolute;left:4px;top:.2em}
+  .sw{display:block;width:28px;height:18px;border:1px solid var(--dot);border-radius:3px}.swl{display:block;width:28px;height:6px;border-radius:3px;border:1px solid var(--dot);margin-top:6px}.swd{display:block;width:15px;height:15px;border-radius:50%;border:2.5px solid var(--dot);margin:1px 0 0 6px}
+  .verdict{font-size:15px;margin-top:8px;font-weight:600}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .exq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start;margin:6px 0 10px}.choices{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:8px 0}.choices .btn{text-align:left}
+  .navfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}.small{font-size:14px;color:var(--cap)}.scale{font-size:13.5px;color:var(--cap);margin-top:6px}[hidden]{display:none!important}
+  .flatRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
+  .exq>div:first-child,.exfig>div:first-child,.pair>div:first-child{max-width:600px}
+  .traceGrid{display:grid;grid-template-columns:760px minmax(0,1fr);gap:24px;align-items:start;margin-top:12px}.mapRow{display:grid;grid-template-columns:302px minmax(0,1fr);gap:18px;align-items:start}.tRead{font-size:15px;margin:0 0 10px;line-height:1.6}
+  .sampleSpacing{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0}
+  .sampleSpacing h3{margin:0 0 6px}.sampleSpacing p{font-size:14px}
+  .sampleSpan{display:grid;grid-template-columns:125px minmax(0,1fr);gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .sampleSpan:last-child{border-bottom:1px solid var(--line)}
+  .sampleAxis{position:relative;height:38px;margin:0 auto}
+  .sampleAxis::before{content:"";position:absolute;top:26px;left:0;width:100%;height:2px;background:var(--cap)}
+  .sampleAxis span{position:absolute;left:50%;transform:translateX(-50%);font-weight:650}
+  .sampleAxis span:first-of-type{left:0}.sampleAxis span:last-of-type{left:100%}
+  .sampleAxis span::after{content:"";display:block;width:11px;height:11px;margin:0 auto;border:2px solid var(--dot);border-radius:50%;background:#fde047}
+  .sampleAxis span:first-of-type::after{background:var(--blue)}.sampleAxis span:last-of-type::after{background:#f97316}
+  .sampleTie{position:absolute;top:2px;bottom:2px;border-left:2px dashed var(--cap)}
+  .sampleMath{text-align:center;font-size:13px;color:var(--cap);margin:0 auto}
+  .sampleMath span{display:inline-block;margin:0 5px}
+  table.trace td.px{border-left:6px solid #84cc16}table.trace td.py{border-left:6px solid #fb923c}table.trace td.ph{border-left:6px solid #38bdf8}table.trace td.f{white-space:nowrap}table.trace .lg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--cap);font-size:12.5px}
+  .ideaCap{min-height:0}
+  .ctl input#aRange{width:330px}.ctl .val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;min-width:64px}
+  table.trace td.pl{border-left:6px solid #eab308}table.trace td.pc{border-left:6px solid #0891b2}table.trace td.pn{border-left:6px solid #ec4899}
+.kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+.ideaCap{min-height:204px}
+.ideaCap{min-height:272px}
+.tRead{font-size:15.5px}
+table.trace td.pl,table.trace td.ph,table.trace td.px,table.trace td.py,table.trace td.pn,table.trace td.pc{font-weight:600;width:190px}
+table.trace td.f .lg{white-space:normal}
+.nb{white-space:nowrap}
+.ctl .flatRow .btn{font-size:13.5px;padding:5px 11px}
+.stepcap h3{margin:0 0 8px}
+.stepcap .trace td,.stepcap .trace th{padding:4px 8px}
+.calc{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}
+.termPill{
+  display:inline-block;max-width:100%;padding:2px 8px;border:1px solid var(--termEdge,var(--line));border-radius:999px;
+  background:var(--termBg,var(--bg));color:var(--termInk,var(--ink));font:650 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  overflow-wrap:anywhere;vertical-align:baseline
+}
+.termPill[data-term=distance]{--termBg:#e8eef7;--termInk:#243b5a;--termEdge:#b5c6dc}
+.termPill[data-term=signed]{--termBg:#d7f5f8;--termInk:#12495d;--termEdge:#8ecfda}
+.termPill[data-term=change]{--termBg:#fff0c7;--termInk:#733b12;--termEdge:#e6bd68}
+.termPill[data-term=rate]{--termBg:#eae7ff;--termInk:#392886;--termEdge:#c2b9ef}
+.termPill[data-term=arrow]{--termBg:#f9e5f1;--termInk:#782051;--termEdge:#e2abc9}
+:root[data-theme=dark] .termPill[data-term=distance]{--termBg:#24354b;--termInk:#d5e4f6;--termEdge:#536b87}
+:root[data-theme=dark] .termPill[data-term=signed]{--termBg:#153b46;--termInk:#a5edf5;--termEdge:#397784}
+:root[data-theme=dark] .termPill[data-term=change]{--termBg:#422f18;--termInk:#ffda89;--termEdge:#8c6638}
+:root[data-theme=dark] .termPill[data-term=rate]{--termBg:#302650;--termInk:#e3d6ff;--termEdge:#695593}
+:root[data-theme=dark] .termPill[data-term=arrow]{--termBg:#44243c;--termInk:#ffc9e8;--termEdge:#975479}
+.calc .termPill{margin:1px 0 1px 3px}
+.termKey{background:var(--soft)}
+.termKey dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 18px;margin:0;padding:2px 14px 12px}
+.termKey dd{margin:5px 0 0;color:var(--cap);font-size:14px}
+#prediction:not([hidden]){margin-top:12px}
+#prediction>div{padding:0 14px 10px}
+@media (max-width:1280px){
+  .ideaGrid,.traceGrid,.exq{grid-template-columns:minmax(0,1fr)}
+  .ideaGrid>div:last-child{order:-1}
+}
+@media (max-width:812px){
+  .wrap{padding-inline:16px}
+  .stage,.trace{max-width:100%;overflow-x:auto}
+  table.trace{display:block}
+}
+@media (max-width:600px){.sampleSpan{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../liquid-glass-course.html">Course home</a><a href="../../part-one/chapter-10/lesson-light-surface-direction-and-material-thickness.html">Chapter 10</a>
+  <a href="../../glossary.html">Glossary</a><a href="../../part-one/chapter-10/lesson-10-45-ambient-light.html">← Lesson 10.45</a>
+</header>
+<div class="wrap">
+<h1>Lesson 10.46 — Which way is out?</h1>
+<figure>
+  <div class="heroGrid">
+    <div><div class="stage" id="hero1Stage"><canvas id="hero1" width="760" height="420" aria-label="Safari’s resting menu outline with pixel P marked in the top-left corner"></canvas></div>
+      <figcaption>The outline of Safari’s open menu. The yellow dot marks one pixel inside the glass. We call its position <b>P</b>.</figcaption></div>
+    <div><div class="stage" id="hero2Stage"><canvas id="hero2" width="760" height="420" aria-label="A close view of P and an arrow along the shortest path to the outline"></canvas></div>
+      <figcaption>The same corner, enlarged. The arrow shows the shortest way from P to the purple outline. That direction is <b>straight out</b>.</figcaption></div>
+  </div>
+</figure>
+<p class="lead">You’ll work out which way the arrow points using distances from a few spots near P. The shader, the code that colors each pixel, can ask for those distances.</p>
+<p class="lead"><b>Where this is used.</b> The rim line is the thin bright line around the glass. <a href="lesson-10-47-the-rim-line.html">Lesson 10.47</a> uses the outward direction to tell which way the glass faces at its edge. Comparing that direction with the lamp’s direction helps determine where the rim line looks brightest.</p>
+
+<aside class="before">
+  <h2>Uses</h2>
+  <ul>
+    <li>A distance can carry a minus sign to mark a position inside an outline. <a href="../../part-one/chapter-09/lesson-09-02-circle-signed-distance-field.html">Lesson 9.2</a> and <a href="../../part-one/chapter-09/lesson-09-04-rounded-rectangle-distance-field.html">Lesson 9.4</a>.</li>
+    <li>Sideways and vertical distances give the length of a straight path between two points. <a href="../../part-one/chapter-09/lesson-09-01-distance-between-two-points.html">Lesson 9.1</a>.</li>
+    <li>Dividing both parts of an arrow by its length makes it one unit long. <a href="../../part-one/chapter-09/lesson-09-10-build-a-displacement-field.html">Lesson 9.10</a>.</li>
+  </ul>
+</aside>
+<p class="small">The diagrams use screen points (pt), a unit for positions and distances on the screen. Positions start at the top-left of the 402 × 874 pt screen. The first position number, x, counts right. The second, y, counts down. The drawings enlarge these distances. In the arithmetic, <span class="kn">green</span> marks an input, and ≈ marks a rounded result.</p>
+
+<!-- ============================ SECTION 1 ============================ -->
+<h2 id="s1"><span class="tag">Section 1 · the idea in pictures</span>From distances to an outward arrow</h2>
+<p>Build an outward arrow from signed-distance samples. Then use the arrow to see why two pixels equally far inside the rim can end up different shades.</p>
+<div class="workedSteps">
+<nav class="stepnav" aria-label="Worked example steps">
+  <div class="stepControls">
+    <button type="button" class="btn" id="ideaPrev" aria-label="Previous step">← Back</button>
+    <span class="stepCount" id="ideaStepCount" aria-live="polite"></span>
+    <button type="button" class="btn" id="ideaNext">Next →</button>
+  </div>
+  <ol class="stepCards" id="ideaSteps"></ol>
+</nav>
+<details class="termKey" id="resultTerms">
+  <summary>What the colored terms mean</summary>
+  <dl>
+    <div><dt><span class="termPill" data-term="distance">Straight distance</span></dt><dd>The length of a straight line between two points. In the corner calculations it runs from K to the sample.</dd></div>
+    <div><dt><span class="termPill" data-term="signed">Signed distance</span></dt><dd>Distance from a sample to its nearest outline point, with a minus sign inside the glass.</dd></div>
+    <div><dt><span class="termPill" data-term="change">Change or rise</span></dt><dd>Ending signed distance minus starting signed distance. A positive change is a rise.</dd></div>
+    <div><dt><span class="termPill" data-term="rate">Rate</span></dt><dd>Signed-distance change divided by the sample gap. It estimates the change per point of movement near P.</dd></div>
+    <div><dt><span class="termPill" data-term="arrow">Outward arrow</span></dt><dd>The arrow built from the two rates and scaled to length 1. It tells the shader which way the glass faces.</dd></div>
+  </dl>
+</details>
+<div class="ideaGrid">
+  <div>
+    <div class="stage" id="ideaStage"><canvas id="ideaCv" width="760" height="620"></canvas></div>
+    <div class="stage" id="ovStage" style="margin-top:10px"><canvas id="ovCv" width="760" height="400"></canvas></div>
+  </div>
+  <div>
+    <div class="stepcap ideaCap" id="ideaCap" aria-live="polite"></div>
+    <details id="prediction">
+      <summary>From U, move 1.00 pt to the right. Does signed distance rise, fall, or stay the same?</summary>
+      <div id="predictionAnswer"></div>
+    </details>
+  </div>
+</div>
+</div>
+
+<!-- ============================ SECTION 2 ============================ -->
+<h2 id="s2"><span class="tag">Section 2 · one value, traced to the end</span>Section 1's steps at a draggable P</h2>
+<p><b>Drag P</b> in either picture, or choose a position below. Start at the corner pixel from Section 1 with the samples 0.50 pt from P. Try 1.00 pt to see the gap across each pair double to 2.00 pt. Try the menu center to see the zero-length case.</p>
+<figure id="traceFig" style="margin:12px 0 0"><div class="traceGrid">
+  <div>
+    <div class="stage" id="tMapStage"><canvas id="tMap" width="760" height="420"></canvas></div>
+    <div class="stage" id="tZoomStage" style="margin-top:10px"><canvas id="tZoom" width="760" height="455"></canvas></div>
+  </div>
+  <div>
+    <p class="tRead" id="tRead"></p>
+    <div class="ctl"><span class="ctlname">Position of P</span><span id="tPre" class="flatRow" style="margin:0"></span></div>
+    <div class="ctl"><span class="ctlname">Sample step</span><span id="tSteps" class="flatRow" style="margin:0"></span></div>
+    <aside class="sampleSpacing" id="sampleSpacing" aria-labelledby="sampleSpacingTitle">
+      <h3 id="sampleSpacingTitle">Why the arrow barely changes at the corner</h3>
+      <p>Keep the <b>Corner pixel</b> preset. The two diagrams show A and B on the same screen row through P, with x increasing to the right.</p>
+      <div id="sampleSpans"></div>
+      <p>All these samples are near the same gently rounded corner. A bigger gap gives a bigger drop in signed distance. Both grow by about the same factor, so dividing the change by the gap gives nearly the same rate. The downward rate also stays close to <code>−0.80</code>, and both outward arrows round to <code>(−0.60, −0.80)</code>.</p>
+      <p>Nearby samples estimate the direction at P. Where the closest part of the outline changes, a different sample step can give a more noticeably different arrow.</p>
+      <details id="sampleEdgeExample">
+        <summary>Example · When a wider gap changes the arrow</summary>
+        <div class="body">
+          <p>Start at S from the Step 5 check. Move 0.50 pt right to put P at <code>(164.80, 704.60)</code> pt. P is 56.00 pt from the top edge and 56.50 pt from the left edge.</p>
+          <p>The dashed line marks S, where the two edges are equally close. Along this row, the left edge is closer on the left side of the dashed line. The top edge is closer on the right side.</p>
+          <div id="edgeSampleSpans"></div>
+          <p>With the 0.25 pt step, A and B are both 56.00 pt from the top edge. Their signed distances are equal, giving the arrow a sideways part of zero. D and E also use the top edge, giving a downward rate of −1. The arrow points straight up.</p>
+          <p>With the 1.00 pt step, A is 55.50 pt from the left edge, and B is still 56.00 pt from the top. The signed-distance change from A to B is −0.50 pt. Divide by the 2.00 pt gap to get the rightward rate −0.25.</p>
+          <p>For that wider step, D is closest to the top at 55.00 pt, and E is closest to the left at 56.50 pt. The signed distance drops by 1.50 pt across the 2.00 pt gap, giving a downward rate of −0.75. Scaling <code>(−0.25, −0.75)</code> to length 1 gives the arrow that points up and left.</p>
+        </div>
+      </details>
+    </aside>
+    <p class="note" id="tNote" hidden></p>
+    <table class="trace" id="tTable"></table>
+  </div>
+</div></figure>
+
+<!-- ============================ SECTION 3 ============================ -->
+<h2 id="s3"><span class="tag">Section 3 · exercises</span>Exercises</h2>
+
+<details class="ex"><summary>Exercise 1 — Which way is out under the menu’s straight top edge?</summary><div class="body">
+  <div class="exq"><div><div class="stage" id="ex1qStage"><canvas id="ex1q" width="600" height="560"></canvas></div></div>
+    <div><p>P is the marked pixel at (257.00, 654.20) pt. Find the unit arrow that points straight out at P. The red circle marks where its tip could land.</p>
+      <div id="ex1Inputs"></div>
+      <div class="choices"><button class="btn" data-ok="0" data-why="A and B have the same signed distance, so the arrow has no sideways part.">(−0.60, −0.80) · left and up</button><button class="btn" data-ok="1" data-why="The sideways change is zero. The change down the screen is negative, so the arrow points up.">(0, −1) · straight up</button><button class="btn" data-ok="0" data-why="From D to E, signed distance falls. The negative y part points toward the top.">(0, 1) · straight down</button></div><div class="verdict" aria-live="polite"></div>
+    </div></div>
+  <details><summary>Show the answer</summary><div class="body"><div class="exq"><div><div class="stage" id="ex1aStage"><canvas id="ex1a" width="600" height="560"></canvas></div></div>
+    <div id="ex1aText"></div></div></div></details>
+</div></details>
+
+<details class="ex"><summary>Exercise 2 — Which way is out on the “⋯” button?</summary><div class="body">
+  <div class="exq"><div><div class="stage" id="ex2qStage"><canvas id="ex2q" width="600" height="560"></canvas></div></div>
+    <div><p>Before the menu opens, the glass is the circular “⋯” button. P is the marked pixel at (358.30, 821.60) pt. Find the unit arrow that points straight out at P.</p>
+      <div id="ex2Inputs"></div>
+      <div class="choices"><button class="btn" data-ok="0" data-why="Both changes are positive. Positive x points right and positive y points down.">About (−0.80, −0.60) · left and up</button><button class="btn" data-ok="0" data-why="A to B gives the sideways part, about 0.80. D to E gives the downward part, about 0.60.">About (0.60, 0.80) · right and down</button><button class="btn" data-ok="1" data-why="Both parts are positive. The sideways part is the larger one.">About (0.80, 0.60) · right and down</button></div><div class="verdict" aria-live="polite"></div>
+    </div></div>
+  <details><summary>Show the answer</summary><div class="body"><div class="exq"><div><div class="stage" id="ex2aStage"><canvas id="ex2a" width="600" height="560"></canvas></div></div>
+    <div id="ex2aText"></div></div></div></details>
+</div></details>
+
+<!-- ============================ SECTION 4 ============================ -->
+<h2 id="s4"><span class="tag">Section 4 · the code</span>The outward arrow in Metal</h2>
+<p><code>outwardAt</code> takes a pixel position and the menu’s shape. It asks <code>roundedRectSd</code> for the signed distance at each of the four sample positions, then builds and rescales the arrow. <a href="lesson-10-47-the-rim-line.html">Lesson 10.47</a> uses the two returned parts to light the rim line. The table follows the code at the corner pixel from Section 1.</p>
+<div class="codebar"><button class="btn" id="copy46">Copy the code</button><span class="small" id="copy46Done" aria-live="polite"></span></div>
+<pre class="code" id="code46"></pre>
+<table class="trace" id="code46Table"></table>
+
+<div class="navfoot"><a href="../../part-one/chapter-10/lesson-10-45-ambient-light.html">← Lesson 10.45 — Ambient light</a><a href="lesson-10-47-the-rim-line.html">Next · 10.47 · The rim line →</a></div>
+</div>
+<div id="tip" role="dialog" aria-modal="false"><button class="tclose" id="tipClose" aria-label="Close">✕</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const R12=x=>{const a=Math.abs(x),d=a<1?1e12:10**(12-Math.ceil(Math.log10(a+1e-9)));return Math.round(x*d)/d};   /* numbers in pt reach 874 and their squares 160000: under 1, 12 decimals; above, one decimal fewer for each digit before the point */
+/* Keep full precision in the model. Use up to five decimal places in the lesson. */
+const shown=x=>Number(x.toFixed(5));
+function f(x){
+  const n=shown(x),s=String(n);
+  return (s.includes('.')&&s.split('.')[1].length===1?n.toFixed(2):s).replace('-','−');
+}
+const exact=x=>Math.abs(x-shown(x))<1e-10;
+const rel=(...xs)=>xs.every(exact)?'=':'≈';
+const pt=(x,y)=>`(${f(x)}, ${f(y)})`;
+const KN=x=>`<span class="kn">${x}</span>`;
+const distanceExpression=(a,b)=>`${KN(f(Math.max(a,b)))} − ${KN(f(Math.min(a,b)))}`;
+const op=(x,known=false)=>{
+  const txt=x<0?`(${f(x)})`:f(x);
+  return known?KN(txt):txt;
+};
+const value=(name,x,unit='')=>`${name} ${rel(x)} ${f(x)}${unit}`;
+const calc=lines=>`<div class="calc">${lines.join('<br>')}</div>`;
+const termPill=(name,kind)=>`<span class="termPill"${kind?` data-term="${kind}"`:''}>${name}</span>`;
+const resultLabel=(name,kind)=>` ${termPill(name,kind)}`;
+function equation(name,expression,result,inputs=[],unit='',format=f,kind){
+  return `${expression} ${rel(...inputs,result)} ${format(result)}${unit}${resultLabel(name,kind)}`;
+}
+/* ---------- 2D drawing helpers (solid strokes, dark halo) ---------- */
+function halo(ctx,draw,color,w=2.5){for(const [lw,c] of [[w+3.5,COL.halo],[w,color]]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();draw();ctx.stroke()}}
+function line(ctx,x1,y1,x2,y2,color,w=2.5){halo(ctx,()=>{ctx.moveTo(x1,y1);ctx.lineTo(x2,y2)},color,w)}
+function thin(ctx,x1,y1,x2,y2,color,w=1.5){ctx.lineWidth=w;ctx.strokeStyle=color;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function arrow(ctx,x1,y1,x2,y2,color,w=3,head=13){const L=Math.hypot(x2-x1,y2-y1);if(L<0.5)return;head=Math.min(head,L*0.55);const a=Math.atan2(y2-y1,x2-x1),bx=x2-head*Math.cos(a),by=y2-head*Math.sin(a);line(ctx,x1,y1,bx,by,color,w);
+  const s=head*0.55;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(bx+s*Math.sin(a),by-s*Math.cos(a));ctx.lineTo(bx-s*Math.sin(a),by+s*Math.cos(a));ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#111827';ctx.stroke()}
+function plate(ctx,t,x,y,size=14,align='left',color=COL.ink){ctx.font=`600 ${size}px -apple-system,"Segoe UI",Roboto,sans-serif`;const w=ctx.measureText(t).width,h=size+8;let x0=align==='right'?x-w:align==='center'?x-w/2:x;x0=clamp(x0,6,ctx.canvas.width-w-6);let yy=clamp(y,h/2+3,ctx.canvas.height-h/2-3);if(ctx.__placed){/* in a 3D view a label that would cover an earlier label or the corner box moves a little (at most 42 px up or down and 40 px sideways); an exact repeat stays */const hit=(X,Y)=>ctx.__placed.some(r=>!(r.t===t&&Math.abs(r.x-X+5)<1&&Math.abs(r.y-Y+h/2)<1)&&X-5<r.x+r.w-1&&r.x<X+w+4&&Y-h/2<r.y+r.h-1&&r.y<Y+h/2-1);if(hit(x0,yy))for(const [ex,ey] of [[0,-14],[0,14],[0,-28],[0,28],[0,-42],[0,42],[-40,0],[40,0],[-40,-14],[40,-14],[-40,14],[40,14],[-40,-28],[40,-28],[-40,28],[40,28]]){const X=clamp(x0+ex,6,ctx.canvas.width-w-6),Y=clamp(yy+ey,h/2+3,ctx.canvas.height-h/2-3);if(!hit(X,Y)){x0=X;yy=Y;break}}ctx.__placed.push({x:x0-5,y:yy-h/2,w:w+10,h,t})}ctx.fillStyle='rgba(255,255,255,0.94)';ctx.strokeStyle='#111827';ctx.lineWidth=1.1;ctx.beginPath();ctx.roundRect(x0-5,yy-h/2,w+10,h,4);ctx.fill();ctx.stroke();ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(t,x0,yy);return{x:x0-5,y:yy-h/2,w:w+10,h}}
+/* ---------- tooltips ---------- */
+const tipEl=$('tip'),tipBody=$('tipBody'),tipStore=new WeakMap();let suppressAt=-1e9;const suppressNow=()=>{suppressAt=performance.now()};
+function setTip(el,html){el.classList.add('tk');tipStore.set(el,html);if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0')}
+function showTip(el){const v=tipStore.get(el),html=typeof v==='function'?v():v;if(!html)return;tipBody.innerHTML=html;tipEl.classList.toggle('wide',!!tipBody.querySelector('pre'));tipEl.classList.toggle('xwide',!!tipBody.querySelector('.tgrid'));tipEl.classList.add('open');const r=el.getBoundingClientRect();tipEl.style.left='0px';tipEl.style.top='0px';const tw=tipEl.offsetWidth,th=tipEl.offsetHeight;let L=r.right+10,T=r.top-8;if(L+tw>innerWidth-10)L=r.left-tw-10;if(L<8)L=8;if(T+th>innerHeight-10)T=innerHeight-th-10;if(T<8)T=8;tipEl.style.left=L+'px';tipEl.style.top=T+'px'}
+function hideTip(){tipEl.classList.remove('open')}
+document.addEventListener('click',e=>{if(performance.now()-suppressAt<120){suppressAt=-1e9;e.stopPropagation();return}const t=e.target.closest('.tk');if(t){e.stopPropagation();showTip(t);return}if(!e.target.closest('#tip'))hideTip();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTip();return}if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('tk')){e.preventDefault();showTip(e.target)}});$('tipClose').onclick=e=>{e.stopPropagation();hideTip()};
+/* clickable (and optionally draggable) points over a canvas */
+let pointDrag=null;
+document.addEventListener('pointermove',e=>{if(!pointDrag)return;if(!pointDrag.moved&&Math.hypot(e.clientX-pointDrag.x0,e.clientY-pointDrag.y0)<3)return;pointDrag.moved=true;hideTip();pointDrag.move(e.clientX,e.clientY)});
+document.addEventListener('pointerup',()=>{if(!pointDrag)return;if(pointDrag.moved)suppressNow();pointDrag=null});
+document.addEventListener('pointercancel',()=>{pointDrag=null});
+function addPt(stage,x,y,color,html,label,opt={}){const b=document.createElement('button');b.className='ptdot'+(opt.small?' sm':'')+(opt.move?' drag':'');b.style.left=(x+BORDER)+'px';b.style.top=(y+BORDER)+'px';b.style.background=color;b.setAttribute('aria-label',label);if(opt.key)b.dataset.key=opt.key;
+  if(opt.compact){b.classList.add('compact');b.tabIndex=-1}
+  stage.appendChild(b);setTip(b,html);addLab(stage,opt.name||(label.match(/^Point (\S+)$/)||[])[1],html,b,opt.lab);
+  {const cv=stage.querySelector('canvas');if(cv&&(x<-2||y<-2||x>cv.width+2||y>cv.height+2))b.hidden=true}   /* a point outside its own picture must not sit on a neighbouring one */
+  if(opt.move){b.addEventListener('pointerdown',e=>{pointDrag={x0:e.clientX,y0:e.clientY,moved:false,move:opt.move};e.preventDefault();e.stopPropagation()});
+    if(opt.keys)b.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();opt.keys(d);stage.querySelector(`[data-key="${opt.key}"]`)?.focus()})}
+  return b}
+const clearPts=stage=>{stage.querySelectorAll('.ptdot,.ptlab').forEach(b=>b.remove());stage.__pts=[]};
+/* a point's label in the picture opens the same popup as its dot: a label whose text is the point's name, or starts with the name and a space, a comma or a colon
+   ("P", "P · sd −5.60", "K (144.30, 684.60)", "R: the point of …"); a point without a letter name gives the start of its label as lab.
+   The labels are linked after the picture is drawn (a microtask), so a label drawn after its dot is found too. */
+function addLab(stage,name,html,dot=null,lab=null){if(!name&&!lab)return;(stage.__pts||(stage.__pts=[])).push({name,html,dot,lab});
+  if(!stage.__linkSoon){stage.__linkSoon=true;queueMicrotask(()=>{stage.__linkSoon=false;linkLabels(stage)})}}
+const namesPoint=(t,e)=>e.lab?t.startsWith(e.lab):t===e.name||[' ',',',':'].some(s=>t.startsWith(e.name+s));
+function linkLabels(stage){stage.querySelectorAll('.ptlab').forEach(b=>b.remove());const cv=stage.querySelector('canvas'),placed=cv&&cv.getContext('2d').__placed;if(!placed)return;
+  for(const e of stage.__pts||[]){if(e.dot&&(e.dot.hidden||!e.dot.isConnected))continue;
+    for(const r of placed){if(r.t==='\u0000'||!namesPoint(r.t,e))continue;
+      const b=document.createElement('button');b.className='ptlab';b.style.left=(r.x+BORDER)+'px';b.style.top=(r.y+BORDER)+'px';b.style.width=r.w+'px';b.style.height=r.h+'px';
+      b.setAttribute('aria-label',`Label “${r.t}”: opens the popup of ${e.name?'point '+e.name:'this point'}`);b.tabIndex=e.dot?.classList.contains('compact')?0:-1;stage.appendChild(b);setTip(b,e.html)}}}
+const canvasPos=(cv,cx,cy)=>{const r=cv.getBoundingClientRect();return[(cx-r.left-cv.clientLeft)*cv.width/cv.clientWidth,(cy-r.top-cv.clientTop)*cv.height/cv.clientHeight]};
+const BORDER=1;   /* canvases have a 1-px border: a dot over canvas pixel x sits at x + 1 in its stage */
+const info=(k,l)=>`<button class="info" data-tip="${k}" aria-label="${l}">ⓘ</button>`;
+const numberTip=(k,n,label)=>`<button type="button" class="numberTip" data-tip="${k}" aria-label="${n}, ${label}">${n}</button>`;
+function bindTips(root){root.querySelectorAll('[data-tip]').forEach(b=>setTip(b,TIPS[b.dataset.tip]))}
+/* ================= Lesson 10.46 · the glass: the resting menu and the “⋯” button, in pt on the 402 × 874 pt screen ================= */
+/* ---------- theme: no selector, the system's setting. Every canvas color the drawing code names is the light one; in the dark theme the canvas swaps it for its row of this table ---------- */
+const DARKC={'#4f46e5':'#a5b4fc','#fbbf24':'#fcd34d','#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848','#cbd5e1':'#44516a','#fff':'#1b2431','#e0e7ff':'#2f3b63','#eef2ff':'#1f2a44','#c4b5fd':'#7c6bd6','#f9fafb':'#ccd2dc','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc',
+  '#2563eb':'#60a5fa','#f97316':'#fdba74','#14b8a6':'#5eead4','#f43f5e':'#fda4af',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)','rgba(168,85,247,0.45)':'rgba(192,132,252,0.5)','rgba(221,214,254,0.86)':'rgba(72,56,112,0.9)',
+  '#3730a3':'#c7d2fe','#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4','#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd','#be123c':'#fda4af','#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74','#075985':'#7dd3fc','#d97706':'#fbbf24','#047857':'#6ee7b7','#6d28d9':'#c4b5fd'};
+(function(){const D=()=>document.documentElement.dataset.theme==='dark';
+  for(const k of ['fillStyle','strokeStyle']){const ds=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,k);
+    Object.defineProperty(CanvasRenderingContext2D.prototype,k,{get:ds.get,set(v){ds.set.call(this,(D()&&typeof v==='string'&&DARKC[v.toLowerCase()])||v)},configurable:true})}})();
+const COL={glass:'#a855f7',fill:'#f3e8ff',screen:'#f8fafc',P:'#fde047',A:'#2563eb',B:'#f97316',D:'#14b8a6',E:'#f43f5e',Q:'#c084fc',K:'#94a3b8',T:'#a5b4fc',rim:'#e0e7ff',out:'#4f46e5',ask:'#dc2626',ink:'#111827',halo:'rgba(17,24,39,0.92)'};
+const COLT={A:'#1d4ed8',B:'#9a3412',D:'#0f766e',E:'#be123c'};
+const MENU={kind:'rr',c:[238.8,742.6],half:[130.5,94],r:36};   /* measured on a screen recording of Safari, good to about ±4 pt */
+const BTN={kind:'circle',c:[342.3,809.6],r:25};
+const P0=[126.06,660.28],STEP0=0.5;
+const r2=v=>Math.round(v*100)/100;
+const EDGE={left:'left edge',right:'right edge',top:'top edge',bottom:'bottom edge'};
+/* sd: the distance to the outline, minus inside */
+function sdOf(S,x,y){
+  if(S.kind==='circle')return Math.hypot(x-S.c[0],y-S.c[1])-S.r;
+  const qx=Math.abs(x-S.c[0])-(S.half[0]-S.r),qy=Math.abs(y-S.c[1])-(S.half[1]-S.r);
+  if(qx>0&&qy>0)return Math.hypot(qx,qy)-S.r;
+  return Math.max(qx,qy)-S.r}
+/* the part of the outline nearest to a point, and the exact direction straight out there (drawn as Q; never used for outward) */
+function whereOf(S,x,y){
+  if(S.kind==='circle'){const dx=x-S.c[0],dy=y-S.c[1],d=Math.hypot(dx,dy);return{part:'circle',C:S.c,r:S.r,out:d>1e-9?[dx/d,dy/d]:[0,-1]}}
+  const sx=x<S.c[0]?-1:1,sy=y<S.c[1]?-1:1,ix=S.half[0]-S.r,iy=S.half[1]-S.r,qx=Math.abs(x-S.c[0])-ix,qy=Math.abs(y-S.c[1])-iy;
+  if(qx>0&&qy>0){const d=Math.hypot(qx,qy);return{part:'corner',C:[R12(S.c[0]+sx*ix),R12(S.c[1]+sy*iy)],r:S.r,out:[sx*qx/d,sy*qy/d]}}
+  if(qx>=qy)return{part:sx<0?'left':'right',edge:R12(S.c[0]+sx*S.half[0]),out:[sx,0]};
+  return{part:sy<0?'top':'bottom',edge:R12(S.c[1]+sy*S.half[1]),out:[0,sy]}}
+/* Signed distance and the quantities used to explain it. */
+function distanceSample(S,p){
+  const w=whereOf(S,...p);
+  const legs=w.C?p.map((v,i)=>R12(Math.abs(v-w.C[i]))):null;
+  const sq=legs?.map(v=>R12(v*v));
+  const sum=sq?R12(sq[0]+sq[1]):null;
+  const d=sq?Math.sqrt(sum):Math.abs(p[w.part==='top'||w.part==='bottom'?1:0]-w.edge);
+  return {p,w,legs,sq,sum,d,sd:sdOf(S,...p)};
+}
+function sampleLines(c,n){
+  if(!c.legs){
+    const i=c.w.part==='top'||c.w.part==='bottom'?1:0;
+    const [a,b]=[c.p[i],c.w.edge].sort((x,y)=>y-x);
+    return [equation(`Straight distance from ${n} to the ${EDGE[c.w.part]}`,`${KN(f(a))} − ${KN(f(b))}`,c.d,[],' pt',f,'distance'),
+      `${f(c.sd)} pt${resultLabel(`Signed distance at ${n}`,'signed')}`];
+  }
+  const [x,y]=c.legs,[xx,yy]=c.sq;
+  return [
+    equation('Sideways gap from K',distanceExpression(c.p[0],c.w.C[0]),x,[],' pt'),
+    equation('Vertical gap from K',distanceExpression(c.p[1],c.w.C[1]),y,[],' pt'),
+    equation('Sideways gap squared',`${f(x)} × ${f(x)}`,xx),
+    equation('Vertical gap squared',`${f(y)} × ${f(y)}`,yy),
+    equation('Sum of squares',`${f(xx)} + ${f(yy)}`,c.sum),
+    equation(`Straight distance from K to ${n}`,`√${f(c.sum)}`,c.d,[],' pt',f,'distance'),
+    equation(`Signed distance at ${n}`,`${f(c.d)} − ${KN(f(c.w.r))}`,c.sd,[c.d],' pt',f,'signed')
+  ];
+}
+function measure(S,P,step,nm='P'){
+  const pts={A:[R12(P[0]-step),P[1]],B:[R12(P[0]+step),P[1]],D:[P[0],R12(P[1]-step)],E:[P[0],R12(P[1]+step)]};
+  const c={P:distanceSample(S,P)};
+  for(const n of ['A','B','D','E'])c[n]=distanceSample(S,pts[n]);
+  const gap=2*step,chX=c.B.sd-c.A.sd,chY=c.E.sd-c.D.sd,gx=chX/gap,gy=chY/gap;
+  const len=Math.hypot(gx,gy),out=len===0?[0,0]:[gx/len,gy/len];
+  const Q=P.map((v,i)=>v-c.P.w.out[i]*c.P.sd);
+  return {S,P,nm,step,pts,c,gap,chX,chY,gx,gy,len,out,Q};
+}
+function pairLines(M,axis){
+  const x=axis==='x',a=x?'A':'D',b=x?'B':'E',first=M.c[a].sd,last=M.c[b].sd;
+  const change=x?M.chX:M.chY,rate=x?M.gx:M.gy;
+  return [
+    equation(`Sample gap from ${a} to ${b}`,`${KN(M.step.toFixed(2))} + ${KN(M.step.toFixed(2))}`,M.gap,[],' pt',display2,'distance'),
+    equation(`Signed-distance change from ${a} to ${b}`,`${op(last,true)} − ${op(first,true)}`,change,[first,last],' pt',f,'change'),
+    equation(`${x?'Rightward':'Downward'} rate near ${M.nm} (sd change per pt)`,`${f(change)} ÷ ${display2(M.gap)}`,rate,[change],'',f,'rate')
+  ];
+}
+function lengthLines(M){
+  const x2=M.gx*M.gx,y2=M.gy*M.gy,sum=x2+y2;
+  return [
+    equation('x part squared',`${op(M.gx,true)} × ${op(M.gx,true)}`,x2,[M.gx]),
+    equation('y part squared',`${op(M.gy,true)} × ${op(M.gy,true)}`,y2,[M.gy]),
+    equation('Sum of squares',`${f(x2)} + ${f(y2)}`,sum,[x2,y2]),
+    equation('Length of the arrow before scaling',`√${f(sum)}`,M.len,[sum],'',f,'arrow')
+  ];
+}
+const arrowTxt=(name,xy)=>`${name} ${rel(...xy)} ${pt(...xy)}`;
+function unitLines(M){
+  if(M.len===0)return ['Length is 0. Return (0, 0).'];
+  return [
+    ...M.out.map((v,i)=>{
+      const part=i===0?M.gx:M.gy;
+      return equation(`${i===0?'x':'y'} part of outward`,`${op(part,true)} ÷ ${KN(f(M.len))}`,v,[part,M.len],'',f,'arrow');
+    }),
+    `${exact(M.out[0])&&exact(M.out[1])?'':'≈ '}${pt(...M.out)}${resultLabel('Outward arrow, length 1','arrow')}`
+  ];
+}
+const insideWords=sd=>sd===0?'on the outline':`${exact(sd)?'':'about '}${f(Math.abs(sd))} pt ${sd<0?'inside':'outside'} the glass`;
+
+/* ================= drawing: flat pictures of the screen, in pt ================= */
+function mkView(cv,ox,oy,s){return{cv,ctx:cv.getContext('2d'),ox,oy,s,X:x=>(x-ox)*s,Y:y=>(y-oy)*s,ux:px=>ox+px/s,uy:py=>oy+py/s}}
+const zoomView=(cv,P,s,px,py)=>mkView(cv,P[0]-px/s,P[1]-py/s,s);
+function begin(V){const c=V.ctx;c.setTransform(1,0,0,1,0,0);c.setLineDash([]);c.globalAlpha=1;c.fillStyle=COL.screen;c.fillRect(0,0,V.cv.width,V.cv.height);c.__placed=[]}
+const reserve=(c,x,y,r)=>c.__placed.push({x:x-r,y:y-r,w:2*r,h:2*r,t:'\u0000'});
+const reserveBox=(c,x,y,w,h)=>c.__placed.push({x,y,w,h,t:'\u0000'});
+/* a label that is drawn only where it covers nothing placed before it */
+function plateIf(c,t,x,y,size,align,color){c.font=`600 ${size}px -apple-system,"Segoe UI",Roboto,sans-serif`;const w=c.measureText(t).width,h=size+8,x0=align==='right'?x-w:align==='center'?x-w/2:x;
+  if(x0<8||x0+w>c.canvas.width-8||y-h/2<4||y+h/2>c.canvas.height-4)return false;
+  if(c.__placed.some(r=>x0-7<r.x+r.w&&r.x<x0+w+7&&y-h/2-2<r.y+r.h&&r.y<y+h/2+2))return false;
+  plate(c,t,x,y,size,align,color);return true}
+function shapePath(V,S,inset=0){const c=V.ctx;c.beginPath();
+  if(S.kind==='circle'){const r=S.r-inset;if(r<=0)return false;c.arc(V.X(S.c[0]),V.Y(S.c[1]),r*V.s,0,Math.PI*2);return true}
+  const hx=S.half[0]-inset,hy=S.half[1]-inset;if(hx<=0||hy<=0)return false;
+  c.roundRect(V.X(S.c[0]-hx),V.Y(S.c[1]-hy),2*hx*V.s,2*hy*V.s,Math.max(S.r-inset,0)*V.s);return true}
+function drawGlass(V,S,a=1){const c=V.ctx;if(shapePath(V,S)){c.globalAlpha=a;c.fillStyle=COL.fill;c.fill();c.globalAlpha=1}}
+function drawOutline(V,S,w=3){const c=V.ctx;if(shapePath(V,S)){c.lineWidth=w;c.strokeStyle=COL.glass;c.lineJoin='round';c.stroke()}}
+/* a small picture of the bottom of the screen, with a red dot at P */
+const LOC={s:0.42,w:Math.round(402*0.42),h:Math.round(250*0.42),bw:Math.round(402*0.42)+10,bh:Math.round(250*0.42)+30};
+function locator(V,x0,y0,S,P,nm='P'){const c=V.ctx,s=LOC.s,L={ctx:c,s,X:x=>x0+5+x*s,Y:y=>y0+24+(y-624)*s};
+  c.fillStyle='#fff';c.strokeStyle='#111827';c.lineWidth=1.1;c.beginPath();c.roundRect(x0,y0,LOC.bw,LOC.bh,5);c.fill();c.stroke();
+  c.font='600 11.5px -apple-system,"Segoe UI",Roboto,sans-serif';c.fillStyle='#334155';c.textAlign='left';c.textBaseline='middle';c.fillText('bottom of the screen · red: '+nm,x0+6,y0+12);
+  c.fillStyle=COL.screen;c.fillRect(x0+5,y0+24,LOC.w,LOC.h);c.strokeStyle='#94a3b8';c.lineWidth=1;c.strokeRect(x0+5,y0+24,LOC.w,LOC.h);
+  shapePath(L,S);c.fillStyle=COL.fill;c.fill();c.lineWidth=1.4;c.strokeStyle=COL.glass;c.stroke();
+  c.beginPath();c.arc(L.X(P[0]),L.Y(P[1]),4,0,7);c.fillStyle=COL.ask;c.fill();c.lineWidth=1.5;c.strokeStyle='#fff';c.stroke()}
+/* tooltips of the points */
+const SYS='pt from the screen’s top-left corner: x to the right, y toward the bottom';
+const tipP=M=>`<b>${M.nm} = ${pt(...M.P)} pt</b>. The marked pixel is ${insideWords(M.c.P.sd)}.`;
+const NB={A:'to the left of',B:'to the right of',D:'above',E:'below'};
+const tipN=(M,n)=>`<b>${n} = ${pt(...M.pts[n])} pt</b>. This sample is ${M.step.toFixed(2)} pt ${NB[n]} ${M.nm}. ${value('Signed distance',M.c[n].sd,' pt')}.`;
+const tipQ=M=>`<b>${arrowTxt('Q',M.Q)} pt</b>. A nearest point of the outline to ${M.nm}. ${value('Distance',Math.abs(M.c.P.sd),' pt')}.`;
+
+function drawSampleDistances(V,M,names){
+  const [cx,cy]=M.c.P.w.C,kx=V.X(cx),ky=V.Y(cy);
+  const ends=names.map(n=>[V.X(M.pts[n][0]),V.Y(M.pts[n][1]),COL[n]]);
+  for(const [x,y] of ends)thin(V.ctx,kx,ky,x,y,COL.halo,4.8);
+  for(const [x,y,color] of ends)thin(V.ctx,kx,ky,x,y,color,2.2);
+}
+
+/* ---------- the enlarged picture around P ---------- */
+function zoomScene(V,st,M,o={}){const c=V.ctx,X=V.X,Y=V.Y,W=V.cv.width,H=V.cv.height,S=M.S,P=M.P,sh=o.show||{},px=X(P[0]),py=Y(P[1]),sdP=M.c.P.sd,u=M.c.P.w.out,has=M.len>0,out=sh.rawArrow?[M.gx,M.gy]:M.out,L=V.s,sp=M.step*V.s;
+  begin(V);clearPts(st);drawGlass(V,S);
+  /* thin curves: pixels equally far from the outline, 1 pt apart */
+  if(o.contours!==false){let lo=1e9,hi=-1e9;for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const v=sdOf(S,V.ux(W*i/4),V.uy(H*j/4));lo=Math.min(lo,v);hi=Math.max(hi,v)}
+    for(let d=Math.ceil(-hi)-1;d<=Math.floor(-lo)+1;d++){if(d===0||!shapePath(V,S,d))continue;c.lineWidth=1.2;c.strokeStyle=d>0?'#c4b5fd':'#cbd5e1';c.stroke()}}
+  drawOutline(V,S,4);
+  /* what this state holds */
+  const qx=X(M.Q[0]),qy=Y(M.Q[1]),far=Math.abs(sdP)>0.2,dq=Math.hypot(qx-px,qy-py),short=has&&!sh.rawArrow&&Math.abs(M.len-1)>0.004,ar=sh.arrow&&has,lenTxt=value(`${M.nm} to Q`,Math.abs(sdP),' pt');
+  const lg=(o.legend||[SYS,`enlarged: 1 pt = ${f(V.s)} px · thin curves: pixels equally far from the outline, 1 pt apart`]).slice();
+  const nl=lg.length+(sh.Q&&far?1:0)+(ar&&short?1:0),top0=H-15-25*(nl-1)-13;      /* the legend's upper side when it has every line it may get */
+  const qSeen=sh.Q&&far&&qx>12&&qy>12&&qx<W-12&&qy<top0-12,qNear=qSeen&&dq<200;   /* Q close to P: a short tag at Q, its name in the legend */
+  if(sh.Q&&far&&!qSeen)lg.push(`Q, the nearest point of the outline, is outside this picture · ${lenTxt}`);
+  else if(qNear)lg.push(`Q: the nearest point of the outline · ${lenTxt}`);
+  if(ar&&short)lg.push(`Amber: original arrow · ${value('length',M.len)}. Purple: outward · length = 1.`);
+  const top=H-15-25*(lg.length-1)-13,qIn=qSeen;
+  const ns=['A','B','D','E'].filter(n=>sh[n]),nb=ns.map(n=>[X(M.pts[n][0]),Y(M.pts[n][1])]);
+  const qDot=qIn&&dq>19&&nb.every(([x,y])=>Math.hypot(qx-x,qy-y)>16);  /* Q gets its own dot unless it sits on another point */
+  const locTL=u[0]>0.25&&u[1]<-0.1,loc=o.locator?{x:locTL?6:W-LOC.bw-6,y:6}:null;if(loc)reserveBox(c,loc.x-3,loc.y-3,LOC.bw+6,LOC.bh+6);
+  reserve(c,px,py,13);nb.forEach(([x,y])=>reserve(c,x,y,10));if(qDot)reserve(c,qx,qy,10);
+  const tip=has?[P[0]+out[0],P[1]+out[1]]:null,tx=tip?X(tip[0]):0,ty=tip?Y(tip[1]):0;if(sh.T&&tip)reserve(c,tx,ty,10);
+  /* lines and arrows */
+  if(sh.Q&&far)thin(c,px,py,qx,qy,'#334155',2);
+  if(o.sampleDistances)drawSampleDistances(V,M,ns);
+  if(qIn&&!qDot){c.beginPath();c.arc(qx,qy,5,0,7);c.fillStyle=COL.Q;c.fill();c.lineWidth=2;c.strokeStyle='#111827';c.stroke()}
+  let kEnd=null;if(o.toK){const C=M.c.P.w.C,dx=X(C[0])-px,dy=Y(C[1])-py,D=Math.hypot(dx,dy);let t=D;for(const [a,d,lo,hi] of [[px,dx/D,14,W-14],[py,dy/D,14,top-14]]){if(d<0)t=Math.min(t,(lo-a)/d);if(d>0)t=Math.min(t,(hi-a)/d)}
+    kEnd=[px+dx/D*t,py+dy/D*t];thin(c,px,py,kEnd[0],kEnd[1],'#94a3b8',2)}
+  if(sh.A&&sh.B)thin(c,X(M.pts.A[0]),py,X(M.pts.B[0]),py,'#64748b',2);
+  if(sh.D&&sh.E)thin(c,px,Y(M.pts.D[1]),px,Y(M.pts.E[1]),'#64748b',2);
+  if(sh.compareMoves)drawMoveComparison(V,st);
+  if(ar){arrow(c,px,py,tx,ty,COL.out,4.5,sh.T?26:15);if(short)arrow(c,px,py,X(P[0]+M.gx),Y(P[1]+M.gy),'#fbbf24',2.2,10)}
+  if(sh.ask){c.lineWidth=3;c.strokeStyle=COL.ask;c.beginPath();c.arc(px,py,V.s,0,7);c.stroke()}
+  /* the legend, then the labels of the points */
+  lg.forEach((t,i)=>plate(c,t,8,H-15-25*(lg.length-1-i),14,'left','#334155'));
+  const perp=ar&&(Math.abs(out[0])>0.85||Math.abs(out[1])>0.85)&&sp>=L-12;      /* the arrow ends at or before a neighbor: its label goes beside it */
+  const toward=(dx,dy)=>ar&&!perp&&out[0]*dx+out[1]*dy>0.85,lab=(n,x,y,al)=>plate(c,o.nText?o.nText(n):`${n} · ${value('sd',M.c[n].sd)}`,x,y,14,al,COLT[n]);
+  if(sh.A)lab('A',X(M.pts.A[0])-14,py-(toward(-1,0)?26:0),'right');
+  if(sh.B)lab('B',X(M.pts.B[0])+14,py-(toward(1,0)?26:0),'left');
+  {const dl=ar&&out[0]>0.2&&out[1]<-0.2,el=o.gap==='y'||(ar&&out[0]>0.2&&out[1]>0.2),up=ar&&out[1]>0.2;
+    if(sh.D)lab('D',px+(dl?-14:14),Y(M.pts.D[1])-4,dl?'right':'left');
+    if(sh.E)lab('E',px+(el?-14:14),Y(M.pts.E[1])+(o.gap==='y'?12:4),el?'right':'left');
+    const label=`${M.nm} · ${value('sd',M.c.P.sd)}`;
+    if(o.gap==='x')plate(c,label,px+14,py-27,14,'left',COL.ink);
+    else plate(c,label,px-14,py+(up?-30:30),14,'right',COL.ink)}
+  if(o.gap==='x')plate(c,'A to B · 0.50 + 0.50 = 1.00 pt',px+14,py-54,14);
+  if(o.gap==='y')plate(c,'D to E · 0.50 + 0.50 = 1.00 pt',px-30,py+90,14,'right');
+  if(sh.Q&&far){const sg=sdP<0?1:-1,flat=Math.abs(u[0])>0.9,al=sg*u[0]<-0.2?'right':sg*u[0]>0.2?'left':'center';
+    if(qIn&&!qNear){plate(c,o.qLabel||'Q: the nearest point of the outline',qx+sg*u[0]*26,qy+sg*u[1]*26,13,al,'#6b21a8');
+      plate(c,lenTxt,(px+qx)/2+(flat?0:-14),(py+qy)/2+(flat?-18:6),13,flat?'center':'right','#334155')}
+    else if(qIn&&qDot)plate(c,'Q',qx+sg*u[0]*22,qy+sg*u[1]*22,13,al,'#6b21a8')}
+  /* the thick curve gets its name where the nearest point of the outline is in the picture */
+  if(far&&qx>12&&qy>12&&qx<W-12&&qy<top-12)for(const d of[130,-130,190,-190,250,-250]){if(plateIf(c,'the outline',qx-u[1]*d,qy+u[0]*d,12.5,'center','#6b21a8'))break}
+  if(ar){const txt=o.arrowLabel||roundedArrow('Outward',M.out);
+    if(perp&&Math.abs(out[0])>0.85)plate(c,txt,px+out[0]*L/2,py-26,13.5,'center','#3730a3');
+    else if(perp)plate(c,txt,px-14,py+out[1]*L/2+(out[1]<0?-8:8),13.5,'right','#3730a3');
+    else plate(c,txt,tx+out[0]*18,ty+out[1]*22,13.5,out[0]<-0.2?'right':out[0]>0.2?'left':'center','#3730a3')}
+  if(sh.T&&tip)plate(c,`T · ${value('sd',o.sdT)}`,tx+14,ty-2,14,'left','#3730a3');
+  if(sh.ask)plate(c,'red circle: every point 1 pt from P',px-V.s*0.72-12,py-V.s*0.72-14,14,'right',COL.ask);
+  if(kEnd)plate(c,`${value('To K, the button’s center',M.c.P.d,' pt')}`,(px+kEnd[0])/2+16,(py+kEnd[1])/2-4,13,'left','#475569');
+  /* names on the thin curves, where they cross a line beside P */
+  if(o.curveLabels!==false){const pp=[[-u[1],u[0]],[u[1],-u[0]]].map(v=>({v,a:[px+v[0]*o.rail,py+v[1]*o.rail]})).map(q=>({...q,sc:Math.min(q.a[0],W-q.a[0],q.a[1],top-q.a[1])-(loc&&q.a[0]>loc.x-40&&q.a[0]<loc.x+LOC.bw+40&&q.a[1]<loc.y+LOC.bh+40?400:0)})).sort((a,b)=>b.sc-a.sc)[0];
+    let prev=null,n=0;for(let k=-560;k<=560&&n<9;k+=1){const x=pp.a[0]+u[0]*k,y=pp.a[1]+u[1]*k;if(x<40||x>W-40||y<16||y>top-14){prev=null;continue}
+      const v=-sdOf(S,V.ux(x),V.uy(y));if(prev!==null&&Math.floor(v)!==Math.floor(prev)){const d=Math.max(Math.floor(v),Math.floor(prev));if(plateIf(c,d===0?'the outline':d>0?`${d} pt inside`:`${-d} pt outside`,x,y,12.5,'center','#6d28d9'))n++}prev=v}}
+  if(loc)locator(V,loc.x,loc.y,S,P);
+  /* the points */
+  ns.forEach((n,i)=>addPt(st,nb[i][0],nb[i][1],COL[n],tipN(M,n),`Point ${n}`,{small:true}));
+  if(qDot)addPt(st,qx,qy,COL.Q,tipQ(M),'Point Q',{small:true});else if(qIn)addLab(st,'Q',tipQ(M));   /* Q too near another dot for its own: its label still opens its popup */
+  if(sh.T&&tip)addPt(st,tx,ty,COL.T,o.tipT,'Point T',{small:true});
+  addPt(st,px,py,COL.P,o.pTip||tipP(M),'Point '+M.nm,o.move?{move:o.move,keys:o.keys,key:o.key||'zp'}:{})}
+
+/* ---------- the whole menu ---------- */
+const mapView=cv=>mkView(cv,16,636.6,2);        /* 380 × 210 pt of the screen */
+function menuMap(V,st,legend){const c=V.ctx;begin(V);clearPts(st);drawGlass(V,MENU);drawOutline(V,MENU,3.5);
+  legend.forEach((t,i)=>plate(c,t,8,15+24*i,14,'left','#334155'))}
+const MAPLEG=['pt from the screen’s','top-left corner:','x to the right,','y toward the bottom','1 pt = 2 px'];
+
+const M0=measure(MENU,P0,STEP0),K0=M0.c.P.w.C;
+const RIM_PIXEL=measure(MENU,[122.916,656.088],STEP0,'R');  /* named P in Lesson 10.47 */
+const RIGHT_RIM_PIXEL=measure(MENU,[R12(2*MENU.c[0]-RIM_PIXEL.P[0]),RIM_PIXEL.P[1]],STEP0,'R′');
+const RIM={width:1.20,gray:0.10,lamp:[-0.48,-0.60],ambient:0.40,strength:0.125};  /* 10.47's settings. The outward arrow has no height part. */
+const SAME_DEPTH=measure(MENU,[R12(K0[0]-M0.c.P.legs[1]),R12(K0[1]-M0.c.P.legs[0])],STEP0,'P′');
+const LEFT_MOVE=[-1,0];
+const DIAGONAL_MOVE=[M0.gx,M0.gy].map(rate=>Number(rate.toFixed(2)));
+const endOfMove=move=>P0.map((p,i)=>R12(p+move[i]));
+const LEFT_END=distanceSample(MENU,endOfMove(LEFT_MOVE));
+const DIAGONAL_END=endOfMove(DIAGONAL_MOVE);
+const DIAGONAL_REMAINDER=Math.hypot(DIAGONAL_END[0]-M0.Q[0],DIAGONAL_END[1]-M0.Q[1]);
+const S0=[164.3,704.6],MS=measure(MENU,S0,STEP0,'S');
+const U=[257,654.2],V0=[257,653.2],W0=[258,654.2];
+const TOP=R12(MENU.c[1]-MENU.half[1]),LEFT=R12(MENU.c[0]-MENU.half[0]);
+const ARW=14,ZW=[520,460,90],ZT=[380,195];
+const SAMPLE_PAIRS={x:['A','B'],y:['D','E']};
+const pointTip=(n,p,description)=>`<b>${n} = ${pt(...p)} pt</b> (${SYS}). ${description}`;
+const shapeTip=pointTip('K',K0,'The center of the circle that rounds this corner. Its radius is 36 pt.');
+const display2=x=>x.toFixed(2).replace('-','−');
+function roundedArrow(name,xy){
+  if(xy.every(x=>Math.abs(x-Number(x.toFixed(2)))<1e-10))return `${name} = ${pt(...xy)}`;
+  return `${name} ≈ (${xy.map(display2).join(', ')})`;
+}
+const scaleLabel=V=>`Enlarged · 1 screen pt = ${f(V.s)} drawing px`;
+
+function rimPreviewGray(M){
+  const sd=M.c.P.sd,t=clamp(1+sd/RIM.width,0,1);
+  const band=sd>0?0:t*t*(3-2*t);
+  const [nx,ny]=M.out,[lx,ly]=RIM.lamp;
+  const alignment=Math.abs(nx*lx+ny*ly);
+  const light=RIM.ambient+(1-RIM.ambient)*alignment;
+  return RIM.gray+RIM.strength*band*light;
+}
+const RIM_CASES=[
+  {pixel:RIM_PIXEL,side:'Top left',color:COL.D},
+  {pixel:RIGHT_RIM_PIXEL,side:'Top right',color:COL.B}
+];
+function drawRimPreview(){
+  const V=mkView($('ideaCv'),16,622,2),{ctx:c,X,Y}=V,st=$('ideaStage');
+  menuMap(V,st,MAPLEG);
+  const lampX=X(MENU.c[0]),lampY=Y(MENU.c[1]);
+  arrow(c,lampX,lampY,lampX+120*RIM.lamp[0],lampY+120*RIM.lamp[1],'#d97706',3.5,14);
+  plate(c,'Lamp direction on the screen',lampX+14,lampY-35,14,'left','#92400e');
+  plate(c,'Outward arrows enlarged · drawn 14 pt long',lampX,lampY+40,14,'center','#3730a3');
+  RIM_CASES.forEach(({pixel:M,side,color},i)=>{
+    const [px,py]=M.P,x=X(px),y=Y(py),[dx,dy]=M.out,gray=rimPreviewGray(M);
+    arrow(c,x,y,X(px+ARW*dx),Y(py+ARW*dy),COL.out,3.5,12);
+    plate(c,`${M.nm} · ${side.toLowerCase()}`,x+(i===0?16:-16),y+24,15,i===0?'left':'right');
+    addPt(st,x,y,color,tipP(M),`Point ${M.nm}`,{small:true});
+    const start=36+i*380;
+    plate(c,`${M.nm} · ${side.toLowerCase()} · ${display2(-M.c.P.sd)} pt inside`,start+143,468,14,'center');
+    [[RIM.gray,`Start ${display2(RIM.gray)}`],[gray,`Lit ≈ ${gray.toFixed(3)}`]].forEach(([shade,label],j)=>{
+      const left=start+j*160,w=126,y=489,h=61,channel=Math.round(shade*255);
+      c.fillStyle=`rgb(${channel},${channel},${channel})`;
+      c.fillRect(left,y,w,h);
+      c.strokeStyle='#64748b';c.lineWidth=1.5;c.strokeRect(left,y,w,h);
+      plate(c,label,left+w/2,569,14,'center');
+    });
+    arrow(c,start+134,520,start+153,520,'#64748b',2,7);
+  });
+}
+
+function drawMoveComparison(V,st){
+  const {ctx:c,X,Y}=V,px=X(P0[0]),py=Y(P0[1]);
+  const leftX=X(LEFT_END.p[0]),midX=X(M0.pts.A[0]),dx=X(DIAGONAL_END[0]),dy=Y(DIAGONAL_END[1]);
+  const qx=X(M0.Q[0]),qy=Y(M0.Q[1]);
+  line(c,px,py,px,dy,'#0f766e',2.4);
+  line(c,px,dy,dx,dy,'#0f766e',2.4);
+  arrow(c,px,py,leftX,py,'#d97706',4,14);
+  arrow(c,px,py,dx,dy,COL.out,4,14);
+  plate(c,'1 pt left',leftX-14,py,14,'right','#92400e');
+  plate(c,'A · halfway along Amber',midX,py+57,14,'center','#1d4ed8');
+  plate(c,'1 pt toward Q',dx-14,dy,14,'right','#3730a3');
+  plate(c,`Purple tip to Q · ${display2(DIAGONAL_REMAINDER)} pt`,(qx+dx)/2+16,(qy+dy)/2,14,'left','#3730a3');
+  plate(c,`${display2(-DIAGONAL_MOVE[0])} pt left`,(dx+px)/2,dy-24,14,'center','#0f766e');
+  plate(c,`${display2(-DIAGONAL_MOVE[1])} pt up`,px+14,(py+dy)/2,14,'left','#0f766e');
+  addPt(st,leftX,py,'#d97706',pointTip('End of the left move',LEFT_END.p,`${value('Signed distance',LEFT_END.sd,' pt')}.`),
+    'End of the left move',{compact:true,lab:'1 pt left'});
+  addPt(st,midX,py,COL.A,tipN(M0,'A'),'Point A',{small:true});
+  addPt(st,dx,dy,COL.out,pointTip('End of the diagonal move',DIAGONAL_END,`The tip is ${display2(DIAGONAL_REMAINDER)} pt short of Q.`),
+    'End of the diagonal move',{compact:true,lab:'1 pt toward Q'});
+}
+
+function heroMap(){
+  const V=mapView($('hero1')),st=$('hero1Stage'),c=V.ctx,x=V.X(P0[0]),y=V.Y(P0[1]);
+  menuMap(V,st,MAPLEG);
+  plate(c,'The menu’s glass',V.X(MENU.c[0]),V.Y(MENU.c[1]),17,'center','#6b21a8');
+  plate(c,'P',x+16,y+15,15);
+  addPt(st,x,y,COL.P,pointTip('P',P0,'The marked pixel inside the top-left corner of the glass.'),'Point P');
+}
+function heroZoom(){
+  const V=zoomView($('hero2'),P0,57,492,325),st=$('hero2Stage'),c=V.ctx;
+  begin(V);clearPts(st);drawGlass(V,MENU);drawOutline(V,MENU,4);
+  const px=V.X(P0[0]),py=V.Y(P0[1]),qx=V.X(M0.Q[0]),qy=V.Y(M0.Q[1]);
+  arrow(c,px,py,qx,qy,COL.out,4,15);
+  plate(c,'P',px+16,py+12,15);
+  plate(c,'Nearest point on the outline',qx-16,qy,15,'right','#6b21a8');
+  plate(c,'Shortest way out',(qx+px)/2+20,(qy+py)/2,15,'left','#3730a3');
+  plate(c,SYS,8,369,14);
+  plate(c,scaleLabel(V),8,397,14);
+  addPt(st,px,py,COL.P,pointTip('P',P0,'The same pixel as in the full menu picture.'),'Point P');
+  addPt(st,qx,qy,COL.Q,pointTip('Q',M0.Q,'The nearest point of the outline to P.'),'Point Q',{small:true,lab:'Nearest point'});
+}
+
+/* ================= Section 1 ================= */
+let st46=0;
+const stepChecks={directionCheck:false,lengthCheck:false};
+const prediction=$('prediction');
+const cornerView=()=>zoomView($('ideaCv'),P0,ZW[2],ZW[0],ZW[1]);
+function straightScene(){
+  const V=zoomView($('ideaCv'),U,62,356,484),st=$('ideaStage'),c=V.ctx;
+  const x=V.X(U[0]),y=V.Y(U[1]),edge=V.Y(TOP),vy=V.Y(V0[1]),wx=V.X(W0[0]);
+  begin(V);clearPts(st);drawGlass(V,MENU);drawOutline(V,MENU,4);
+  plate(c,'Straight top edge',x,edge-24,15,'center','#6b21a8');
+  line(c,x,edge,x,y,'#64748b',2);
+  arrow(c,x,y,x,vy,'#047857',4,12);
+  line(c,x-145,edge,x-145,y,'#047857',2);
+  line(c,x-153,edge,x-137,edge,'#047857',2);
+  line(c,x-153,y,x+1,y,'#047857',2);
+  plate(c,'U to the edge · 5.60 pt',x-145,(edge+y)/2,15,'center','#047857');
+  line(c,x+140,edge,x+140,vy,'#3730a3',2);
+  line(c,x+132,edge,x+148,edge,'#3730a3',2);
+  line(c,x+1,vy,x+148,vy,'#3730a3',2);
+  plate(c,'V to the edge · 4.60 pt',x+140,(edge+vy)/2,15,'center','#3730a3');
+  plate(c,'1.00 pt up',x-14,(y+vy)/2,14,'right','#047857');
+  plate(c,'U · start',x-14,y+20,15,'right');
+  plate(c,'V · after moving up',x+14,vy-16,15,'left','#3730a3');
+  addPt(st,x,y,COL.P,pointTip('U',U,'The start of the straight-edge example, 5.60 pt from the top edge.'),'Point U');
+  addPt(st,x,vy,COL.T,pointTip('V',V0,'The end of the 1.00 pt move toward the edge, 4.60 pt from the top edge.'),'Point V',{small:true});
+  if(prediction.open){
+    arrow(c,x,y,wx,y,'#d97706',4,12);
+    line(c,wx+210,edge,wx+210,y,'#d97706',2);
+    line(c,wx+202,edge,wx+218,edge,'#d97706',2);
+    line(c,wx,y,wx+218,y,'#d97706',2);
+    plate(c,'W · after moving right',wx+14,y+20,15,'left','#92400e');
+    plate(c,'W to the edge · 5.60 pt',wx+210,(edge+y)/2+44,15,'center','#92400e');
+    addPt(st,wx,y,'#d97706',pointTip('W',W0,'The end of the 1.00 pt move to the right, still 5.60 pt from the top edge.'),'Point W',{small:true});
+  }
+  plate(c,SYS,8,568,14);plate(c,scaleLabel(V),8,596,14);
+}
+function straightOverview(){
+  const V=mapView($('ovCv')),st=$('ovStage'),c=V.ctx,x=V.X(U[0]),y=V.Y(U[1]);
+  menuMap(V,st,MAPLEG);
+  plate(c,'U · just below the top edge',x+16,y+20,14);
+  addPt(st,x,y,COL.P,pointTip('U',U,'The straight-edge example is here on the menu.'),'Point U',{small:true});
+}
+function sameDepthOverview(){
+  const V=mkView($('ovCv'),96,642,8),{ctx:c,X,Y}=V,st=$('ovStage');
+  begin(V);clearPts(st);drawGlass(V,MENU);drawOutline(V,MENU,4);
+  const kx=X(K0[0]),ky=Y(K0[1]),radius=M0.c.P.d*V.s,drawnLength=7;
+  halo(c,()=>c.arc(kx,ky,radius,Math.PI,1.5*Math.PI),'#0f766e',2.4);
+  plate(c,`Inner arc · ${value('sd',M0.c.P.sd,' pt')}`,kx+14,ky-radius,14,'left','#0f766e');
+  for(const [M,color] of [[M0,COL.P],[SAME_DEPTH,COL.E]]){
+    const [x,y]=M.P,px=X(x),py=Y(y);
+    arrow(c,px,py,X(x+drawnLength*M.gx),Y(y+drawnLength*M.gy),COL.out,3,12);
+    plate(c,roundedArrow(`${M.nm} · arrow`,[M.gx,M.gy]),px+16,py+9,14,'left','#3730a3');
+    addPt(st,px,py,color,tipP(M),`Point ${M.nm}`,{small:true});
+  }
+  plate(c,'K · center of both arcs',kx+14,ky-3,14);
+  addPt(st,kx,ky,COL.K,shapeTip,'Point K',{small:true});
+  plate(c,`Arrows enlarged × ${drawnLength}`,8,V.cv.height-40,14);
+  plate(c,`${SYS} · 1 screen pt = ${V.s} drawing px`,8,V.cv.height-14,14);
+}
+function cornerOverview(axis,showQ,Z){
+  const names=SAMPLE_PAIRS[axis];
+  const V=names?mkView($('ovCv'),101,646,8):mkView($('ovCv'),96,640,showQ?4.5:6);
+  const c=V.ctx,st=$('ovStage');
+  begin(V);clearPts(st);drawGlass(V,MENU);
+  const px=V.X(P0[0]),py=V.Y(P0[1]),kx=V.X(K0[0]),ky=V.Y(K0[1]);
+  c.strokeStyle='#64748b';c.lineWidth=1.4;c.beginPath();c.arc(kx,ky,MENU.r*V.s,0,2*Math.PI);c.stroke();
+  drawOutline(V,MENU,4);
+  c.strokeStyle='#111827';c.lineWidth=1.4;
+  c.strokeRect(V.X(Z.ux(0)),V.Y(Z.uy(0)),Z.cv.width*V.s/Z.s,Z.cv.height*V.s/Z.s);
+  if(!showQ){
+    line(c,kx,ky,px,ky,'#0f766e',2.6);
+    line(c,px,ky,px,py,'#0f766e',2.6);
+  }
+  if(names){
+    drawSampleDistances(V,M0,names);
+    names.forEach((n,i)=>{
+      const x=V.X(M0.pts[n][0]),y=V.Y(M0.pts[n][1]),side=i===0?-1:1;
+      thin(c,x,y,x+side*24,y+side*18,COLT[n],1.3);
+      plate(c,n,x+side*31,y+side*18,14,i===0?'right':'left',COLT[n]);
+      addPt(st,x,y,COL[n],tipN(M0,n),`Point ${n}`,{compact:true});
+    });
+    plate(c,`Left edge · x = ${display2(LEFT)} pt`,V.X(LEFT)+13,ky+11,14,'left','#6b21a8');
+    plate(c,`Top edge · y = ${display2(TOP)} pt`,kx+22,V.Y(TOP)-13,14,'left','#6b21a8');
+  }else line(c,kx,ky,px,py,'#64748b',2);
+  if(showQ){
+    const qx=V.X(M0.Q[0]),qy=V.Y(M0.Q[1]);
+    const ox=V.X(SAME_DEPTH.Q[0]),oy=V.Y(SAME_DEPTH.Q[1]);
+    const spx=V.X(SAME_DEPTH.P[0]),spy=V.Y(SAME_DEPTH.P[1]);
+    halo(c,()=>c.arc(kx,ky,M0.c.P.d*V.s,Math.PI,1.5*Math.PI),'#0f766e',2.4);
+    line(c,px,py,qx,qy,'#64748b',2);
+    line(c,kx,ky,ox,oy,'#d97706',2);
+    plate(c,'Q',qx-14,qy-3,14,'right','#6b21a8');
+    plate(c,'Q′',ox-14,oy+7,14,'right','#92400e');
+    plate(c,'P′',spx-14,spy+21,14,'right','#92400e');
+    plate(c,`K to P · ${display2(M0.c.P.d)} pt`,(px+kx)/2+22,(py+ky)/2+6,14,'left','#334155');
+    plate(c,`Corner circle · K to Q is ${f(MENU.r)} pt`,kx+68,ky-68,14,'left','#6b21a8');
+    addPt(st,qx,qy,COL.Q,tipQ(M0),'Point Q',{small:true});
+    addPt(st,spx,spy,COL.E,tipP(SAME_DEPTH),'Point P′',{small:true});
+    addPt(st,ox,oy,'#d97706',pointTip('Q′',SAME_DEPTH.Q,`The closest point on the outline to P′, ${display2(-SAME_DEPTH.c.P.sd)} pt away.`),'Point Q′',{small:true});
+  }
+  plate(c,'Frame shows the enlarged area',px+60,py-32,14,'left');
+  plate(c,'P',px+11,py-31,15);
+  plate(c,'K · center of the corner’s circle',kx+16,ky-12,15);
+  if(!showQ){
+    plate(c,'Sideways gap', (px+kx)/2,ky+20,14,'center','#0f766e');
+    plate(c,'Vertical gap',px-14,(py+ky)/2,14,'right','#0f766e');
+    plate(c,'Corner radius · 36 pt',kx+68,ky-68,14,'left','#6b21a8');
+  }
+  plate(c,`${SYS} · 1 screen pt = ${V.s} drawing px`,8,V.cv.height-14,14);
+  addPt(st,px,py,COL.P,tipP(M0),'Point P',{small:true,compact:!!names});
+  addPt(st,kx,ky,COL.K,shapeTip,'Point K',{small:true});
+}
+function betweenOverview(){
+  const V=mkView($('ovCv'),97,639,4),st=$('ovStage'),c=V.ctx,x=V.X(S0[0]),y=V.Y(S0[1]);
+  begin(V);clearPts(st);drawGlass(V,MENU);drawOutline(V,MENU,4);
+  line(c,V.X(LEFT),y,x,y,'#0f766e',3);
+  line(c,x,V.Y(TOP),x,y,'#0f766e',3);
+  plate(c,'56 pt to the left edge',(x+V.X(LEFT))/2,y-17,14,'center','#0f766e');
+  plate(c,'56 pt to the top edge',x+15,(y+V.Y(TOP))/2,14,'left','#0f766e');
+  plate(c,'S',x+16,y+15,15);
+  plate(c,`${SYS} · 1 screen pt = 4 drawing px`,8,V.cv.height-18,14);
+  addPt(st,x,y,COL.P,tipP(MS),'Point S');
+}
+function zoomOptions(V){
+  return {contours:false,curveLabels:false,legend:[SYS,scaleLabel(V)]};
+}
+function ideaZoom(){
+  $('ovStage').hidden=st46===5;
+  if(st46===0){straightScene();straightOverview();return}
+  if(st46===5){drawRimPreview();return}
+  const showingS=st46===4&&stepChecks.lengthCheck;
+  const V=showingS?zoomView($('ideaCv'),S0,150,400,380):cornerView(),opts=zoomOptions(V);
+  const axis=st46===1?'x':st46===2?'y':null;
+  const show=[
+    {A:1,B:1,Q:1},{D:1,E:1,Q:1},
+    stepChecks.directionCheck?{Q:1,compareMoves:1}:{arrow:1,rawArrow:1},
+    showingS?{A:1,B:1,D:1,E:1,arrow:1}:{arrow:1}
+  ][st46-1];
+  const M=showingS?MS:M0;
+  zoomScene(V,$('ideaStage'),M,{...opts,show,gap:axis,sampleDistances:!!axis,
+    arrowLabel:show.rawArrow?roundedArrow('Arrow at P',[M.gx,M.gy]):roundedArrow('Outward',M.out),
+    nText:showingS?n=>`${n} · ${value('sd',M.c[n].sd)} · ${EDGE[M.c[n].w.part]}`:null});
+  if(showingS)betweenOverview();
+  else if(st46===3&&!stepChecks.directionCheck)sameDepthOverview();
+  else cornerOverview(axis,show.compareMoves,V);
+}
+function sampleTable(M,axis){
+  const horizontal=axis==='x',names=SAMPLE_PAIRS[axis],i=horizontal?0:1;
+  const [[a,aa],[b,bb]]=names.map(n=>[n,M.c[n]]);
+  const [px,py]=P0;
+  const gap=(c,i)=>`${distanceExpression(c.p[i],K0[i])} = ${f(c.legs[i])}`;
+  const sq=(c,i)=>`${f(c.legs[i])} × ${f(c.legs[i])} = ${f(c.sq[i])}`;
+  const pos=(n,c,sign)=>`${KN(f(P0[i]))} ${sign} ${KN(STEP0.toFixed(2))} = ${numberTip('pos'+n,f(c.p[i]),`${axis} position of ${n}`)}`;
+  const rows=[
+    [`${axis} position (pt)`,pos(a,aa,'−'),pos(b,bb,'+')],
+    [horizontal?`y position (pt)`:`x position (pt)`,...names.map(()=>KN(f(horizontal?py:px)))],
+    ['Sideways gap from K (pt)',gap(aa,0),gap(bb,0)],
+    ['Vertical gap from K (pt)',gap(aa,1),gap(bb,1)],
+    ['Sideways gap squared',sq(aa,0),sq(bb,0)],
+    ['Vertical gap squared',sq(aa,1),sq(bb,1)],
+    ['Sum of squares',...([aa,bb].map(c=>`${f(c.sq[0])} + ${f(c.sq[1])} = ${f(c.sum)}`))],
+    [termPill('Straight distance from K to the sample (pt)','distance'),...([aa,bb].map(c=>`√${f(c.sum)} ${rel(c.d)} ${f(c.d)}`))],
+    [termPill('Signed distance at the sample (pt)','signed'),...([aa,bb].map(c=>`${f(c.d)} − ${KN(f(c.w.r))} ${rel(c.d,c.sd)} ${f(c.sd)}`))]
+  ];
+  return `<table class="trace"><tr><th scope="col">Sample ${a}</th><th scope="col">Sample ${b}</th><th scope="col">Name of result</th></tr>${rows.map(([label,x,y])=>`<tr><td class="mono">${x}</td><td class="mono">${y}</td><th scope="row">${label}</th></tr>`).join('')}</table>`;
+}
+function betweenEdgeTable(){
+  const rows=['A','B','D','E'].map(n=>{
+    const [x,y]=MS.pts[n],reading=MS.c[n];
+    const distances=[[x,LEFT,'left'],[y,TOP,'top']].map(([position,edge,side])=>{
+      const distance=display2(position-edge);
+      return `<td class="mono">${display2(position)} − ${display2(edge)} = ${reading.w.part===side?`<strong>${distance}</strong>`:distance}</td>`;
+    });
+    return `<tr><th scope="row">${n}</th>${distances.join('')}<td class="mono">${display2(reading.sd)}</td></tr>`;
+  });
+  return `<table class="trace"><tr><th scope="col">Sample</th><th scope="col">To the left edge (pt)</th><th scope="col">To the top edge (pt)</th><th scope="col">${termPill('Signed distance (pt)','signed')}</th></tr>${rows.join('')}</table>`;
+}
+function moveComparison(){
+  const rates=[M0.gx,M0.gy],axes=['sideways','up or down'];
+  const moves=[['Amber',LEFT_MOVE],['Purple',DIAGONAL_MOVE]];
+  const number=v=>v===0?'0':display2(v);
+  const change=v=>v>0?`+${display2(v)}`:number(v);
+  const rows=[],totals=[];
+  for(const [name,move] of moves){
+    const terms=move.map((amount,i)=>amount*rates[i]);
+    move.forEach((amount,i)=>{
+      const rate=rates[i],result=terms[i],factor=amount<0?`(${number(amount)})`:number(amount);
+      rows.push(`<tr><th scope="row">${name}, ${axes[i]}</th>
+        <td class="mono">${KN(number(amount))}</td><td class="mono">${KN(display2(rate))}</td>
+        <td class="mono">${factor} × (${display2(rate)}) ${amount===0?'=':rel(rate,result)} ${change(result)} pt</td></tr>`);
+    });
+    totals.push(equation(`${name} · estimated change in sd`,`${number(terms[0])} + ${number(terms[1])}`,
+      terms[0]+terms[1],terms,' pt',change,'change'));
+  }
+  return `<table class="trace"><tr><th>Drawn move</th><th>Move (pt)</th><th>${termPill('Rate (sd change per pt)','rate')}</th><th>${termPill('Estimated change in signed distance (pt)','change')}</th></tr>
+    ${rows.join('')}</table>${calc(totals)}`;
+}
+function amberReadings(){
+  return [['P',M0.c.P],['A',M0.c.A],['Amber’s tip',LEFT_END]].map(([name,reading])=>calc([
+    equation(`Straight distance from K to ${name}`,
+      `√(${display2(reading.legs[0])}² + ${display2(reading.legs[1])}²)`,reading.d,[],' pt',display2,'distance'),
+    equation(`Signed distance at ${name}`,`${display2(reading.d)} − ${f(MENU.r)}`,reading.sd,[reading.d],' pt',display2,'signed')
+  ])).join('');
+}
+const STEP_LABELS=['Signed distance','Rightward change','Downward change','Build the arrow','Set length to 1','Light the rim'];
+const CAP46=[
+  ()=>`<h3>1. Move toward a straight edge</h3>
+    <p>Choose U 5.60 pt below the straight top edge. Move 1.00 pt up to V. The two lines in the picture show how far each point is from the same edge. At V there are 4.60 pt left to go.</p>
+    ${calc([`${KN('5.60')} pt${resultLabel('Straight distance from U to the top edge','distance')}`,
+      equation('Straight distance from V to the top edge',`${KN('5.60')} − ${KN('1.00')}`,4.60,[],' pt',display2,'distance')])}
+    <p>${termPill('Signed distance','signed')}, or <code>sd</code>, puts a minus sign on the distance inside the glass. It is zero at the outline and positive outside.</p>
+    ${calc([
+      equation('Signed distance at U','−(5.60)',-5.60,[],' pt',display2,'signed'),
+      equation('Signed distance at V','−(4.60)',-4.60,[],' pt',display2,'signed'),
+      equation('Rise in signed distance from U to V','(−4.60) − (−5.60)',1,[],' pt',v=>`+${display2(v)}`,'change')
+    ])}
+    <p>The ordinary distance shrinks. The signed distance rises because the negative number moves closer to zero. Moving straight toward the nearest edge makes signed distance rise fastest. We’ll use that clue to find an arrow from two pairs of samples.</p>`,
+  ()=>`<h3>2. Sample across P from left to right</h3>
+    <p>Back at the marked corner, choose P at ${KN(pt(...P0))} pt. The shader can ask for signed distance at any position. First ask at A, 0.50 pt left of P, and B, 0.50 pt right of P. We choose 0.50 pt so both samples stay close to P compared with the 36 pt corner radius.</p>
+    <p>The lower picture labels the menu’s straight left and top edges. Their positions and the 36 pt corner radius come from the Safari recording. K marks the center of the corner’s circle. The radius is the distance from K to the circle, so K sits 36 pt in from each edge.</p>
+    ${calc([
+      equation('x position of K',`${KN(numberTip('leftEdge',display2(LEFT),'x position of the left edge'))} + ${KN(f(MENU.r))}`,K0[0],[],' pt',display2),
+      equation('y position of K',`${KN(numberTip('topEdge',display2(TOP),'y position of the top edge'))} + ${KN(f(MENU.r))}`,K0[1],[],' pt',display2)
+    ])}
+    <p>The blue and orange lines run from A and B to K. The close-up shows the start of each line. The lower picture shows both full lengths. Square each gap from K, add the two squares, and take the square root (√). The result is the ${termPill('straight distance','distance')} from K to that sample. Subtract the 36 pt radius to get its ${termPill('signed distance','signed')} to the nearest point on the outline.</p>
+    ${sampleTable(M0,'x')}
+    <p>A to B goes 0.50 pt to reach P, then 0.50 pt more to reach B. Subtract the signed distance at A from the one at B. Divide that change by the full gap. The result is a ratio that tells us the change in signed distance per point moved right. We call it the ${termPill('rightward rate','rate')}. The calculations carry more digits than are shown.</p>
+    ${calc(pairLines(M0,'x'))}
+    <p><b>First number found.</b> A to B is a 1.00 pt move to the right <em>across</em> P. Its signed distance drops by about 0.60 pt. We use that average as our estimate of the rightward change per point near P.</p>
+    <p>Even on this same row the change varies. Both halves are 0.50 pt long, and they give slightly different drops.</p>
+    ${calc([
+      equation('Signed-distance change from A to P',`${op(M0.c.P.sd,true)} − ${op(M0.c.A.sd,true)}`,M0.c.P.sd-M0.c.A.sd,[M0.c.A.sd],' pt',f,'change'),
+      equation('Signed-distance change from P to B',`${op(M0.c.B.sd,true)} − ${op(M0.c.P.sd,true)}`,M0.c.B.sd-M0.c.P.sd,[M0.c.B.sd],' pt',f,'change')
+    ])}
+    <p>To find the change for a 1.00 pt move starting at P, read signed distance at P and at that move’s endpoint. If you move the sample center, take new readings around it. Next we’ll make the same estimate going down the screen.</p>`,
+  ()=>`<h3>3. Sample across P from top to bottom</h3>
+    <p>We have the rightward estimate, about −0.60 near P. Now use D, 0.50 pt above P, and E, 0.50 pt below P. Both keep P’s x position. Follow the teal and pink lines toward K. Use the same center and the same 36 pt radius to find their signed distances.</p>
+    ${sampleTable(M0,'y')}
+    <p>Subtract the signed distance at D from the signed distance at E. Divide by the full gap again. This pair gives an average change per point down the screen, across P.</p>
+    ${calc(pairLines(M0,'y'))}
+    <p><b>Second number found.</b> The downward estimate near P is about −0.80 per point. We now have the two numbers we’ll use to build the arrow.</p>`,
+  ()=>`<h3>4. Use the two changes to find straight out</h3>
+    <p><b>Build the arrow at P.</b> Use the rightward estimate from Step 2 as the x part and the downward estimate from Step 3 as the y part. Negative x points left. Negative y points up. Together they estimate which way to head out of the glass.</p>
+    ${calc([`≈ ${pt(...DIAGONAL_MOVE)}${resultLabel('Arrow from the two rates, before scaling','arrow')}`])}
+    <p><b>Same signed distance, different arrows.</b> Look at P and the pink point P′ on the green arc in the lower picture. Both are ${display2(M0.c.P.d)} pt from the center K, so both have ${termPill('signed distance','signed')} ${display2(M0.c.P.sd)} pt (${display2(M0.c.P.d)} − ${f(MENU.r)}). The four samples around each point tell the shader how the distance changes there. At P′ they give ${roundedArrow('outward',SAME_DEPTH.out)}, pointing more to the left than P’s arrow.</p>
+    <p>We have the direction. In Step 5 we’ll give every usable arrow the same length before comparing it with the lamp.</p>
+    <details id="directionCheck"><summary>Optional check · How much does a drawn move change signed distance?</summary><div class="body">
+      <p><b>Purpose of the check.</b> We already have the arrow at P. Step 5 makes it length 1 and Step 6 uses it to light the rim. This check asks how well the rates near P predict the signed-distance change for a drawn move.</p>
+      <p>In the lower picture, Q is the nearest outline point to P. Q′ belongs to P′. The lines to these marks give directions we can check the sampled arrows against.</p>
+      <p><b>The moves we drew.</b> Both start at P and are 1 pt long. Amber goes 1 pt left and 0 pt up or down. Purple goes ${display2(-DIAGONAL_MOVE[0])} pt left and ${display2(-DIAGONAL_MOVE[1])} pt up. We drew those two purple parts to follow P’s outward arrow. The purple tip is still ${display2(DIAGONAL_REMAINDER)} pt from Q.</p>
+      <p><b>The changes per point we measured.</b> Samples A and B in Step 2 gave about ${display2(M0.gx)} pt of signed-distance change per point to the right. Samples D and E in Step 3 gave about ${display2(M0.gy)} pt per point down. These are ${termPill('rates','rate')}, or changes per point. Both moves use the same two rates because both start at P.</p>
+      <p>Multiply how far the arrow goes along each axis by the change per point on that axis. Going left or up gives a negative move, so multiplying by a negative rate gives a positive change in signed distance. Then add the sideways and vertical changes. In the purple rows, the move and the rate have the same numbers after rounding because we drew purple along the sampled arrow.</p>
+      ${moveComparison()}
+      <p><b>Read signed distance at P, A, and Amber’s tip.</b> Each ${termPill('straight distance','distance')} below goes from K, the corner’s center, to the named point. The two numbers inside the square root are the sideways and vertical gaps from K. Subtract the ${f(MENU.r)} pt radius to get the ${termPill('signed distance','signed')} at that point. That is the distance to its own nearest point on the outline, with a minus sign inside the glass.</p>
+      ${amberReadings()}
+      <p>Subtract the signed distance at the start of each move from the one at the end. A positive change is a ${termPill('rise in signed distance','change')}. Inside the glass, it tells you how much closer you got to the outline.</p>
+      ${calc([
+        equation('Rise in signed distance from P to A',`(${display2(M0.c.A.sd)}) − (${display2(M0.c.P.sd)})`,M0.c.A.sd-M0.c.P.sd,[M0.c.A.sd],' pt',display2,'change'),
+        equation('Rise in signed distance from A to the tip',`(${display2(LEFT_END.sd)}) − (${display2(M0.c.A.sd)})`,LEFT_END.sd-M0.c.A.sd,[LEFT_END.sd,M0.c.A.sd],' pt',display2,'change'),
+        equation('Rise in signed distance over the full amber move',`(${display2(LEFT_END.sd)}) − (${display2(M0.c.P.sd)})`,LEFT_END.sd-M0.c.P.sd,[LEFT_END.sd],' pt',display2,'change')
+      ])}
+      <p>Step 2’s rate gives the estimate of 0.60 pt for the full move. The endpoint readings give about 0.61 pt. This is why we treat the rate from the samples around P as a local estimate.</p>
+    </div></details>`,
+  ()=>`<h3>5. Make the arrow one unit long</h3>
+    <p>Start with the two parts of P’s arrow from Step 4. Square each part, add the squares, then take the square root, just as for the distance from K to a sample.</p>
+    ${calc(lengthLines(M0))}
+    <p>Divide each arrow part by the length. Each ratio gives one part of the resized arrow. The arrow keeps its direction and its new length is 1. We call this length-1 ${termPill('outward arrow','arrow')} <code>outward</code> in the shader.</p>
+    ${calc(unitLines(M0))}
+    <p><b>Result ready.</b> The original arrow at P already has a length close to 1. Giving every usable arrow length 1 lets the lamp comparison respond to which way the glass faces. Step 6 uses these arrows to color two equally deep pixels.</p>
+    <p>If both changes are zero, the arrow has length zero and no direction. The function returns <code>(0, 0)</code> before the division. Try the menu-center preset in Section 2 to see this happen.</p>
+    <details id="lengthCheck"><summary>Check a shorter arrow between two edges</summary><div class="body">
+      <p>For this check, use S at ${KN(pt(...S0))} pt. Its distance from the left edge is 164.30 − 108.30 = 56 pt. Its distance from the top edge is 704.60 − 648.60 = 56 pt.</p>
+      <p>In the close-up, A and B are ${display2(MS.step)} pt to the left and right of S. D and E are ${display2(MS.step)} pt above and below S. The pairs tell you which way you move. At each sample, the closest edge gives that sample’s signed distance.</p>
+      <p>Compare the two edge distances in each row. The bold number is the shorter distance. Give it a minus sign because the sample is inside the glass.</p>
+      ${betweenEdgeTable()}
+      <p>From A to B you move right. The top edge stays 56.00 pt away while the left edge gets farther away. By B, the top edge is closer. From D to E you move down. The left edge stays 56.00 pt away while the top edge gets farther away. By E, the left edge is closer.</p>
+      <p>For each move, subtract the starting sample’s signed distance from the ending sample’s. Divide by the full gap of ${display2(MS.gap)} pt to get the rate for that direction.</p>
+      ${calc([...pairLines(MS,'x').slice(1),...pairLines(MS,'y').slice(1)])}
+      <p>Use the rightward rate as the x part and the downward rate as the y part. Find the length of that arrow and divide each part by it.</p>
+      ${calc([...lengthLines(MS),...unitLines(MS)])}
+      <p>Both arrows point outward from S. Amber is the arrow from the two rates. Purple is the same arrow scaled to length 1. The shader uses the purple arrow as <code>outward</code>.</p>
+    </div></details>`,
+  ()=>`<h3>6. Use the arrow to light the rim</h3>
+    <p>Look at R and R′ near the outline in the picture. Both start at gray ${display2(RIM.gray)} per color channel. Compare their arrows to see why one pixel ends up brighter.</p>
+    <p><code>roundedRectSd</code> gives the signed distance at each pixel. <a href="#s4"><code>outwardAt</code></a> runs Steps 2–5 around that pixel and returns its length-1 outward arrow.</p>
+    <table class="trace"><tr><th scope="col">Value</th><th scope="col">R · top left</th><th scope="col">R′ · top right</th></tr>
+      <tr><th scope="row">${termPill('Signed distance','signed')}</th>${RIM_CASES.map(({pixel:M})=>`<td>${display2(M.c.P.sd)} pt</td>`).join('')}</tr>
+      <tr><th scope="row">${termPill('Outward arrow','arrow')}</th>${RIM_CASES.map(({pixel:M})=>`<td>${roundedArrow('',M.out).trim()}</td>`).join('')}</tr>
+      <tr><th scope="row">Finished gray per channel (preview)</th>${RIM_CASES.map(({pixel:M})=>`<td>≈ ${rimPreviewGray(M).toFixed(3)}</td>`).join('')}</tr></table>
+    <p>The rim line fades as you go farther inside. R and R′ are both ${display2(-RIM_PIXEL.c.P.sd)} pt inside, so the line fades by the same amount at both. R’s arrow points up and left, closer to the lamp’s direction. R′’s arrow points up and right. The lamp adds more light at R, giving it the lighter gray you see in the picture.</p>
+    <p>Here is the call that adds the rim line at R. <code>half3(${display2(RIM.gray)})</code> gives red, green, and blue the same starting value. <code>sdAtR</code> is R’s signed distance, and <code>arrowAtR</code> is R’s outward arrow. <code>addRimLine</code> takes those three inputs and returns R’s finished color.</p>
+    <pre class="code">half3 colorAtR = addRimLine(half3(${display2(RIM.gray)}), sdAtR, arrowAtR);</pre>
+    <p><a href="lesson-10-47-the-rim-line.html">Lesson 10.47</a> works out how signed distance sets the fade, how the arrow comparison sets the light, and how those two results give the finished gray.</p>`
+];
+function updateStepNav(){
+  const strip=$('ideaSteps'),count=STEP_LABELS.length;
+  const shown=Math.min(count,Math.max(3,Math.floor((strip.clientWidth+8)/148)));
+  const start=clamp(st46-Math.floor((shown-1)/2),0,count-shown);
+  strip.style.setProperty('--shown-steps',shown);
+  Array.from(strip.children).forEach((item,i)=>{
+    item.hidden=i<start||i>=start+shown;
+    const button=item.firstElementChild;
+    if(i===st46)button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  const text=`Step ${st46+1} of ${count}`;
+  if($('ideaStepCount').textContent!==text)$('ideaStepCount').textContent=text;
+  $('ideaPrev').disabled=st46===0;
+  $('ideaNext').disabled=st46===count-1;
+}
+function selectStep(index){
+  const next=clamp(index,0,STEP_LABELS.length-1);
+  if(next===st46)return;
+  const focus=document.activeElement;
+  st46=next;
+  ideaAll();
+  if(focus.disabled)$('ideaSteps').children[st46].firstElementChild.focus({preventScroll:true});
+}
+function ideaAll(){
+  hideTip();
+  $('ideaCap').innerHTML=CAP46[st46]();
+  bindTips($('ideaCap'));
+  const check=$('directionCheck')||$('lengthCheck');
+  if(check){
+    check.open=stepChecks[check.id];
+    check.ontoggle=()=>{
+      if(!check.isConnected||stepChecks[check.id]===check.open)return;
+      stepChecks[check.id]=check.open;
+      hideTip();
+      ideaZoom();
+    };
+  }
+  prediction.hidden=st46!==0;
+  updateStepNav();
+  ideaZoom();
+}
+
+/* ================= Section 2: Section 1's steps at a draggable P ================= */
+const TW={p:[...P0],step:STEP0,zc:null};
+const PRESETS=[['Corner pixel',P0],['Under the top edge',U],['Outside the glass',[104.3,654.6]],['Between two edges',S0],['Menu center',MENU.c]];
+const STEPS=[0.25,0.5,1,2],ZS=()=>TW.step>1?45:TW.step<0.5?120:ZW[2],LIM=p=>[r2(clamp(p[0],98,392)),r2(clamp(p[1],640,843))];
+function sampleSpacingRows(p,tieX){
+  const wide=measure(MENU,p,1);
+  return [measure(MENU,p,0.25),wide].map(({step,gap,chX,gx,out,c})=>{
+    const edgeComparison=tieX!==undefined;
+    const closest=edgeComparison?` A is closest to the ${EDGE[c.A.w.part]}. B is closest to the ${EDGE[c.B.w.part]}.`:'';
+    const tieMark=edgeComparison?`<i class="sampleTie" style="left:${100*(0.5+(tieX-p[0])/gap)}%" aria-hidden="true"></i>`:'';
+    const readings=edgeComparison
+      ? `<span>A · ${EDGE[c.A.w.part]}</span><span>B · ${EDGE[c.B.w.part]}</span><span>${roundedArrow('Outward',out)}</span>`
+      : `<span>Gap ${display2(gap)} pt</span><span>Change ≈ ${display2(chX)} pt</span><span>Rightward rate ≈ ${display2(gx)}</span>`;
+    return `
+    <div class="sampleSpan">
+      <strong>${display2(step)} pt sample step</strong>
+      <div>
+        <div class="sampleAxis" role="img" aria-label="A and B are ${display2(gap)} pt apart, with P halfway between them.${closest}" style="width:${88*gap/wide.gap}%">
+          <span>A</span><span>P</span><span>B</span>${tieMark}
+        </div>
+        <div class="sampleMath">${readings}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function noteFor(M){
+  if(M.len===0)return 'Both changes are zero. The shader returns (0, 0). There is no arrow to draw.';
+  if(M.c.P.sd>0)return 'P is outside the glass. The outward arrow points in the direction of increasing distance from the outline.';
+  if(M.gx===0)return 'A and B give the same signed distance. The arrow has no sideways part.';
+  if(M.gy===0)return 'D and E give the same signed distance. The arrow has no vertical part.';
+  if(Math.abs(M.len-1)>0.004)return 'The samples can have different nearest parts of the outline. The purple unit arrow keeps the direction of the amber arrow.';
+  return '';
+}
+function traceAll(){
+  const M=measure(MENU,TW.p,TW.step),w=M.c.P.w,sdP=M.c.P.sd;
+  const Tp=M.len>0?TW.p.map((v,i)=>v+M.out[i]):null;
+  const CT=Tp?distanceSample(MENU,Tp):null;
+  const tipT2=()=>`<b>${arrowTxt('T',Tp)} pt</b>. One point from P along the outward arrow. ${value('sd',CT.sd,' pt')}.`;
+  {const cv=$('tMap'),V=mapView(cv),st=$('tMapStage'),c=V.ctx,X=V.X,Y=V.Y,H=V.cv.height;menuMap(V,st,MAPLEG);
+    const px=X(TW.p[0]),py=Y(TW.p[1]),qx=X(M.Q[0]),qy=Y(M.Q[1]),far=Math.abs(sdP)>10,K0c=w.part==='corner'?w.C:null,K=K0c&&Math.hypot(X(K0c[0])-X(TW.p[0]),Y(K0c[1])-Y(TW.p[1]))>19?K0c:null,kx=K?X(K[0]):0,ky=K?Y(K[1]):0,o=M.out,u=w.out;
+    const n=u[0]>1e-9||(Math.abs(u[0])<=1e-9&&u[1]<0)?[-u[1],u[0]]:[u[1],-u[0]],al=n[0]>0.3?'left':n[0]<-0.3?'right':'center';     /* beside the line: the side that is lower in the picture */
+    reserve(c,px,py,13);if(far)reserve(c,qx,qy,10);if(K)reserve(c,kx,ky,10);
+    if(K)thin(c,kx,ky,px,py,'#64748b',2);if(far)thin(c,px,py,qx,qy,'#334155',2);
+    if(M.len>0)arrow(c,px,py,X(TW.p[0]+ARW*o[0]),Y(TW.p[1]+ARW*o[1]),COL.out,4,12);
+    if(M.len>0)['Arrow enlarged:',`drawn ${ARW} pt long`].forEach((t,i)=>plate(c,t,8,H-42+22*i,14,'left','#334155'));
+    plate(c,'P',px+n[0]*24,py+n[1]*24,14,al,COL.ink);if(far)plate(c,'Q',qx+n[0]*21,qy+n[1]*21,13,al,'#6b21a8');
+    if(K){plate(c,'K',kx+n[0]*21,ky+n[1]*21,13,al,'#334155');if(Math.hypot(kx-px,ky-py)>70)plate(c,value('K to P',M.c.P.d,' pt'),(kx+px)/2-n[0]*16,(ky+py)/2-n[1]*16,12,n[0]>0.3?'right':n[0]<-0.3?'left':'center','#334155')}
+    if(K)addPt(st,kx,ky,COL.K,`<b>K = ${pt(...K)} pt</b>: the center of the circle that rounds this corner of the menu. Its radius is 36 pt.`,'Point K',{small:true});
+    if(far)addPt(st,qx,qy,COL.Q,tipQ(M),'Point Q',{small:true});
+    addPt(st,px,py,COL.P,()=>tipP(M)+' Drag P, or move it 0.1 pt with the arrow keys.','Point P',{key:'mp',
+      move:(cx,cy)=>{const q=canvasPos(cv,cx,cy);TW.p=LIM([V.ux(q[0]),V.uy(q[1])]);TW.zc=null;traceAll()},
+      keys:d=>{TW.p=LIM([TW.p[0]+0.1*d[0],TW.p[1]+0.1*d[1]]);TW.zc=null;traceAll()}})}
+  {const cv=$('tZoom'),s=ZS(),V=zoomView(cv,TW.zc||TW.p,s,ZT[0],ZT[1]);
+    zoomScene(V,$('tZoomStage'),M,{show:{A:1,B:1,D:1,E:1,Q:1,arrow:1,T:1},sdT:CT?CT.sd:0,tipT:tipT2,rail:200,key:'zp',pTip:()=>tipP(M)+' Drag P here for a small move.',
+      move:(cx,cy)=>{if(!TW.zc)TW.zc=[...TW.p];const Vz=zoomView(cv,TW.zc,ZS(),ZT[0],ZT[1]),q=canvasPos(cv,cx,cy);TW.p=LIM([Vz.ux(q[0]),Vz.uy(q[1])]);traceAll()},
+      keys:d=>{TW.p=LIM([TW.p[0]+0.1*d[0],TW.p[1]+0.1*d[1]]);TW.zc=null;traceAll()}})}
+  const note=noteFor(M);
+  $('tRead').innerHTML=`<b>P = ${pt(...TW.p)} pt</b> · ${value('sd',sdP,' pt')} (${insideWords(sdP)})<br><b>${roundedArrow('Outward',M.out)}</b>`;
+  $('tNote').textContent=note;$('tNote').hidden=!note;
+  const ib=n=>`<button class="info" id="tI${n}" aria-label="About sample ${n}">ⓘ</button>`;
+  const samples=(a,b)=>`${value(`sd at ${a}`,M.c[a].sd,' pt')} ${ib(a)}<br>${value(`sd at ${b}`,M.c[b].sd,' pt')} ${ib(b)}`;
+  const observed=CT?[
+    `${arrowTxt('T',Tp)} pt (1 pt along outward)`,
+    value('sd at T',CT.sd,' pt'),
+    equation('Actual change from P to T',`${op(CT.sd,true)} − ${op(sdP,true)}`,CT.sd-sdP,[CT.sd,sdP],' pt')
+  ]:['The zero-length arrow has no tip to sample.'];
+  $('tTable').innerHTML=`<tr><th>Step</th><th>At this P</th></tr>`
+    +`<tr><td class="pl">1 · Signed distance</td><td>${calc(sampleLines(M.c.P,'P'))}</td></tr>`
+    +`<tr><td class="px">2 · Left to right</td><td>${samples('A','B')}${calc(pairLines(M,'x'))}</td></tr>`
+    +`<tr><td class="py">3 · Top to bottom</td><td>${samples('D','E')}${calc(pairLines(M,'y'))}</td></tr>`
+    +`<tr><td class="pn">4 · Make the arrow</td><td>${calc([arrowTxt('Two changes',[M.gx,M.gy])])}</td></tr>`
+    +`<tr><td class="pc">5 · Make it one unit long</td><td>${calc([...lengthLines(M),...unitLines(M)])}</td></tr>`
+    +`<tr><td class="pc">6 · Rim-line preview</td><td>${calc([`Finished gray per channel ≈ ${rimPreviewGray(M).toFixed(3)} (starts at ${display2(RIM.gray)})`])}
+      <p class="small">The rim line fades to zero at ${display2(RIM.width)} pt inside the outline. <a href="lesson-10-47-the-rim-line.html">Lesson 10.47</a> works out the fade, the lamp’s light, and the finished gray.</p></td></tr>`
+    +`<tr><td class="ph">Try a full move</td><td>${calc(observed)}</td></tr>`;
+  for(const n of ['A','B','D','E'])setTip($('tI'+n),tipN(M,n));
+  document.querySelectorAll('#tSteps button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===TW.step)));
+  document.querySelectorAll('#tPre button').forEach((b,i)=>b.setAttribute('aria-pressed',String(PRESETS[i][1][0]===TW.p[0]&&PRESETS[i][1][1]===TW.p[1])))}
+document.addEventListener('pointerup',()=>{if(TW.zc){TW.zc=null;traceAll()}});
+
+/* ================= the exercises ================= */
+const MT=measure(MENU,U,STEP0),MR=measure(BTN,[358.3,821.6],STEP0);
+function exercises(){
+  const samples={A:1,B:1,D:1,E:1},Z=(id,M,x,y)=>zoomView($(id),M.P,64,x,y);
+  zoomScene(Z('ex1q',MT,300,410),$('ex1qStage'),MT,{show:{...samples,ask:1},rail:190,locator:true});
+  zoomScene(Z('ex1a',MT,300,410),$('ex1aStage'),MT,{show:{...samples,Q:1,arrow:1},rail:190,locator:true,qLabel:'Q'});
+  zoomScene(Z('ex2q',MR,230,210),$('ex2qStage'),MR,{show:{...samples,ask:1},rail:160,locator:true});
+  zoomScene(Z('ex2a',MR,230,210),$('ex2aStage'),MR,{show:{...samples,Q:1,arrow:1},rail:160,locator:true,qLabel:'Q',toK:true});
+}
+function initExercises(){
+  for(const [i,M] of [[1,MT],[2,MR]]){
+    const given=n=>KN(value(`sd at ${n}`,M.c[n].sd,' pt'));
+    $(`ex${i}Inputs`).innerHTML=`<p>Each sample is ${KN('0.50 pt')} from P. Each pair spans ${KN('1.00 pt')}.</p>
+      ${calc([`${given('A')} · ${given('B')}`,`${given('D')} · ${given('E')}`])}`;
+    const why=i===1?'A and B are equally far from the edge. D is closer than E. The arrow goes straight up to face the top edge.':'Both signed distances rise as you move across the pairs. The arrow points right and down, toward the nearest part of the button’s outline.';
+    $(`ex${i}aText`).innerHTML=`<p><b>Steps 2 and 3.</b> Divide the change across each pair by its full gap.</p>
+      ${calc([...pairLines(M,'x'),...pairLines(M,'y')])}
+      <p><b>Step 4.</b> Use the changes as the arrow’s two parts.</p>
+      ${calc([arrowTxt('Arrow',[M.gx,M.gy])])}
+      <p><b>Step 5.</b> Find the length and divide both parts by it.</p>
+      ${calc([...lengthLines(M),...unitLines(M)])}<p>${why}</p>`;
+  }
+  document.querySelectorAll('.choices').forEach(g=>{
+    const verdict=g.nextElementSibling,buttons=g.querySelectorAll('button');
+    buttons.forEach(b=>{
+      b.setAttribute('aria-pressed','false');
+      b.onclick=()=>{
+        buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+        verdict.className='verdict '+(b.dataset.ok==='1'?'ok':'no');
+        verdict.textContent=(b.dataset.ok==='1'?'Correct. ':'Try again. ')+b.dataset.why;
+      };
+    });
+  });
+}
+
+/* ================= Section 4: the code of outward, with its numbers at Section 1's P ================= */
+const CODE46=[
+ '/// outward at the pixel P: the arrow 1 pt long that points straight out of the glass.',
+ '/// P, box and cornerRadius are in pt. P is counted from the screen’s top-left corner: x to the right, y toward the bottom.',
+ '/// box: the menu’s center (box.x, box.y) and half its width and half its height (box.z, box.w).',
+ 'float2 outwardAt(float2 P, float4 box, float cornerRadius) {',
+ '    float stepPt = 0.5;                                                                  // chosen: A, B, D and E are 0.5 pt from P',
+ '    float2 fromCenter = P - box.xy;                                                      // P counted from the menu’s center',
+ '    float sdA = roundedRectSd(fromCenter - float2(stepPt, 0.0), box.zw, cornerRadius);   // A: to the left of P',
+ '    float sdB = roundedRectSd(fromCenter + float2(stepPt, 0.0), box.zw, cornerRadius);   // B: to the right of P',
+ '    float sdD = roundedRectSd(fromCenter - float2(0.0, stepPt), box.zw, cornerRadius);   // D: toward the top from P',
+ '    float sdE = roundedRectSd(fromCenter + float2(0.0, stepPt), box.zw, cornerRadius);   // E: toward the bottom from P',
+ '    float xPart = (sdB - sdA) / (2.0 * stepPt);                                          // the change of sd for each 1 pt to the right',
+ '    float yPart = (sdE - sdD) / (2.0 * stepPt);                                          // the change of sd for each 1 pt toward the bottom',
+ '    float len = length(float2(xPart, yPart));                                            // the arrow’s length: √(xPart² + yPart²)',
+ '    if (len == 0.0) { return float2(0.0); }                                              // no direction: no division by 0',
+ '    return float2(xPart, yPart) / len;                                                   // outward, 1 long',
+ '}'];
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const codeHtml=l=>{const i=l.indexOf('//');return i<0?esc(l):esc(l.slice(0,i))+`<span class="cm">${esc(l.slice(i))}</span>`};
+function codeSection(){$('code46').innerHTML=CODE46.map(codeHtml).join('\n');
+  const M=M0,c=M.c,MC=measure(MENU,MENU.c,STEP0);
+  const fromC=P0.map((v,i)=>equation(`${i===0?'x':'y'} position relative to the menu center`,`${KN(f(v))} − ${KN(f(MENU.c[i]))}`,v-MENU.c[i],[],' pt'));
+  const ln=i=>esc(CODE46[i].replace(/\s+\/\/.*$/,'').trim());
+  const sdRow=(i,n,step)=>[ln(i),`Step ${step}. Read signed distance 0.50 pt ${NB[n]} P.`,value(`sd at ${n}`,c[n].sd,' pt')+` ${info('sd'+n,`About sample ${n}`)}`];
+  const rows=[
+    ['/// … (3 lines)','The comments describe the inputs, units, and result.',''],
+    [ln(3),'The function takes P and the menu’s shape. A <code>float2</code> holds two numbers. A <code>float4</code> holds four, here the center and half the size of the menu.',`P = ${KN(pt(...P0))}<br>box = ${KN(`(${[...MENU.c,...MENU.half].map(f).join(', ')})`)}<br>cornerRadius = ${KN(f(MENU.r))}<br>All in pt. ${info('menu','Where the menu measurements come from')}`],
+    [ln(4),'Set the distance from P to each sample.',`stepPt = ${KN(STEP0.toFixed(2))} pt`],
+    [ln(5),'<code>roundedRectSd</code> takes a position measured from the menu’s center, so subtract the center from P.',fromC.join('<br>')],
+    sdRow(6,'A',2),sdRow(7,'B',2),sdRow(8,'D',3),sdRow(9,'E',3),
+    [ln(10),'Step 2. Divide the signed distance change from A to B by the full gap.',pairLines(M,'x').join('<br>')],
+    [ln(11),'Step 3. Do the same from D to E.',pairLines(M,'y').join('<br>')],
+    [ln(12),'Step 5. Find the length of the arrow from Step 4.',lengthLines(M).join('<br>')],
+    [ln(13),`Step 5. Return (0, 0) when the length is zero. At the menu center, A and B both give ${f(MC.c.A.sd)} pt. D and E both give ${f(MC.c.D.sd)} pt.`,`${value('len',M.len)}. Continue to the division.`],
+    [ln(14),'Step 5. Divide each part by the length to get the unit arrow.',unitLines(M).join('<br>')]
+  ];
+  $('code46Table').innerHTML=`<tr><th>Line</th><th>What it does</th><th>At Section 1’s P</th></tr>`+rows.map(([a,b,c])=>`<tr><td class="cl">${a}</td><td>${b}</td><td class="f">${c}</td></tr>`).join('');
+  bindTips($('code46Table'))}
+function copyCode(){const txt=CODE46.join('\n'),done=()=>{$('copy46Done').textContent='Copied.';setTimeout(()=>{$('copy46Done').textContent=''},2000)};
+  const fallback=()=>{const r=document.createRange();r.selectNodeContents($('code46'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');done()}catch(e){$('copy46Done').textContent='Press ⌘C to copy the selected code.'}};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(done,fallback);else fallback()}
+
+/* ================= tooltips ================= */
+const TIPS={
+  ...Object.fromEntries(['A','B','D','E'].map(n=>['sd'+n,()=>tipN(M0,n)])),
+  ...Object.fromEntries(Object.entries(SAMPLE_PAIRS).flatMap(([axis,names])=>names.map(n=>[
+    'pos'+n,`<b>${f(M0.pts[n][axis==='x'?0:1])} pt is ${n}’s ${axis} position.</b> ${n} is ${STEP0.toFixed(2)} pt ${NB[n]} P. Its ${axis==='x'?'y':'x'} position stays the same.`
+  ]))),
+  leftEdge:`<b>${display2(LEFT)} pt is the x position of the menu’s left edge.</b> Subtract half the width from the center’s x position. ${display2(MENU.c[0])} − ${display2(MENU.half[0])} = ${display2(LEFT)} pt.`,
+  topEdge:`<b>${display2(TOP)} pt is the y position of the menu’s top edge.</b> Subtract half the height from the center’s y position. ${display2(MENU.c[1])} − ${display2(MENU.half[1])} = ${display2(TOP)} pt.`,
+  menu:'<b>Menu model inputs</b> from measurements on a Safari screen recording, accurate to about ±4 pt. The resting menu is 261 × 188 pt, centered at (238.80, 742.60) pt, with a corner radius of about 36 pt.'
+};
+
+/* ================= start ================= */
+(function(){
+  {const b=$('tPre');PRESETS.forEach(([name,p])=>{const x=document.createElement('button');x.className='btn';x.textContent=name;x.onclick=()=>{TW.p=[...p];TW.zc=null;traceAll()};b.appendChild(x)})}
+  {const b=$('tSteps');STEPS.forEach(s=>{const x=document.createElement('button');x.className='btn';x.dataset.s=s;x.textContent=f(s)+' pt'+(s===STEP0?' (chosen)':'');x.onclick=()=>{TW.step=s;TW.zc=null;traceAll()};b.appendChild(x)})}
+  STEP_LABELS.forEach((label,i)=>{
+    const item=document.createElement('li'),button=document.createElement('button');
+    button.type='button';
+    button.className='btn stepCard';
+    button.setAttribute('aria-controls','ideaCap');
+    button.innerHTML=`<span class="stepNumber">${i+1}</span>${label}`;
+    button.onclick=()=>selectStep(i);
+    button.onkeydown=e=>{
+      const delta={ArrowLeft:-1,ArrowRight:1}[e.key];
+      if(!delta)return;
+      e.preventDefault();
+      selectStep(st46+delta);
+      $('ideaSteps').children[st46].firstElementChild.focus({preventScroll:true});
+    };
+    item.appendChild(button);
+    $('ideaSteps').appendChild(item);
+  });
+  $('ideaPrev').onclick=()=>selectStep(st46-1);
+  $('ideaNext').onclick=()=>selectStep(st46+1);
+  new ResizeObserver(updateStepNav).observe($('ideaSteps'));
+  $('predictionAnswer').innerHTML='It stays the same. W is still 5.60 pt below the same straight edge. <span class="mono">(−5.60) − (−5.60) = 0 pt</span>. The orange marks show the move and the distance that stayed the same.';
+  prediction.ontoggle=()=>{if(st46===0)straightScene()};
+  $('sampleSpans').innerHTML=sampleSpacingRows(P0);
+  $('edgeSampleSpans').innerHTML=sampleSpacingRows([R12(S0[0]+0.5),S0[1]],S0[0]);
+  initExercises();
+  function redrawAll(){heroMap();heroZoom();ideaAll();traceAll();exercises()}
+  redrawAll();codeSection();$('copy46').onclick=copyCode;bindTips(document.body);window.onThemeChange=redrawAll;
+})();
+</script>
+</body>
+</html>

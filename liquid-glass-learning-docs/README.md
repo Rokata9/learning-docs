@@ -1,17 +1,16 @@
-# Liquid Glass on iOS — learning documents
+# Liquid Glass on iOS
 
-Interactive, picture-first lessons for building Liquid Glass effects on iOS from first principles. Open `liquid-glass-course.html` in a browser.
+Picture-first lessons that rebuild the menu of Safari’s “⋯” button with SwiftUI and Metal, from zero math. Open `liquid-glass-course.html` in a browser.
 
-## The documents
+| Where | What |
+| --- | --- |
+| `part-one/`, `part-two/` | the lessons: 1.1–10.45, and from 10.46 on |
+| `plan.md` | the lessons of part two, in order, and what is known about Safari’s menu |
+| `glossary.html`, `cheatsheet/` | to look things up |
+| `AGENTS.md` | the rules for explaining |
+| `state/` | notes for the next lesson: shared numbers, the page kit, the cheatsheet |
+| `tools/` | the checker for a page |
 
-- Start a chat with a skill: `/lesson 13.3` makes a lesson, `/ask-lesson` answers a question about one, `/cheatsheet` works on the cheatsheet. They are in `.claude/skills/` at the root of the repository. [NEW_CHAT_PROMPT.md](NEW_CHAT_PROMPT.md) leads to the same instructions in a tool that has no skills.
-- [Authoring rules](AGENTS.md) describe how to teach from zero math, show where numbers come from, explain where the result is used, and verify a lesson.
-- [Current state](CURRENT_STATE.md) records the values the lessons share, the lab paths, and what comes next. [state/](state/) has short notes on the part-two lessons, the page kit and the cheatsheet.
-- [Safari menu plan](curriculum/safari_spring_menu_plan.md#4-the-new-plan) supplies the part-two lesson order, scope, and dependencies.
+Start a chat in this folder and type `/lesson`, `/ask-lesson 12.1 why …` or `/cheatsheet 13.1 step 2`. A chat that starts in the folder above does not find these skills. There, for example in a cloud session, write: “Read liquid-glass-learning-docs/.claude/skills/lesson/SKILL.md and follow it. Job: the next lesson.”
 
-The [323-lesson curriculum](curriculum/liquid_glass_ios_curriculum.md) records the original sequence and course conventions. Older per-lesson notes, feedback, and handoffs are linked from [Current state](CURRENT_STATE.md).
-
-## Repositories
-
-- Docs: this repository. Edit in place.
-- iOS lab: `/Users/rosen/Code/LiquidGlassLab-iOS` (sibling, on the learner's Mac). Never create an `ios/` or `android/` folder here.
+The iOS lab is a repository of its own: `/Users/rosen/Code/LiquidGlassLab-iOS`.

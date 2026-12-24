@@ -2,7 +2,7 @@
 
 The reader is an experienced programmer who starts from zero in math, geometry, graphics and shaders, reads English as a second language, and learns from pictures. They read each page once, in order, and do not go back to old lessons.
 
-These rules hold for lessons, the cheatsheet and answers in chat. They are few on purpose. The jobs have their own instructions: the skills [lesson](../.claude/skills/lesson/SKILL.md), [ask-lesson](../.claude/skills/ask-lesson/SKILL.md) and [cheatsheet](../.claude/skills/cheatsheet/SKILL.md). What exists and what comes next is in [CURRENT_STATE.md](CURRENT_STATE.md).
+These rules hold for lessons, the cheatsheet and answers in chat. They are few on purpose. The jobs have their own instructions: the skills [lesson](.claude/skills/lesson/SKILL.md), [ask-lesson](.claude/skills/ask-lesson/SKILL.md) and [cheatsheet](.claude/skills/cheatsheet/SKILL.md). The order of the lessons is in [plan.md](plan.md). The numbers that the lessons share, and what each lesson leaves for later ones, are in [state/lessons.md](state/lessons.md).
 
 ## The six rules
 
@@ -68,9 +68,11 @@ Say each fact once, where it helps most. An unclear sentence is replaced, not fo
 2. Read the page once from the top, tooltips closed, as the reader above. At each step, write down in a scratch file outside the repository: **what do I look at, what is asked, why this action, where does each number come from.** Copy the words of the page that answer each one. Where you cannot copy an answer from the page, the page has a gap: fix it there.
 3. Go through the six rules one at a time. For each, find the sentence or picture on the page that keeps it **worst**, and rewrite it. There always is one.
 4. Try what the tool cannot: sliders, presets, dragging, and the question with only what is visible. Build `B` and `E` lessons in Xcode.
-5. In the handover, show the two or three sentences from point 3 as “before → after”, and name what you could not check. A separate [beginner review](tools/beginner-review/REVIEWER_PROMPT.md) only when the learner asks for one.
+5. In the handover, show the two or three sentences from point 3 as “before → after”, and name what you could not check.
 
 ## When the learner asks a question
+
+Do not assume that the learner’s suggestions are right. Say so when something simpler or better exists, or when nothing is needed.
 
 Answer in chat first, about the exact sentence or picture, starting with the answer. Give the missing step and trace its numbers. No math with vertical bars in Markdown tables. If the page caused the question, fix it where the reader first gets stuck. Grade exercise answers with ✓, partly or ✗, and name the reasoning that needs attention.
 

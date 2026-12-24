@@ -7,7 +7,7 @@ They check HTML pages only. They do not build or run `/Users/rosen/Code/LiquidGl
 From the Liquid Glass project directory:
 
 ```bash
-node tools/check-lesson.mjs course/part-two/chapter-12/lesson-12-01-joining-two-shapes-softly.html
+node tools/check-lesson.mjs part-two/chapter-12/lesson-12-01-joining-two-shapes-softly.html
 ```
 
 It needs Node 22 or later and Google Chrome, and no packages. A page takes 10 to 25 seconds. It opens the page at 1920 × 1080 in light and in dark, goes through every step of every stepper, opens the hidden answers and the tooltips, and reports:
@@ -32,16 +32,3 @@ It exits with 0 when it finds nothing, 1 when there is something to look at, 2 w
 What it does not do: move sliders, press preset buttons, drag points or turn a 3D view. It does not read sums in LaTeX, or a sum whose parts are in separate table cells. Try those by hand.
 
 `arithmetic.mjs` finds the sums and works them out. `verify-lesson.mjs <page> --links-only` checks only the links.
-
-## Optional independent beginner review
-
-When the learner explicitly asks for a separate review, use the [reviewer prompt](beginner-review/REVIEWER_PROMPT.md). It checks the lesson’s first read, number sources, and later use.
-
-- `extract_lesson.py` writes what the learner can read into a temp folder outside the repository:
-  - every stepper state's caption, picture labels and tooltips;
-  - the whole page with hidden answers open;
-  - screenshots.
-
-  It needs Python 3 and Playwright: `python3 -m pip install playwright && python3 -m playwright install chromium`.
-
-  It reads steppers by their `.stepnav` Back/Next buttons and tooltips through the page's `tipStore`. That is the Chapter 10 template; older pages give only the page text.

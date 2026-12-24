@@ -21,7 +21,7 @@ const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
 const broken = [];
 for (const href of hrefs) {
   // ${…} is a link that the page's script fills in
-  if (/^(?:https?:|mailto:|#)/.test(href) || href.includes('${')) continue;
+  if (/^(?:https?:|mailto:|data:|#)/.test(href) || href.includes('${')) continue;
   const target = href.split('#')[0].split('?')[0];
   if (!target) continue;
   const resolved = isAbsolute(target) ? target : resolve(dirname(htmlPath), target);

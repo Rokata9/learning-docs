@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 8.12 — Shader error workflow</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#596579;--line:#d8e0ea;--paper:#fff;--soft:#f5f7fb;--panel:#fbfcfe;--control:#fff;--green:#059669;--green-soft:#ecfdf5;--indigo:#4338ca;--indigo-soft:#eef2ff;--amber:#d97706;--amber-soft:#fef3c7;--blue:#1e40af;--blue-soft:#dbeafe;--red:#dc2626;--red-soft:#fee2e2;--orange:#e07a2e;--navy:#1a4066;--body-start:#f8fafc;--body-end:#edf2f7;--shadow:0 18px 52px rgba(30,41,59,.09);--code:#111827;--code-ink:#e5e7eb}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:linear-gradient(180deg,var(--body-start),var(--body-end));font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--blue)}button,input,textarea{font:inherit}button{cursor:pointer}code,pre,.mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}code{background:var(--indigo-soft);padding:.12em .36em;border-radius:6px;white-space:nowrap}.code-block>code,.code-block code{display:block;background:transparent;color:inherit;padding:0;border-radius:0;white-space:pre-wrap}.page{width:min(2260px,calc(100% - 64px));margin:0 auto;padding:28px 0 90px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}.topbar{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:22px}.crumbs{color:var(--muted)}.chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:850}.chip.progress{color:var(--green);background:var(--green-soft)}.chip.pending{color:var(--amber);background:var(--amber-soft)}.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(480px,.85fr);gap:28px;padding:42px}.eyebrow,.section-no{color:var(--indigo);font-weight:900;font-size:13px;letter-spacing:.08em;text-transform:uppercase}h1{margin:.35rem 0 1rem;font-size:clamp(42px,4vw,70px);line-height:1.04;letter-spacing:-.045em}h2{margin:0 0 .7rem;font-size:31px;line-height:1.18}h3{margin:0 0 .5rem;font-size:21px;line-height:1.25}p{max-width:110ch}.lead{font-size:19px;color:var(--muted)}.plain-rule{font-size:clamp(20px,1.8vw,28px);font-weight:950;line-height:1.3;padding:20px;border:2px solid var(--indigo);border-radius:16px;background:var(--indigo-soft)}.section{margin-top:24px;padding:32px}.section-head{display:flex;justify-content:space-between;gap:24px;align-items:start;margin-bottom:22px}.section-head p{margin:0;color:var(--muted)}.card{padding:20px;border:1px solid var(--line);border-radius:17px;background:var(--panel)}.card.green{background:var(--green-soft)}.card.blue{background:var(--blue-soft)}.card.amber{background:var(--amber-soft)}.card.indigo{background:var(--indigo-soft)}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.note,.warning{margin-top:18px;padding:16px 18px;border-radius:14px}.note{border-left:5px solid var(--blue);background:var(--blue-soft)}.warning{border-left:5px solid var(--amber);background:var(--amber-soft)}.formula{padding:14px 16px;border-radius:13px;background:var(--indigo-soft);border:1px solid color-mix(in srgb,var(--indigo) 45%,var(--line));font:800 15px/1.64 "SFMono-Regular",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.btn{min-height:42px;border-radius:11px;padding:9px 14px;font-weight:850;border:1px solid var(--line);background:var(--control);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.btn:hover,.btn:focus-visible{border-color:var(--blue);outline:none}.btn.primary{border-color:var(--blue);background:var(--blue);color:#fff}.btn.selected{border-color:var(--indigo);background:var(--indigo-soft);color:var(--indigo)}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.hero-art{min-height:320px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,var(--blue-soft),var(--indigo-soft));padding:22px;display:grid;align-content:center;gap:14px}.hero-pipeline{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:8px;align-items:center}.hero-stage{padding:16px 10px;text-align:center;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-weight:900}.arrow{font-size:28px;color:var(--indigo);font-weight:950}.lab-grid{display:grid;grid-template-columns:minmax(720px,1.2fr) minmax(420px,.8fr);gap:18px}.canvas-card{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-width:0}.canvas-title{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:9px}.canvas-title span,.origin{color:var(--muted);font-size:13px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}.metric{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--control)}.metric strong{display:block;color:var(--indigo);margin-bottom:4px}.metric .origin{display:block;margin-bottom:6px}.metric .value{display:block;font-weight:850}.lesson-grid{display:grid;grid-template-columns:minmax(860px,1.25fr) minmax(430px,.75fr);gap:18px;align-items:start}.stepper{position:sticky;top:18px;border:1px solid var(--line);border-radius:18px;background:var(--panel);overflow:hidden}.step-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}.step-body{padding:18px}.step-title{font-size:22px;font-weight:950}.step-caption{min-height:200px}.step-buttons{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.step-dot{width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--control);color:var(--ink);font-weight:900}.step-dot.selected{background:var(--indigo);border-color:var(--indigo);color:#fff}.io{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.io>div{padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--control)}.io strong,.io span{display:block}.code-grid{display:grid;grid-template-columns:minmax(650px,1fr) minmax(500px,.8fr);gap:18px}.code-block{background:var(--code);color:var(--code-ink);border-radius:14px;padding:16px;white-space:pre-wrap;overflow:auto;font:14px/1.62 "SFMono-Regular",Consolas,monospace}.code-block .bad{background:#7f1d1d;color:#fecaca}.code-block .ok{background:#064e3b;color:#a7f3d0}.prediction{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.choice{appearance:none;min-height:112px;padding:16px;border:2px solid var(--line);border-radius:14px;background:var(--control);color:var(--ink);text-align:left;font-weight:800;line-height:1.5}.choice:hover,.choice:focus-visible{border-color:var(--blue);outline:none}.choice.selected{border-color:var(--indigo);background:var(--indigo-soft);color:var(--indigo)}.challenge{display:grid;grid-template-columns:minmax(650px,1fr) minmax(500px,.75fr);gap:18px}.editor{width:100%;min-height:300px;resize:vertical;background:var(--code);color:var(--code-ink);border:1px solid var(--line);border-radius:14px;padding:16px;font:14px/1.62 "SFMono-Regular",Consolas,monospace;white-space:pre;overflow:auto}.result{min-height:55px;margin-top:12px;padding:12px;border-radius:11px;background:var(--soft)}details{margin:10px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:13px 15px}summary{cursor:pointer;font-weight:900}.checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.check{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}.record{width:100%;min-height:240px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--control);color:var(--ink);font:14px/1.6 "SFMono-Regular",Consolas,monospace}.footer{margin-top:24px;padding:18px 24px;display:flex;justify-content:space-between;gap:18px;align-items:center}.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-weight:800}.formulas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.line-table{width:100%;border-collapse:collapse;margin-top:12px;font:800 14px/1.5 "SFMono-Regular",Consolas,monospace}.line-table th,.line-table td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}.line-table th{background:var(--soft)}.line-table tr.fail td{background:#fee2e2}.line-table tr.pass td{background:#ecfdf5}.line-table .ln{color:var(--muted);width:3ch}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="topbar">
+    <div class="crumbs"><a href="../../liquid-glass-course.html">Course home</a> · <a href="lesson-your-first-metal-shader.html">Chapter 8</a> · Lesson 8.12</div>
+    <div class="chips"><span class="chip">iPhone 16 Pro</span></div>
+  </div>
+
+  <header class="hero panel">
+    <div>
+      <div class="eyebrow">Chapter 8 · Compile the file, then shrink a failure</div>
+      <h1>Shader error workflow</h1>
+      <p class="lead"><strong>Question:</strong> Lesson 8.2 adds a <code>.metal</code> file and Xcode compiles it at build time. If that file is illegal, there is no running function. How do you read the Xcode Metal log and shrink the function until one bad line is isolated?</p>
+      <div class="plain-rule">A <strong>shader compile error</strong> is a failure of the Xcode Metal compile. The log names the <code>.metal</code> file, a 1-based line, a column, and the complaint. There is no Swift <code>try</code>. A <strong>smallest failing program</strong> is the shortest function that still produces that error. Fix that function. Then restore the other lines.</div>
+      <div class="note">This page does not compile Metal. It shows the Metal compiler text for three prepared sources. The iPhone 16 Pro explorer draws only the working 8.11 function. Broken sources are not in the built file, because that would fail the Xcode build.</div>
+    </div>
+    <div class="hero-art" aria-label="Compile, read the line, shrink, fix">
+      <div class="hero-pipeline">
+        <div class="hero-stage">.metal<br>file</div><div class="arrow">→</div>
+        <div class="hero-stage">Xcode Metal<br>compile</div><div class="arrow">→</div>
+        <div class="hero-stage">file:line<br>complaint</div><div class="arrow">→</div>
+        <div class="hero-stage">smallest<br>failing form</div>
+      </div>
+      <p style="margin:0;font-weight:800">Canonical wording: <a href="../../glossary.html#shader-compile-error">shader compile error</a>, <a href="../../glossary.html#smallest-failing-program">smallest failing program</a>, <a href="../../glossary.html#msl">MSL</a>.</p>
+    </div>
+  </header>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">1 · THE NEW MOMENT</div><h2>The build compiles. A later argument pass does not.</h2></div></div>
+    <div class="four">
+      <article class="card blue"><h3>8.2 leftover</h3><p>Lesson 8.2 adds a <code>.metal</code> file. Xcode compiles it at build time. A legal stitchable function becomes a running <code>colorEffect</code>. This lesson is the illegal-source path of that same build.</p></article>
+      <article class="card indigo"><h3>8.9 leftover</h3><p>Omitting a Swift argument is not a Metal compile error and is not a silent 0. The Swift file still compiles, because <code>ShaderLibrary</code> is a name lookup. SwiftUI refuses that draw. Pass <code>0</code> to show the slot. Do not hunt a Metal log for that case.</p></article>
+      <article class="card green"><h3>Metal log</h3><p>There is no runtime exception to catch. Xcode prints the compiler text and the build stops. The app does not run that stitchable function. <code>.float</code> is not reached for it.</p></article>
+      <article class="card amber"><h3>Line number</h3><p>The number in <code>file:line:column</code> counts lines in the <code>.metal</code> file, starting at 1. <code>#include &lt;metal_stdlib&gt;</code> is line 1 when it is the first line. A blank line counts too.</p></article>
+    </div>
+    <div class="formulas">
+      <div class="formula">Xcode build:
+metal compiles shader/SmoothBand.metal
+  ← a bad line fails the build
+  ← there is no Swift try around ShaderLibrary
+  ← .float is not reached for that function</div>
+      <div class="formula">Metal log for the teaching failure:
+SmoothBand.metal:13:17: error: use of undeclared identifier 'gl_FragCoord'
+  ← 13 is the line in that file
+  ← the note on the next lines names fragCoord
+  ← this page shows that compiler text; it does not recompile</div>
+    </div>
+  </section>
+
+  <section class="section panel" id="lab">
+    <div class="section-head"><div><div class="section-no">2 · INTERACTIVE LAB</div><h2>Four prepared sources. One production route.</h2></div><p>Working is Lesson 8.11’s production function. Unknown name and missing semicolon are Metal compile errors. Wrong return type is a function Metal accepts. This page shows the compiler text. It does not run the compiler.</p></div>
+    <div class="controls" role="group" aria-label="Prepared strings">
+      <button class="btn sample-btn selected" data-sample="working">Working 8.11</button>
+      <button class="btn sample-btn" data-sample="ident">Unknown name</button>
+      <button class="btn sample-btn" data-sample="semi">Missing semicolon</button>
+      <button class="btn sample-btn" data-sample="type">Wrong return type</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><strong>Xcode build</strong><span class="origin">Metal compile of this source</span><span class="value" id="ctorMetric"></span></div>
+      <div class="metric"><strong>Line in message</strong><span class="origin">1-based in this string</span><span class="value" id="lineMetric"></span></div>
+      <div class="metric"><strong>Complaint</strong><span class="origin">typical shape</span><span class="value" id="complaintMetric"></span></div>
+      <div class="metric"><strong>Smallest failing?</strong><span class="origin">already reduced?</span><span class="value" id="smallMetric"></span></div>
+      <div class="metric"><strong>Next move</strong><span class="origin">workflow step</span><span class="value" id="nextMetric"></span></div>
+    </div>
+    <div class="lab-grid" style="margin-top:14px">
+      <article class="canvas-card">
+        <div class="canvas-title"><strong>Prepared MSL source</strong><span id="sampleLabel">Working 8.11</span></div>
+        <pre class="code-block" id="labCode"></pre>
+        <p id="labCaption"></p>
+      </article>
+      <article class="canvas-card">
+        <div class="canvas-title"><strong>Metal compiler text</strong><span>not a live rebuild</span></div>
+        <pre class="code-block" id="labResult"></pre>
+        <p id="labResultCaption" style="margin-top:10px"></p>
+      </article>
+    </div>
+    <div class="note"><strong>Browser versus iOS.</strong> The iPhone 16 Pro explorer draws <code>smoothBand</code> for the working button and shows the Metal log for the two compile failures. It does not compile those sources, and it does not draw the float return. Xcode Preview starts on the working function. This HTML page never compiles Metal.</div>
+  </section>
+
+  <section class="section panel" id="reduce">
+    <div class="section-head"><div><div class="section-no">3 · REDUCE</div><h2>Start from 8.11 with one GLSL name left in</h2></div><p><code>gl_FragCoord</code> is GLSL’s name for the current pixel. This course’s pixel position is <code>fragCoord = position × scale</code>, from Lesson 8.4. The rest of the function is legal. The job is to prove that with shrinking, not by rereading the whole file.</p></div>
+    <table class="line-table" id="reduceTable"></table>
+    <div class="two" style="margin-top:16px">
+      <article class="card green">
+        <h3>If the tiny body compiles</h3>
+        <p>Replace the body with <code>return half4(0.88, 0.48, 0.18, 1.0);</code>. If the file now compiles, the extra arguments and the stitchable signature were not the failure. SwiftUI still requires <code>float2 position, half4 color</code> first. The bad line is in the body you removed.</p>
+      </article>
+      <article class="card amber">
+        <h3>If the tiny body still fails</h3>
+        <p>The failure is in the leftover lines or the signature. Shrink those next. Do not restore mix and smoothstep until the tiny function compiles.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section panel" id="stepper">
+    <div class="section-head"><div><div class="section-no">4 · EIGHT STEPS</div><h2>From a long failure to one renamed identifier</h2></div><p>Direct buttons are shown because there are ten or fewer states. The lab buttons do not drive this stepper.</p></div>
+    <div class="lesson-grid">
+      <article class="canvas-card">
+        <div class="canvas-title"><strong>Current string</strong><span id="stepGridLabel">Step 1 of 8</span></div>
+        <pre class="code-block" id="stepCode"></pre>
+      </article>
+      <aside class="stepper">
+        <div class="step-head"><button class="btn" id="stepPrev">Previous</button><strong id="stepCounter">Step 1 of 8</strong><button class="btn primary" id="stepNext">Next</button></div>
+        <div class="step-body">
+          <div class="step-title" id="stepTitle"></div>
+          <div class="step-caption" id="stepCaption"></div>
+          <div class="formula" id="stepRule"></div>
+          <div class="io">
+            <div><strong>Input</strong><span id="stepInput"></span></div>
+            <div><strong>Operation</strong><span id="stepOperation"></span></div>
+            <div><strong>Output</strong><span id="stepOutput"></span></div>
+          </div>
+          <div class="step-buttons" id="stepButtons"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">5 · THREE FAILURES, ONE RULE</div><h2>The workflow does not change with the complaint</h2></div></div>
+    <div class="three">
+      <article class="card">
+        <h3>Unknown name</h3>
+        <p><code>gl_FragCoord</code> is not an MSL identifier. The Metal log says <code>use of undeclared identifier 'gl_FragCoord'</code>. If a local <code>fragCoord</code> exists, the note adds <code>did you mean 'fragCoord'?</code>. Smallest failing form is one stitchable function that names <code>gl_FragCoord</code> once. It still starts with <code>float2 position, half4 color</code>.</p>
+      </article>
+      <article class="card">
+        <h3>Missing semicolon</h3>
+        <p>MSL statements end with <code>;</code>. The Metal log for this source is <code>expected ';' after return statement</code>, at the line of that return. Smallest failing form is that return without the semicolon, inside a stitchable <code>half4</code> function.</p>
+      </article>
+      <article class="card">
+        <h3>Wrong return type</h3>
+        <p>Lesson 8.3’s store is <code>half4</code>. Metal still compiles <code>[[ stitchable ]] float</code>. The Swift file compiles too, because <code>ShaderLibrary</code> is a name lookup. The output type is <code>float</code>, not four channels. That is not an Xcode Metal error. Do not shrink the file looking for a log that will not appear.</p>
+      </article>
+    </div>
+    <div class="warning"><strong>Not a compile error:</strong> Lesson 8.9’s missing argument still lets the Swift file compile. SwiftUI refuses that draw. It does not fill the slot with 0. Pass <code>0</code> on purpose to show the slot. Do not shrink the <code>.metal</code> function for that.</div>
+  </section>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">6 · iOS ROUTE</div><h2>Keep the working function in the file. Show the log for the rest.</h2></div></div>
+    <div class="code-grid">
+      <pre class="code-block"><code>// Working route only. shader/SmoothBand.metal
+ShaderLibrary.smoothBand(
+    .float(Float(displayScale)),
+    .float2(Float(pixelWidth), Float(pixelHeight)),
+    .float(0.40),
+    .float(0.60))
+
+// Not compiled. Putting this line in the file fails the build:
+// float2 uv = gl_FragCoord / resolution;
+// SmoothBand.metal:13:17: error: use of undeclared identifier 'gl_FragCoord'; did you mean 'fragCoord'?
+
+// Also not a compile error:
+// [[ stitchable ]] float wrongReturn(float2 position, half4 color)
+// Metal’s output type for that function is float, not half4.</code></pre>
+      <div class="card">
+        <h3>What each part changes</h3>
+        <p>The production path is the working 8.11 function. Broken sources exist only because this lesson’s new operation is reading a Metal log. They are opt-in buttons, not extra drawing modes in the glass path.</p>
+        <p>There is no runtime compiler, so the explorer cannot construct a bad string and catch a throw. The two failing logs are the Metal compiler’s text for those sources. A failed build never reaches <code>.float</code>.</p>
+        <p>The float return is the sample Metal accepts. The explorer does not draw it. A missing Swift argument is still the Lesson 8.9 case: the Swift file compiles, SwiftUI refuses the draw, and the slot is not silently 0.</p>
+        <p><strong>iOS files:</strong><br><code>shader/SmoothBand.metal</code><br><code>chapter08/ShaderErrorExplorer.swift</code><br><code>chapter08/Chapter08Screen.swift</code><br>LabHost opens Chapter 8. The test device is iPhone 16 Pro.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section panel" id="predict">
+    <div class="section-head"><div><div class="section-no">7 · PREDICTION</div><h2>You paste <code>gl_FragCoord</code> into 8.11’s otherwise legal function. What fails first?</h2></div></div>
+    <div class="prediction">
+      <button class="choice" data-answer="wrong-uniform">SwiftUI refuses the draw and fills the slot with 0, the Lesson 8.9 missing-argument case.</button>
+      <button class="choice" data-answer="correct">Xcode’s Metal compile fails with use of undeclared identifier 'gl_FragCoord' before the app runs.</button>
+      <button class="choice" data-answer="wrong-draw">The function compiles, then every pixel stores transparent black.</button>
+    </div>
+    <div class="result" id="predictionResult">Choose one answer.</div>
+  </section>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">8 · CODING CHALLENGE</div><h2>Name the log, then name the smallest form</h2></div></div>
+    <div class="challenge">
+      <div>
+        <textarea class="editor" id="challengeEditor" spellcheck="false">// Xcode Metal log for the smallest failing function:
+// error: use of undeclared identifier '___'
+
+[[ stitchable ]] half4 smallestFail(float2 position, half4 color) {
+    return half4(___.x, 0.0, 0.0, 1.0);
+}</textarea>
+        <div class="controls" style="margin-top:10px">
+          <button class="btn primary" id="checkChallenge">Check</button>
+          <button class="btn" id="showSolution">Show solution</button>
+          <button class="btn" id="resetChallenge">Reset</button>
+        </div>
+        <div class="result" id="challengeResult">The blanks are the illegal identifier, twice. There is no try.</div>
+      </div>
+      <div class="card indigo">
+        <h3>Available names</h3>
+        <div class="formula">gl_FragCoord
+fragCoord
+try
+ShaderLibrary
+0</div>
+        <p>The Metal log names <code>gl_FragCoord</code>. That same name is the smallest failing identifier. <code>fragCoord</code> is the legal pixel position from <code>position × scale</code>. <code>try</code> is not this failure. Passing <code>0</code> is the Lesson 8.9 slot, not a compile error.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">9 · EXERCISES</div><h2>Answer before opening each hidden solution</h2></div></div>
+    <details><summary>When does Metal compilation run in this course’s iOS path?</summary><p>When Xcode builds the app. A later <code>.float</code> argument pass is not compilation. Lesson 8.9 already passed extra arguments into a function that had compiled successfully.</p></details>
+    <details><summary>Diagnostic: the Swift call omits <code>splitU</code>. Is the next step shrinking the <code>.metal</code> function?</summary><p>No. The Swift file still compiles, because <code>ShaderLibrary</code> looks the function up by name. SwiftUI refuses that draw. It does not fill the slot with 0. Pass <code>0</code> to show the slot. It is not an Xcode Metal error. Do not delete mix and smoothstep to debug it.</p></details>
+    <details><summary>You replace the body of a failing 8.11 function with <code>return half4(0.88, 0.48, 0.18, 1.0);</code> and the file compiles. What did that prove?</summary><p>The extra arguments and the stitchable signature were legal. SwiftUI still requires <code>float2 position, half4 color</code> first. The bad line was in the body you removed. Restore body lines one at a time until the build fails again. That restored line belongs in the smallest failing program.</p></details>
+    <details><summary>Why does the teaching log say line 13, not the line number you see in the function body?</summary><p>The line number counts lines in the <code>.metal</code> file, starting at 1. <code>#include &lt;metal_stdlib&gt;</code>, <code>using namespace metal;</code>, the blank line, and the multi-line signature come before <code>float2 uv = gl_FragCoord / resolution;</code>. That uv line is line 13 of the prepared file.</p></details>
+  </section>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">10 · PREVIEW / DEVICE CHECKPOINT</div><h2>What to verify</h2></div><p>Use the Xcode previews, then the iPhone 16 Pro.</p></div>
+    <div class="checklist">
+      <label class="check"><input type="checkbox">The explorer opens on the working 8.11 function and draws the navy-to-orange band.</label>
+      <label class="check"><input type="checkbox">Unknown-name and missing-semicolon buttons each show a Metal log, not a rectangle.</label>
+      <label class="check"><input type="checkbox">Wrong return type says the build succeeds and the output type is float. It does not draw a band and it does not claim a Metal error.</label>
+      <label class="check"><input type="checkbox">Returning to Working 8.11 draws the band again. The <code>.metal</code> file was not rewritten.</label>
+      <label class="check"><input type="checkbox">The reduction stepper’s smallest failing form still contains <code>gl_FragCoord</code> and nothing from mix or smoothstep. It still has <code>float2 position, half4 color</code>.</label>
+      <label class="check"><input type="checkbox">This HTML page never claims to compile Metal. The log wording is the compiler text for these sources.</label>
+      <label class="check"><input type="checkbox">The direct explorer Preview scrolls in light and dark at 412 × 915 points. Light <code>#Preview</code> is first. Preview uses the working function.</label>
+      <label class="check"><input type="checkbox">The Chapter 8 screen Preview scrolls and includes this explorer under 8.12. Chapter 7 frost is unchanged.</label>
+    </div>
+  </section>
+
+  <section class="section panel">
+    <div class="section-head"><div><div class="section-no">11 · EVIDENCE BOUNDARY</div><h2>What this lesson establishes</h2></div></div>
+    <div class="two">
+      <div class="card green"><h3>Established</h3><p>Compilation happens when Xcode builds the <code>.metal</code> file. <code>gl_FragCoord</code> in an otherwise legal 8.11 function fails that build before any <code>.float</code> pass. The useful next step is to shrink to a smallest failing function, fix that line, then restore. A Lesson 8.9 missing argument is a different failure moment, and it is not a silent 0.</p></div>
+      <div class="card amber"><h3>Not claimed</h3><p>This HTML page does not run the Metal compiler. The log wording is the compiler text captured for these sources. A <code>float</code> stitchable return is not a compile error. No runtime <code>try</code>. No GPU timing. Chapter 9 distance fields are unused. Chapter 7 frost is unchanged. </p></div>
+    </div>
+    <button class="btn primary" id="buildRecord" style="margin-top:16px">Build local review record</button>
+    <textarea class="record" id="record" readonly>No record generated yet.</textarea>
+  </section>
+
+  <footer class="footer panel"><span>Previous: <a href="lesson-08-11-clamp-mix-smoothstep.html">8.11 — clamp, mix, and smoothstep</a> · Next: <a href="../chapter-09/lesson-09-01-distance-between-two-points.html">9.1 — Distance between two points</a></span></footer>
+</main>
+<script>
+const WORKING=`[[ stitchable ]] half4 smoothBand(float2 position, half4 color, float scale, float2 resolution, float edge0, float edge1) {
+    float2 fragCoord = position * scale;
+    float2 uv = fragCoord / resolution;
+    half4 navy = half4(0.10, 0.25, 0.40, 1.0);
+    half4 orange = half4(0.88, 0.48, 0.18, 1.0);
+    float t = smoothstep(edge0, edge1, uv.x);
+    return mix(navy, orange, t);
+}`;
+const IDENT=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] half4 smoothBand(
+    float2 position,
+    half4 color,
+    float scale,
+    float2 resolution,
+    float edge0,
+    float edge1
+) {
+    float2 fragCoord = position * scale;
+    float2 uv = gl_FragCoord / resolution;
+    half4 navy = half4(0.10, 0.25, 0.40, 1.0);
+    half4 orange = half4(0.88, 0.48, 0.18, 1.0);
+    float t = smoothstep(edge0, edge1, uv.x);
+    return mix(navy, orange, t);
+}`;
+const SEMI=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] half4 missingSemi(float2 position, half4 color) {
+    return half4(1.0, 0.0, 0.0, 1.0)
+}`;
+const TYPE=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] float wrongReturn(float2 position, half4 color) {
+    return 1.0;
+}`;
+const IDENT_LOG=`SmoothBand.metal:13:17: error: use of undeclared identifier 'gl_FragCoord'; did you mean 'fragCoord'?
+    float2 uv = gl_FragCoord / resolution;
+                ^~~~~~~~~~~~
+                fragCoord
+SmoothBand.metal:12:12: note: 'fragCoord' declared here
+    float2 fragCoord = position * scale;
+           ^`;
+const SEMI_LOG=`missingSemi.metal:5:37: error: expected ';' after return statement
+    return half4(1.0, 0.0, 0.0, 1.0)
+                                    ^
+                                    ;`;
+const SAMPLES={
+  working:{
+    label:'Working 8.11',
+    source:WORKING,
+    ctor:'succeeds',
+    line:'none',
+    complaint:'no compile error',
+    smallest:'n/a — this function is legal',
+    next:'pass .float(0.40) and .float(0.60)',
+    result:'Xcode compiled smoothBand.\n.float arguments can run.\nThis is the production route.',
+    caption:'Lesson 8.11’s mix of smoothstep. The build succeeds. Argument passes are 8.9.'
+  },
+  ident:{
+    label:'Unknown name',
+    source:IDENT,
+    ctor:'fails',
+    line:'13',
+    complaint:"use of undeclared identifier 'gl_FragCoord'",
+    smallest:'not yet — still has mix and edge arguments',
+    next:'replace the body with one return',
+    result:IDENT_LOG,
+    caption:'GLSL’s gl_FragCoord leaked into an otherwise legal 8.11 function. The note names fragCoord. Shrink next. Do not start by deleting arguments at random.'
+  },
+  semi:{
+    label:'Missing semicolon',
+    source:SEMI,
+    ctor:'fails',
+    line:'5',
+    complaint:"expected ';' after return statement",
+    smallest:'yes — one return without ;',
+    next:'add the semicolon, then restore callers',
+    result:SEMI_LOG,
+    caption:'This source is already the smallest failing form for a missing semicolon. Fix the one statement, then restore any surrounding function.'
+  },
+  type:{
+    label:'Wrong return type',
+    source:TYPE,
+    ctor:'succeeds',
+    line:'none',
+    complaint:'no compile error — output type is float',
+    smallest:'n/a — Metal accepts this signature',
+    next:'restore half4. Do not shrink.',
+    result:'Build succeeds.\nStitchable output type is float, not half4.\nThe Swift file also compiles.\nThis is not an Xcode Metal error.',
+    caption:'Lesson 8.3’s store is a half4. A float return is a different store, not a color with red 1, and not a compile error.'
+  }
+};
+let sample='working';
+function paintSample(){
+  const s=SAMPLES[sample];
+  document.getElementById('sampleLabel').textContent=s.label;
+  document.getElementById('labCode').textContent=s.source;
+  document.getElementById('labResult').textContent=s.result;
+  document.getElementById('labCaption').textContent=s.caption;
+  document.getElementById('labResultCaption').textContent=
+    'This page did not compile. The text is the Metal compiler result for this prepared source.';
+  document.getElementById('ctorMetric').textContent=s.ctor;
+  document.getElementById('lineMetric').textContent=s.line;
+  document.getElementById('complaintMetric').textContent=s.complaint;
+  document.getElementById('smallMetric').textContent=s.smallest;
+  document.getElementById('nextMetric').textContent=s.next;
+  document.querySelectorAll('.sample-btn').forEach(b=>b.classList.toggle('selected', b.dataset.sample===sample));
+}
+document.querySelectorAll('.sample-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{sample=btn.dataset.sample; paintSample();});
+});
+
+const REDUCE=[
+  {ln:1, text:'#include <metal_stdlib>', state:'keep'},
+  {ln:2, text:'using namespace metal;', state:'keep'},
+  {ln:3, text:'', state:'keep'},
+  {ln:4, text:'[[ stitchable ]] half4 smoothBand(', state:'keep'},
+  {ln:5, text:'    float2 position,', state:'keep'},
+  {ln:6, text:'    half4 color,', state:'keep'},
+  {ln:7, text:'    float scale,', state:'keep'},
+  {ln:8, text:'    float2 resolution,', state:'keep'},
+  {ln:9, text:'    float edge0,', state:'keep'},
+  {ln:10, text:'    float edge1', state:'keep'},
+  {ln:11, text:') {', state:'keep'},
+  {ln:12, text:'    float2 fragCoord = position * scale;', state:'keep'},
+  {ln:13, text:'    float2 uv = gl_FragCoord / resolution;', state:'fail'},
+  {ln:14, text:'    half4 navy = half4(0.10, 0.25, 0.40, 1.0);', state:'keep'},
+  {ln:15, text:'    half4 orange = half4(0.88, 0.48, 0.18, 1.0);', state:'keep'},
+  {ln:16, text:'    float t = smoothstep(edge0, edge1, uv.x);', state:'keep'},
+  {ln:17, text:'    return mix(navy, orange, t);', state:'keep'},
+  {ln:18, text:'}', state:'keep'}
+];
+function paintReduce(){
+  const table=document.getElementById('reduceTable');
+  table.innerHTML='<thead><tr><th>line</th><th>text in the failing 8.11 file</th><th>after shrinking</th></tr></thead>';
+  const body=document.createElement('tbody');
+  REDUCE.forEach(row=>{
+    const tr=document.createElement('tr');
+    tr.className=row.state==='fail'?'fail':'pass';
+    let verdict;
+    if(row.state==='fail') verdict='stays in the smallest failing program';
+    else if(row.ln<=3 || row.ln===18) verdict='needed around any Metal function';
+    else if(row.ln===5 || row.ln===6) verdict='SwiftUI still requires position and color';
+    else verdict='removed while shrinking; restored after the fix';
+    tr.innerHTML=`<td class="ln">${row.ln}</td><td>${row.text.replaceAll('<','&lt;')}</td><td>${verdict}</td>`;
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+}
+
+const TINY_OK=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] half4 smoothBand(
+    float2 position,
+    half4 color,
+    float scale,
+    float2 resolution,
+    float edge0,
+    float edge1
+) {
+    return half4(0.88, 0.48, 0.18, 1.0);
+}`;
+const RESTORED_UV=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] half4 smoothBand(
+    float2 position,
+    half4 color,
+    float scale,
+    float2 resolution,
+    float edge0,
+    float edge1
+) {
+    float2 uv = gl_FragCoord / resolution;
+    return half4(0.88, 0.48, 0.18, 1.0);
+}`;
+const SMALLEST=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] half4 smallestFail(float2 position, half4 color) {
+    return half4(gl_FragCoord.x, 0.0, 0.0, 1.0);
+}`;
+const FIXED=`#include <metal_stdlib>
+using namespace metal;
+
+[[ stitchable ]] half4 smallestFail(float2 position, half4 color, float scale) {
+    float2 fragCoord = position * scale;
+    return half4(fragCoord.x, 0.0, 0.0, 1.0);
+}`;
+const STEPS=[
+  {
+    title:'Start from the 8.11 function with one GLSL name',
+    caption:'The file is Lesson 8.11’s production function except line 13 uses gl_FragCoord. The Xcode build fails. The log points at line 13 and says use of undeclared identifier. You do not yet know whether the signature, mix, or that one identifier are involved.',
+    rule:'Xcode fails the build',
+    input:'8.11 function + gl_FragCoord',
+    operation:'Metal compile',
+    output:'undeclared identifier, line 13',
+    code:IDENT
+  },
+  {
+    title:'Read file:line:column, then the complaint',
+    caption:'The useful pieces are the file, the line number, and the complaint. This gl_FragCoord case names the unknown identifier. When fragCoord is already declared, the note says did you mean fragCoord? Do not start by rewriting mix.',
+    rule:'file:line:column: error: <complaint>',
+    input:'the Xcode Metal log',
+    operation:'split off the line number',
+    output:'look at line 13 of this file',
+    code:IDENT
+  },
+  {
+    title:'Replace the body with one legal return',
+    caption:'Keep the stitchable signature, including float2 position and half4 color. Replace the body with return half4(0.88, 0.48, 0.18, 1.0); which Lesson 8.3 already stored. If this compiles, the leftover header was legal.',
+    rule:'tiny legal body',
+    input:'same signature, new body',
+    operation:'build again',
+    output:'compiles, so the header was not the failure',
+    code:TINY_OK
+  },
+  {
+    title:'Restore only the uv line',
+    caption:'Put float2 uv = gl_FragCoord / resolution; back, and keep the 8.3 return. The build fails again. mix and smoothstep are still absent, so they were not required to reproduce the error.',
+    rule:'one restored body line',
+    input:'tiny function + uv line',
+    operation:'build',
+    output:'fails again',
+    code:RESTORED_UV
+  },
+  {
+    title:'Drop arguments the tiny body does not read',
+    caption:'The smallest failing function does not need edge0, edge1, mix, or smoothstep. It still needs position and color, because SwiftUI requires them. Using gl_FragCoord.x in the return makes the illegal name visible in one line.',
+    rule:'smallest failing program',
+    input:'the reproduced failure',
+    operation:'delete unused lines',
+    output:'one function that names gl_FragCoord',
+    code:SMALLEST
+  },
+  {
+    title:'Fix that one identifier',
+    caption:'The pixel position is fragCoord = position * scale, from Lesson 8.4. Replace gl_FragCoord with fragCoord, and bring float scale back as an argument so that name exists. The file compiles. The picture is a red ramp of x in pixels, which is enough to prove the name is legal. It is not the 8.11 band yet.',
+    rule:'gl_FragCoord → fragCoord',
+    input:'smallest failing program',
+    operation:'rename',
+    output:'compiles',
+    code:FIXED
+  },
+  {
+    title:'Restore mix and smoothstep',
+    caption:'Put the 8.11 body back, still using fragCoord from position * scale. The build succeeds. .float arguments can run. The navy-to-orange band returns. Restoring last is what keeps a later typo from hiding inside a long function.',
+    rule:'restore after the fix',
+    input:'legal identifier + 8.11 body',
+    operation:'build, then .float',
+    output:'the 8.11 production store',
+    code:WORKING
+  },
+  {
+    title:'A missing argument is not this workflow',
+    caption:'If the build already succeeded, do not shrink the .metal function. Omitting a Swift argument still lets the Swift file compile. SwiftUI refuses that draw. It does not fill the slot with 0. Pass 0 to show the slot. Chapter 9 will need this compile workflow when a distance formula fails to compile. This lesson does not introduce distance.',
+    rule:'Metal log → shrink. Refused draw → pass 0, or pass the argument.',
+    input:'build result versus a later draw',
+    operation:'classify the moment',
+    output:'not a silent 0',
+    code:WORKING
+  }
+];
+let currentStep=0;
+function renderStep(){
+  const s=STEPS[currentStep];
+  document.getElementById('stepCounter').textContent=`Step ${currentStep+1} of ${STEPS.length}`;
+  document.getElementById('stepGridLabel').textContent=`Step ${currentStep+1} of ${STEPS.length}`;
+  document.getElementById('stepTitle').textContent=s.title;
+  document.getElementById('stepCaption').textContent=s.caption;
+  document.getElementById('stepRule').textContent=s.rule;
+  document.getElementById('stepInput').textContent=s.input;
+  document.getElementById('stepOperation').textContent=s.operation;
+  document.getElementById('stepOutput').textContent=s.output;
+  document.getElementById('stepCode').textContent=s.code;
+  document.querySelectorAll('.step-dot').forEach((b,i)=>b.classList.toggle('selected', i===currentStep));
+}
+const stepButtons=document.getElementById('stepButtons');
+STEPS.forEach((_,i)=>{
+  const b=document.createElement('button');
+  b.className='step-dot'; b.textContent=String(i+1);
+  b.addEventListener('click',()=>{currentStep=i;renderStep();});
+  stepButtons.appendChild(b);
+});
+document.getElementById('stepPrev').addEventListener('click',()=>{currentStep=Math.max(0,currentStep-1);renderStep();});
+document.getElementById('stepNext').addEventListener('click',()=>{currentStep=Math.min(STEPS.length-1,currentStep+1);renderStep();});
+document.querySelectorAll('.choice').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.choice').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    const box=document.getElementById('predictionResult');
+    if(btn.dataset.answer==='correct'){
+      box.textContent='Yes. Compilation is the Xcode Metal build. gl_FragCoord is an undeclared identifier, so the build fails before .float runs.';
+      box.style.background='var(--green-soft)';
+    } else if(btn.dataset.answer==='wrong-uniform'){
+      box.textContent='A missing argument is Lesson 8.9. The Swift file still compiles, SwiftUI refuses that draw, and the slot is not silently 0. gl_FragCoord never gets that far.';
+      box.style.background='var(--amber-soft)';
+    } else {
+      box.textContent='There is no built function to draw. The Metal log is the failure. Transparent black is not this path.';
+      box.style.background='var(--amber-soft)';
+    }
+  });
+});
+const starter=document.getElementById('challengeEditor').value;
+document.getElementById('checkChallenge').addEventListener('click',()=>{
+  const text=document.getElementById('challengeEditor').value;
+  const box=document.getElementById('challengeResult');
+  const ident=/gl_FragCoord/.test(text);
+  const logged=/undeclared identifier 'gl_FragCoord'/.test(text);
+  const returned=/half4\(\s*gl_FragCoord/.test(text);
+  const bad=/\btry\b/.test(text) || /half4\(\s*0\b/.test(text) || /half4\(\s*fragCoord/.test(text);
+  if(ident && logged && returned && !bad){
+    box.textContent='Correct. The Metal log names gl_FragCoord. The smallest return uses that same undeclared name.';
+    box.style.background='var(--green-soft)';
+  } else {
+    box.textContent='Need the undeclared-identifier log and half4(gl_FragCoord.x, ...). fragCoord is the fix. try is not this failure. 0 is the 8.9 slot.';
+    box.style.background='var(--amber-soft)';
+  }
+});
+document.getElementById('showSolution').addEventListener('click',()=>{
+  document.getElementById('challengeEditor').value=`// Xcode Metal log for the smallest failing function:
+// error: use of undeclared identifier 'gl_FragCoord'
+
+[[ stitchable ]] half4 smallestFail(float2 position, half4 color) {
+    return half4(gl_FragCoord.x, 0.0, 0.0, 1.0);
+}`;
+});
+document.getElementById('resetChallenge').addEventListener('click',()=>{
+  document.getElementById('challengeEditor').value=starter;
+  document.getElementById('challengeResult').textContent='The blanks are the illegal identifier, twice. There is no try.';
+  document.getElementById('challengeResult').style.background='var(--soft)';
+});
+document.getElementById('buildRecord').addEventListener('click',()=>{
+  document.getElementById('record').value=`# Lesson 8.12 — Shader error workflow
+
+- Date:
+- Compilation is the Xcode Metal build. There is no Swift try.
+- Log shape: file:line:column: error: <complaint>.
+- Teaching failure: gl_FragCoord. Log: use of undeclared identifier 'gl_FragCoord'.
+- If fragCoord is already declared, the note says did you mean 'fragCoord'?
+- Smallest failing function still has float2 position, half4 color, and names gl_FragCoord once.
+- A float stitchable return compiles. Output type is float, not half4.
+- A missing Swift argument is not a Metal error and is not a silent 0.
+- HTML does not compile Metal.
+- `;
+});
+const qa=new URLSearchParams(location.search).get('qa');
+if(qa==='ident') sample='ident';
+if(qa==='semi') sample='semi';
+if(qa==='type') sample='type';
+if(qa==='step5') currentStep=4;
+if(qa==='step6') currentStep=5;
+if(qa==='step8') currentStep=7;
+paintSample();
+paintReduce();
+renderStep();
+if(qa==='predict'){
+  const correct=[...document.querySelectorAll('.choice')].find(b=>b.dataset.answer==='correct');
+  if(correct) correct.click();
+}
+function revealFrom(id){
+  let keep=false;
+  document.querySelectorAll('.topbar, .hero, .section, .footer').forEach(el=>{
+    if(el.id===id) keep=true;
+    if(!keep) el.style.display='none';
+  });
+}
+if(qa==='lab'||qa==='ident'||qa==='semi'||qa==='type') revealFrom('lab');
+if(qa==='reduce') revealFrom('reduce');
+if(qa==='step5'||qa==='step6'||qa==='step8') revealFrom('stepper');
+</script>
+</body>
+</html>

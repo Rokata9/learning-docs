@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 12.2 — The outline between button and menu</title>
+<script>
+/* Theme block of the part-two pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  html.point-dragging{overflow-anchor:none}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1648px;margin:0 auto}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+    .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{font-size:27px;margin:20px 0 2px}h2{font-size:21px;margin:46px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:26px 0 6px}p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:16px 0}canvas{display:block;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}.stage{position:relative}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:14px 18px;margin:20px 0}
+  .before h2{font-size:18px;border:0;margin:0 0 8px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:6px 0}.before a{color:var(--blue)}
+  #tip{position:fixed;z-index:60;max-width:440px;max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+  #tip ul{margin:6px 0 0;padding-left:18px}#tip li{font-size:13.5px;margin:3px 0;line-height:1.4}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;margin:8px 0 0;background:var(--tipBox);border:1px solid var(--tipLine);border-radius:6px;padding:8px 10px;color:var(--tipInk)}
+  .ptdot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--dot);cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.sm{width:15px;height:15px;border-width:2.5px}.ptdot.xs{width:10px;height:10px;border-width:2px}
+  .ptdot.onscreen{border-color:#f1f5f9}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+   .ptlab{position:absolute;z-index:4;border:0;background:none;padding:0;cursor:pointer}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink);max-width:1550px}pre.code .cm{color:var(--cap)}
+  table.trace .lg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--cap);font-size:12.5px;white-space:normal}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:56px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}.btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}details details{margin:8px 0;background:var(--soft)}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+   .stepcap h3{margin:0 0 8px}
+   .calc{font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:8px 0}
+  .verdict{font-size:15px;margin-top:8px;font-weight:600}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .navfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}.small{font-size:14px;color:var(--cap)}[hidden]{display:none!important}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .heroGrid,.ideaGrid,.traceGrid,.exq{display:grid;grid-template-columns:minmax(0,600px) minmax(0,720px);gap:24px;align-items:start}
+  .heroGrid{grid-template-columns:repeat(2,minmax(0,600px))}
+  .exq{grid-template-columns:minmax(0,580px) minmax(0,600px)}
+  .ideaGrid figure,.traceGrid figure,.exq figure{margin-top:0}
+  .stepcap{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  canvas{width:100%;height:auto;border:0;border-radius:8px}
+  .stage{width:100%;box-shadow:0 0 0 1px var(--line);border-radius:8px}
+  #tip.open{display:block}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .codebar button{flex-shrink:0}
+  .step .calc,.trace{overflow-wrap:anywhere}
+  .navfoot{flex-wrap:wrap;gap:8px}
+  .heroGrid,.ideaGrid,.traceGrid{grid-template-columns:repeat(2,minmax(0,570px))}
+  .stepnav,.stepcap,.worked{max-width:1164px}
+  .worked .ideaGrid{margin-top:14px}
+  .stage{overflow:hidden}
+  .pointStage{touch-action:pan-y}
+  .ptdot{width:13px;height:13px;border:2px solid #111827}
+  .ptdot.xs{width:9px;height:9px;border-color:#111827}
+  .ptlab{transform:translate(-50%,-50%);white-space:nowrap;font:600 14px/1.25 system-ui,sans-serif;
+    padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink)}
+  .ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  #tip{width:min(440px,calc(100vw - 16px))}
+  .reading{max-width:920px}
+  .reading th:first-child{width:9em}
+  .trace td,.trace th{overflow-wrap:anywhere}
+  .eq{display:block}
+  .axisInput{width:min(300px,100%);accent-color:var(--blue)}
+  .orbitCtl{margin:0 0 10px;gap:6px}
+  .orbitCtl .btn{padding-inline:9px}
+  @media(max-width:950px){.heroGrid,.ideaGrid,.traceGrid,.exq{grid-template-columns:minmax(0,570px)}}
+  @media(max-width:520px){.wrap{padding-inline:14px}.stepCard{padding:6px}.reading th:first-child{width:auto}.calc{font-size:13px}}
+  .stage canvas{height:auto}
+
+  .wrap{max-width:1230px;padding-bottom:50px}
+  header.top{max-width:1230px}
+  h1{letter-spacing:-.025em;font-size:clamp(25px,3vw,38px);line-height:1.15;margin:22px 0 10px}
+  h2{margin-top:30px}
+  .pair{display:grid;grid-template-columns: minmax(0,1.12fr) minmax(0,1fr);gap:clamp(14px,2.4vw,36px);align-items:start}
+  .pair>*{min-width:0}
+  .pair figure{margin:0}
+  .hero{margin:18px 0 12px}
+  .heroControls{padding:10px 0}
+  .heroControls h3,.panel h3{margin:0 0 8px;font-size:20px;line-height:1.3}
+  .rangeLabel{display:flex;justify-content:space-between;font-weight:650;gap:6px;margin:12px 0 2px}
+  input[type=range]{width:100%;margin:0;accent-color:var(--blue)}
+  .rangeEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--cap)}
+  .drawing{border:1px solid var(--line);box-shadow:none;background:var(--paper)}
+  .drawing canvas{height:clamp(265px,24vw,335px);width:100%}
+  #detail canvas{height:clamp(295px,25vw,365px)}
+  #endpointFigure{margin:0 0 12px}
+  #endpointView canvas{height:clamp(178px,19vw,250px)}
+  .openingMarks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:10px 0}
+  .openingMarks .btn{text-align:left;padding:7px 10px}
+  .openingMarks b{display:block}
+  .panel{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:14px 16px}
+  .numbers{margin:10px 0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .numbers div{padding:3px 0;overflow-wrap:anywhere}
+  .numbers b{display:inline-block;font:650 13px/1.4 system-ui;color:var(--cap);margin-right:6px}
+  .info{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;padding:0;border:1px solid var(--blue);border-radius:50%;background:var(--tint);color:var(--blue);font:650 13px system-ui;cursor:pointer;vertical-align:middle}
+  #tip .numbers b{color:var(--tipHi)}
+  #tip p{font-size:13.5px}
+  .result{border-left:3px solid var(--indigo);padding:6px 10px;background:var(--tint);margin:10px 0 0}
+  .captionKey{font-weight:700}
+  .dotKey{display:inline-block;width:10px;height:10px;border-radius:100%;background:var(--amber);border:1px solid var(--dot)}
+  .ptdot.drag{width:17px;height:17px}
+  .ptlab{min-width:24px;padding:2px 6px}
+  .panel p:first-child{margin-top:0}
+  .before{max-width:100%;padding:10px 16px}
+  .before h2{font-size:15px;margin-bottom:3px}
+  .stepCards{--shown-steps:5}
+  .controlLine{margin:10px 0 18px;padding:8px 12px;background:var(--soft);border-radius:6px}
+  .controlLine .rangeLabel{margin:0}
+  .measures{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font:600 14px/1.5 system-ui;color:var(--ink)}
+  .measures span{border-bottom:2px solid var(--tintLine)}
+  .locator{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--cap);margin:8px 0 0}
+  .locator svg{width:36px;height:68px;flex-shrink:0;color:var(--cap)}
+  .joinLab h3{margin:0 0 5px}
+  .joinLab input[type=checkbox]{accent-color:var(--indigo)}
+  .joinLab .rangeLabel{flex-wrap:wrap}
+  .caseTrace{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px;margin:8px 0}
+  .caseTrace div{padding:7px 10px;background:var(--soft);border:1px solid var(--line);border-radius:7px}
+  .caseTrace dt{color:var(--cap);font-size:13px;font-weight:650}
+  .caseTrace .comparisonBars{display:grid;grid-template-columns:1fr auto;column-gap:4px}
+  .caseTrace .comparisonBars dd{font-size:13px}
+  .comparisonBars i{display:block;grid-column:1/-1;width:var(--length);height:4px;margin:2px 0 5px;background:var(--blue)}
+  .comparisonBars i:last-child{background:var(--indigo);margin-bottom:0}
+  .caseTrace dd{margin:2px 0 0;font:650 15px/1.35 ui-monospace,monospace}
+  .framePair canvas{height:clamp(218px,17vw,265px)}
+  .framePair figcaption{min-height:2.7em}
+  #recordedBulge{display:grid;place-items:center;width:100%;height:clamp(218px,17vw,265px);background:#19191c;border-radius:8px}
+  .photoCrop{position:relative;overflow:hidden;height:100%;max-width:100%;aspect-ratio:245/184}
+  .photoCrop img{position:absolute;width:262.449%;height:214.13%;max-width:none;left:-159.184%;top:-84.239%}
+  .photoCrop svg{position:absolute;inset:0;width:100%;height:100%}
+  #recordedBulge[hidden]{display:none}
+  .framePair h3{margin:0 0 5px}
+  #arcControls input{width:min(230px,90%)}
+  .framePair{margin-bottom:14px}
+  #crossGraph{padding:7px 10px;border-left:3px solid var(--tintLine);margin-top:8px}
+  #arcPlot{max-width:380px}#arcPlot svg{display:block;width:100%}#crossGraph p{font-size:14px}
+  .radiusPlot{max-width:380px;margin:6px 0}.radiusPlot svg{width:100%;display:block;background:var(--paper)}
+  .workbench{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-areas:"overview edges" "action action" "main math" "probe math";gap:12px 24px;align-items:start}
+  .workbench>*{min-width:0;margin:0}
+  .detailDrawing{margin:0}
+  .workbench h3{margin:0 0 6px}
+  #overviewFigure{grid-area:overview}#buildEdgeFigure{grid-area:edges}#detailFigure{grid-area:main}#workText{grid-area:math}#probeTools{grid-area:probe}.edgeAction{grid-area:action}
+  .workbench[data-first=overview]{grid-template-areas:"overview math" "edges main" "probe probe"}
+  .workbench[data-first=edges]{grid-template-areas:"edges math" "overview main" "probe probe"}
+  .workbench[data-first=main]{grid-template-areas:"main math" "overview edges" "action action" "probe probe"}
+  @media(max-width:820px){
+    .workbench{grid-template-columns:minmax(0,1fr);grid-template-areas:"overview" "edges" "action" "main" "math" "probe"}
+    .workbench[data-first=overview]{grid-template-areas:"overview" "math" "edges" "main" "probe"}
+    .workbench[data-first=edges]{grid-template-areas:"edges" "math" "overview" "main" "probe"}
+    .workbench[data-first=main]{grid-template-areas:"main" "math" "overview" "edges" "action" "probe"}
+  }
+  .pointTools{margin:12px 0}
+  .exerciseHead{margin:0 0 6px}
+  .code code{border:0;background:none;padding:0}
+  .compact{margin:6px 0 10px}
+  .labFiles{overflow-wrap:anywhere}
+  a{color:var(--blue)}
+  button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}.heroControls{padding:0}.hero .drawing canvas{height:250px}.wrap{max-width:640px}}
+  @media(max-width:450px){.panel{padding:11px}.ctl{gap:6px}.btn{padding-inline:9px}.stepCard{min-height:54px}.wrap{padding-inline:12px}}
+</style></head><body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../liquid-glass-course.html">Course home</a>
+  <a href="../../plan.md#chapter-12--from-the-buttons-circle-to-the-menus-sheet">Chapter 12 plan</a>
+  <a href="../../glossary.html">Glossary</a>
+  <a href="../../cheatsheet/chapter-12-from-the-buttons-circle-to-the-menus-sheet.html">Chapter 12 cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 12.2 — The outline between button and menu</h1>
+<p class="lead">In 12.1 the two circle edges crossed. What happens when the pink circle fits inside the teal one? Watch the purple strip. It shows the glass added by the soft join.</p>
+<section class="joinLab" aria-label="Compare crossing and nested outlines">
+  <div class="ctl" role="group" aria-label="Choose a drawing">
+    <button class="btn" id="crossCase">12.1 · Crossing circles</button>
+    <button class="btn" id="nestCase">Nest the same circles</button>
+    <button class="btn" id="frameCase">12.2 · Load the 4% frame</button>
+  </div>
+  <div class="pair">
+    <figure>
+      <h3 id="caseTitle">Crossing circles</h3>
+      <div class="stage drawing" id="joinWide"><canvas role="img" aria-label="The teal and pink input shapes with their joined outline and draggable probe P"></canvas></div>
+      <figcaption id="caseCaption"></figcaption>
+      <div id="circleControl">
+        <label class="rangeLabel" for="centerSlide">Move teal center A toward pink center B <output id="apart" for="centerSlide"></output></label>
+        <input id="centerSlide" type="range" min="0" max="1" step="0.001" value="0">
+      </div>
+    </figure>
+    <figure>
+      <h3>Does the glass cover P?</h3>
+      <div class="stage drawing" id="joinNear"><canvas role="img" aria-label="Close-up of the same P and its distances to the input edges"></canvas></div>
+      <figcaption>Drag the gold dot P in either view. Q marks the nearest teal edge. When the pink circle is present, T marks its nearest edge.</figcaption>
+      <div class="ctl"><label><input id="useSoft" type="checkbox" checked> Apply the soft join</label><button class="btn" id="closestEdges" hidden>Probe V on the outer edge</button><button class="btn" id="probeReset">Restore worked pixel</button></div>
+    </figure>
+  </div>
+  <p id="caseQuestion"></p>
+  <dl id="caseTrace" class="caseTrace" aria-label="Pixel calculation"></dl>
+  <p class="result" id="caseResult"></p>
+  <details><summary>Calculate the two readings and the lowering at P</summary><div id="caseMath" class="body"></div></details>
+</section>
+
+<h2>Grow the button into the menu</h2>
+<div class="pair hero">
+  <figure>
+    <div class="stage drawing" id="hero"><canvas role="img" aria-label="The moving glass on the lower part of the phone screen. Drag its center C along the path from button B to menu M."></canvas></div>
+    <figcaption>The dotted line connects the button center <b>B</b> to the open menu center <b>M</b>. The gray dashes mark the open menu’s edge. The purple shape shows one frame. Its gold center <b>C</b> moves along the dotted line as you drag the slider.</figcaption>
+  </figure>
+  <div class="heroControls">
+    <h3>Move the glass</h3>
+    <p>Drag C toward M, or use the slider. Watch the top edge rise and the straight sides grow.</p>
+    <label class="rangeLabel" for="heroF">Share of the trip <output id="heroValue" for="heroF"></output></label>
+    <input id="heroF" type="range" min="0" max="1" step="0.001" value="0.01">
+    <div class="rangeEnds"><span>0 · button</span><span>1 · open menu</span></div>
+    <div class="ctl" id="presets" role="group" aria-label="Opening presets">
+      <button class="btn" data-f="0">Button</button><button class="btn" data-f="0.01">Actual 1% frame</button><button class="btn" data-f="0.04">Nested · 4%</button>
+      <button class="btn" data-f="0.22">Circle gone</button><button class="btn" data-f="0.5">Halfway</button><button class="btn" data-f="1">Menu</button>
+    </div>
+    <h3 id="openingTitle">What changes during the opening?</h3>
+    <p>Choose a mark to jump to that frame. C keeps moving toward M, and the half-sides keep growing until 100%. The spring in 13.1 will tell us when each mark is reached.</p>
+    <div class="openingMarks" id="openingMarks" role="group" aria-labelledby="openingTitle">
+      <button class="btn" type="button" data-f="0.08"><b>0% to 8%</b>The blend range grows from 0 to 12 pt.</button>
+      <button class="btn" type="button" data-f="0.22"><b>0% to 22%</b>The circle at B shrinks to zero. The teal shape then draws the whole outline.</button>
+      <button class="btn" type="button" data-f="0.30"><b>0% to 30%</b>The teal corners settle to the open menu’s 36 pt radius.</button>
+    </div>
+    <div class="locator"><svg viewBox="-35 -26 475 940" role="img" aria-label="Whole phone with the lower screen crop highlighted. The dot is the top-left origin."><rect x="0" y="0" width="402" height="874" rx="26" fill="none" stroke="currentColor" stroke-width="14"/><rect x="88" y="635" width="300" height="220" fill="var(--tintLine)" stroke="var(--indigo)" stroke-width="12"/><circle cx="0" cy="0" r="22" fill="var(--ink)"/></svg><span>The dot is the phone’s top-left corner, (0, 0).<br>The shaded patch locates the drawing on the screen.</span></div>
+    <p><b>Where this is used.</b> Lesson 13.1 drives the slider value with a spring. In 14.3 the bright rim follows this moving edge. <a href="../../plan.md#chapter-13--the-spring-motion">Course plan</a></p>
+  </div>
+</div>
+
+<aside class="before"><h2>Uses</h2>
+<p><a href="../../part-one/chapter-09/lesson-09-04-rounded-rectangle-distance-field.html">9.4 · Read one rounded rectangle</a> · <a href="lesson-12-01-joining-two-shapes-softly.html#s4">12.1 · Join two readings at one pixel</a></p></aside>
+
+<h2 id="s1"><span class="tag">Worked example and explorer</span>Build one frame</h2>
+<nav class="stepnav" aria-label="Steps to build the outline">
+  <div class="stepControls"><button class="btn" id="stepBack">← Back</button><span class="stepCount" id="stepCount" aria-live="polite"></span><button class="btn" id="stepNext">Next →</button></div>
+  <ol class="stepCards" id="steps"></ol>
+</nav>
+<div class="ctl" id="buildFrames" role="group" aria-label="Frame to use in all five steps">
+  <button class="btn" type="button" id="clearCrossing">Clear crossing</button>
+  <button class="btn" type="button" data-f="0.04">Nested · 4%</button>
+</div>
+<p id="buildCaseNote"></p>
+    <div class="controlLine">
+      <label class="rangeLabel" for="workF"><span id="buildSliderLabel">Share of the trip, f</span> <output id="workValue" for="workF"></output></label>
+      <input id="workF" type="range" min="0" max="1" step="0.001" value="0.01">
+      <p class="small" id="heldFrame" hidden>Shape sizes and blend range use <b>f = 0.04</b> (4%) in all five steps.</p>
+      <div class="rangeEnds"><span>Button</span><span id="buildSliderEnd">Menu</span></div>
+      <div class="ctl compact"><button class="btn" id="reset">Restore the 4% example</button></div>
+    </div>
+
+<div class="ctl" id="cornerControls" hidden>
+  <button class="btn" type="button" id="cornerExample">Inspect 18.1%</button>
+  <label><input id="tryWidth" type="checkbox"> Try fitting two half-widths into the height</label>
+</div>
+<div class="ctl" id="joinControls" hidden>
+  <button class="btn" type="button" id="joinExample">Test the 4.1% pixel</button>
+  <label><input id="frameSoft" type="checkbox" checked> Round the join at P</label>
+</div>
+<div class="ctl" id="arcControls" hidden>
+  <label for="walkPink">Walk along the pink edge</label>
+  <input id="walkPink" type="range" min="-180" max="180" step="1" value="0">
+  <button class="btn" type="button" id="outerArc">Farthest outside</button>
+  <button class="btn" type="button" id="otherArc">Opposite side</button>
+</div>
+<div class="ctl" id="guidedMoves" role="group" aria-label="Choose a worked drawing" hidden>
+  <button class="btn" type="button" data-move="0"></button><button class="btn" type="button" data-move="1"></button><button class="btn" type="button" data-move="2"></button>
+</div>
+<div class="workbench" id="workbench">
+  <figure id="overviewFigure">
+    <h3 id="overviewTitle">Both input edges</h3>
+    <div class="stage drawing" id="buildOverview"><canvas role="img" aria-label="Both input shapes in the selected menu frame"></canvas></div>
+    <figcaption id="buildRelation"></figcaption>
+    <div id="crossGraph" hidden><div id="arcPlot"></div><p>The graph enlarges the distance to the teal edge along the arc around J and J′. Above zero is outside. Below zero is inside.</p></div>
+  </figure>
+  <figure id="buildEdgeFigure">
+    <h3 id="edgeTitle">At the pink edge</h3>
+    <div id="recordedBulge" hidden><div class="photoCrop">
+      <img alt="Safari glass 0.135 seconds after touch, with a bright patch toward the button." src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgFBgcGBQgHBgcJCAgJDBMMDAsLDBgREg4THBgdHRsYGxofIywlHyEqIRobJjQnKi4vMTIxHiU2OjYwOiwwMTD/2wBDAQgJCQwKDBcMDBcwIBsgMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDD/wAARCAGKAoMDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxiiiimAqnDD6irisGGVORVKrNt/q/xoAlo7UUdqACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKpN941dqk/3j9aAEooooAKKKKACiiigAqzbfcP1qtU9r0bmgCeiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACq9yACuABmrFVJHLkbscelADKKKKACiiigAooooAKmtmAyCcE9KhooAvAg9DRVNGKHIqwkqt3waAJKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACikZlX7xAqvLMW4XgUASNOqnGCarUUUAFFFFABRRRQAUUUUAFFFFABRRRQAu4+ppRI4/iNNooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96jzX/vUyigB/mv/AHqPNf8AvUyigB/mv/eo81/71MooAf5r/wB6jzX/AL1MooAf5r/3qPNf+9TKKAH+a/8Aeo81/wC9TKKAH+a/96kLsepNNooAUnNJRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRxRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFAGaKmgjDcnoKAEjgLcngVKsKDtn61JRQAgRfQUYX+6PypaKAEwv8AdH5UYX+6PypaKAEwv90flRhf7o/KlwT0pcUAJhf7opNq+gpaKAGmNSMECo2gGPl4qaigCkylTgjFJVyRA6479qpkYODQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAVdVQqgDtVNPvD61doAKKKKACvRPAngHRdd8HXPiHXNYuNOhtp3jkZFUoqjHJyM9687r2r4aWdjqHwS1m11W8FhZy3MoluSAfLGU5waAOeufCXw3jtpXh8cSySqhKKUHzNjgfdrzVCSdp5Y9l5Neg6h4N8EQWNxNa+PIrieONnjh8oDzGAyF/E8V0Xg2Sy8B/CiPxYbCK81XUZRHEZRkJkkKuewABJx1NIDmPg94W0nxXq2qW2sxSSJa2olRUcoQ27BzWb4Pn8IWsGtR+KrSa4nKMtiYwx2sN3p0OdvJr1T4QeLI/Fmoatc3ul2trq0NqA9xbLtWaIk4DD1BHX0rm/gjFHLpnjUyRo5WA4LAHHElAHG+FPBN34j0LVtUgu4YE0pC0kciMS+ELcH8MVy6nKg9MgHFe6fBzxVez/DnWhJDbA6La4gKx43gRlhv9eRXj3iPXbrxJqr6pfxwRzyogZYE2oMDHApgZtFFFABVe4XDZ9asVDdfdFAFeiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAAHBq8pyoI71RqxbvxtNAE1FFFABXsfw2XTdT+EOq6Fd6zZ6bPeXMgVp5FBUfKQdpIyOK8cpCqt95VP1FAHpdx8LdMhgkmXxzpMhjUuFG3LYGcferQ8GX2ieMfhmfBuranFpd/ZyeZbSykBWwSVbng9SCOteR+XH/AHF/KlIB6gH60Ae7fDCx8OeDL3VbObxJZX2pT24MkiOEhjQE4QEnliTk1zvwW1CystM8YLe3lvbmeDEYlkCl/lk6Z69RXle1cY2jH0oKqeoB+ooA9Q+CGraTFoniDQdV1CLT5dThCxSTHapBQqeTxkZziuD8TaOugavJp0eoW+pLEqkXFv8AcbI6fUVmEAjBGfrQAAvAA+lABRRRQAVBcnkCpmIUZNVHbcxNADaKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKAcdKKKALEcwIw3BqUEHvVKlBI6GgC7RVMSOP4jS+a/wDeoAt0VU81/wC9R5r/AN6gC3RVTzX/AL1Hmv8A3qALdFVPNf8AvUeY/wDeNAFumtIqjk1VLsR94mm0APklLn2plFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFKitI21FLt6KMmriaTesMvGIl9ZGC0AUqK0f7KA+/eQD6ZNIdNi7Xsf/AHyaAM+irzaYxz5M8Mh9M4/nUEtncxDMkLBfUcj9KAIKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKlt4JLmZYoVLO3QUAMRGkYKilmbgADJNakGlxwAPqD/ADdRAh+b8T2qxGsWmpstyHnIxJMP5L6CoSSSSeSeaAJjdtGuy1jS3T0Qc/iarOzPyxJPvTqTFAEWKKlIpMUAR4qSKaSLhGIHp2pdtJigBZFguB++jCuf40GDVK5spIF3g+ZH/fXt9fSrdPjco3HTuD0NAGRRWheWashlthjHLx+nuKz6ACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAAycCtpFXTrcRD/j4kH7xv7o/u1V0eIBpLuQArCBsB7uelK7NIxZzlick0AP3Zo3VHmigCTdRuqOigCUNRuqKjNAE28UF/pUOaM0AOLc0oaoiaM0ATCQo25Tgiq19AoAnhGEb7yj+E0+pImHKP9xuDQBm0U6WMxSsjdVOKbQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABR9aKdGu+RV/vECgDUYeTZQQDuPMb6np+lQ1PfEG6cDovyj8KgoAKKKKACiiigAooooAKKKKAG0U7FLg0AMo5p+0+lG2gCK/XdHHN3+439Kp1plPMtpkx/DuH4VmZzQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABUtoM3UX++P51FT4W2zI3ow/nQBo3P/HxJ/vGo6u3MH79+OpqIw47UAV6TNPkXaajoAXNGaSigBc0A0AZqaG1d2AweaAGKpY4FWobGSTopNbGlaK0jjcv6V1dhoioBlRTsBxkOiSMBlTVqPw9If4a7+DTYl/hq7Bp8Zx8tVygecDw3L2U0jeHJgPuH8q9cttKiYcoPyqx/Y0RH3AfwqWgPHrTw7K0pVkOGUryPauCIKsVPVSQfwr6fh0SMTqQg69xXzLfrs1C6T+7PIP/AB40gIqKBRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSgZpVXNPAxQA0J60uwU6igBuwUhT0NPooAhII60VKRmmMuKAG0UUUAFFFFABTgpNKq0+gBmyjYPWn0UAN2CjYKdRQA3YKNgp1FADdgo2CnUUAN2CjYKdRQA3YKNgp1FADdgo2CnUUAN2CjYKdRQA3YKNgp1FADdgo2D3p1FADdg9TRsHqadRQA3YKNi06igBuxaNi06igBuxaNi06igBuwe9JsHvT6SgBuwe9G0U6g0AN20hWnUUAdJCwns7ebuyYb6jimS7QOap6PcZgktieR86f1FLNLnrQBHORniq9OdtxpMUAJSgZoxU9pCZJAO1AE+n2bTOMjOe1dbpGi8AuOfpSaBpeAGIrrrS3CKBiqSAis7FY1G1RWlFFjtTkXsKmRcVokIEjzVmFdtNRanRKoRftGGKvKy461kxBl6VZErDrWbQy+jjzAR25r5Lvm3390/8AenkP/jxr6d1O++yaZeXJOBDbySfkpr5bByMnqealoY4UUCipAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAClUZNJUiDAoAUCloooAKKKUAk4AyTQAlFWp7QW9urSviZukY7D3qrQAUGiigCJhg0lSOOM1HQAVIgwKYoyaloAKKKKACit7QfBuu69D59hZ4t+00zbEP0J61LrXgTxDo9sbm4sxNbry0lu/mBR6nHNAHOUUdelFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABSUtJQAUGig0AJRRRQA6KR4pFkQ4ZTkVflxIFlT7j9v7p7iotF02bWNVt9PtiBJO2NzdFHcmurtdA0K4mu9O0fV57i/gUsySR4SQr12+9AHK7D6U8J61K6FeRyp/ippOKAGbK2tBs/NlBI4rKgUu4Hqa7Xw5Z4VcjrTQHQaXbBIxxWtEtQQJtAxVuMYFaJCJFAFSKKaoqQVYiaAZNXooxiqETbTVlJyBQwLW0CkwKg8+gz5qWho5r4rah/Z3ge9CtiS7K2qf8AAjlv0FeAjivRvjbrYu9VtNHhbKWS+bLj/now6fgP515zWTGKKKBRSAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAAdamHSoR1qYdBQAUUUUAKASQACSegFaCImnRCWUB7hh8qf3arWE621yJHXcOn09xT9Qt2V/PV/Nik5DensaYFaWRpZC8h3MepptFFIAooooARuhqKpj0qE9aAHx9TT6ZH3p9ABW94E0WPX/FFpZ3AzbjMsw9UXnH41g10nw31aHSPF1rNdMFgmDW8jHoobofpnFAEnjbxbeaxqUtvayva6ZbMYoLeE7FKrxk4qr4W8Val4fvkliuZJLYnE0EjFkde/B6GmeM/D914e1meC4jb7O7s8E2PldCcjn156VT0HRrzX9QjstPQuzkB3x8sa92J7cUAbnxM0i10zX0uNOUJZajCLqJR0UnqB6etcpXZ/Fm7jfX7bTYg23S7VLcsRjccda4ygAFLSUpoA1NL0+2k0+fUdSlkS1hcRhYhlnY9vakv7XTXsBd6XcONr7JILggOM9x6ipNJu7/T9PmuI7aO406RwkqSjcu7+YPvU9zb6dqOjTanBZtYvBKqOA2UkBPOKAMmHTr6eAzw2c0kK9XVCRUUEEtxKIreNpZD0VBk112tXVtZ63ABdalGYlTyIrdR5ZXHYd81SQNJfaxfW88+l2iYEyLHmX5v4QO3NAGDeWdxZOFu4JIWIyA64zTzp96FdjaTBY0DudnCg9Ca2tVMUng2N4ZbmZBdYR7kDdjHOPak8WXcwvrS2851t/s8RZFbAORzn14oAx4NMvp7fz4bOZ4sZ3heKn0ixiu7HU5JFYy20QaMKf4icdO9aXiW4v4PEscVi8qKixi1RCQCMdh0NLpE91EniGaYCG6WEFgoA2tu547UAYV1Y3doqtd20sIboXXGarjkgetb1vcTXPhHURcSvN5c0ZQu24jPXk1X8JrE/iGzWYKV3EgN0LYOP1oApTadfQw+dLZzxxf32QgU2CyurhQ1vbSyqzbAUXOW9PrW/wCHrm+uPFE0V5JK6P5guUckqF56jtUVvcy2ng+6a0laMtfbAynB247GgDBljkhkaKZCkiHDK3UH0qa1sL28VmtbWaZV6si5FV5GZyXZiznkljkk11Wpy2ltp2lIbq/t4vIDp9lUbWbuSe5zQBzMdvPLK0UULvIoJZQOQB14qSawvLeBbie1mjhbkSMuAa6ewukn8WtcRQzQubJi3nJtZmC/ex71naDdXF3Z6wlzM8qNaF9rnI3A9R6UAVJ9Cu4tJivjHIS5bfHs5RR/ET6GqdpY3d5uNpbSzhepRcgVrX08x8Hac3mynM0isdx5GOAfarV1JaW/h/Sg9xe28TRl82oGGfPO4+tAHNpbzyT+QkMjTc/uwvzce1LPa3FvHHJPBJEkn3GYY3fSuqs7mO68XWEyRTxt9mYO06bWkwvDY965e9u7i7mdrmZ5TuONxyBz2HagCLyZRB55jbyt23fjjPpmlkt5oljaWJ0EoyhI+8PUVraLG1/pF/pqkl9yTxj3Bwf0Na7qmrXUUKYMem3ix/8AbILyfzWgDlRZ3P2n7N9nk8//AJ57fm/Km3NtPauEuYXib0cYrpNPuo7iDXb9pJkkdxl4ADIsZPbNZd9cwS6V5cLXc6rJlJZ1Hy+ozQBQu4hFLtQHbgHmoTVrUS3nAH7u0YqqaAEozgZPaikYZVh6igDs/AemXemeOtNS9i8pprd5o+c7kK8Gofh+A/jwq3Ixccfga3bzUFtLrwv4sRWlsEtvslyUGTEehz6VSsf+Ec8Najda7b67HfM0cn2a1jX5yzg8NQBywt76Oym1Hyi2nrcNCXyPv5PGKQgSL5kLb09O4+ore1eOTSvhzZ2d6hjutSvDdiM9Vj9T+lchDK8Lh42wRQBv6TCZJ1yMjNeh6NAEjU47VwOga3YrMqX6mBv+eqjK/iO1elaYYpoFltpEmj/vxnIqkBoRjAFTpUUdTJitESTItSbDRCKsEcVVwK4U1KM4pD1p6kYouA05qhrur2+haVPqV4fkhX5E7yP/AAqPxq3qN3a6dYyX1/OtvbRDLO38h6n2rwzx34sl8UakCitDYQZFvCTz7s3uf0qHLQZhX95PqF9Pe3bbp7hzI59zUFFKKyGAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACpV5AqKnoe1AD6KKKACrNldmAlJBvhb7ymq1FAFq8tBEomgbfA/Q+ntVWl3ts2bjsznHakoAKKKKAEf7tRU9zzimUAOQ81JUNSg5FAC0fWiigDq9F8f6rp1ktjeQ2+q2aDCx3a5Kj0DVZuPiXqiosekWFhpcYYMywx5347HPauLooA9cuINK+J2hfaLbZaazarggnlD/dPqh7HtXkjAqxU4ypIOPUU6KWSFi0MjxkjaSjFSR6cdqZQAUUUUAW9O1O801nNnLsD/eUgMrfUGnahq17qKKl1MDGhysaKFUH6CqVFAGlba/qdtbpBFc/JGMIWUMyfQnkVBZaneWU8k1vOweX/AFhb5t/1B61UooAu3mrXt7AYLmffEX37doABxjjHT6VDe3k99Ksl0/mOqCMHGPlHQVBRQBpQeINUgt1hiufkQYQsoLKPYnkVVgvbiCO4SOQhbpdsuRkuM561XooAnjvJ47Sa1R8QTEM64HJHTmoUZkYMjFWU5BBwQaSigDSuNf1S4gaGW6JVxhiqgMw9yOTVQXc4sTZB/wDRzJ5pTA+965qCigAq/Y61qFjB5FvPiIHIR0DBT7Z6VQooAtx6nex3j3gnY3EilWduSQRgjmo7W8ntEmW3fYs8flycZ3L6VBRQBbt9TvLazktIpsW8n3kKgj8M9KfYaxfWEJhtpsRE52OoZQfUA9Ko0UAXF1S+XUPt/wBoY3OCN7AHgjGMVT6kk9+aKKAJ7G9uLC4E9pJ5cgBXdjPBp1pqF3ZmY28xQzqVk4zuBqtRQBPY3lzYTebaSmN8YOOQR6Ed6de391fY+0ybgvRVAUD8BVaigB0s0knLnPao6dSEUAJSikxS0AdL4MvPEVstwujWD6lZsQJ7do98ZJ/ka7G8gmsNKsNQ0rwTanU5yxmj8ok2xHQ475rzSw1TUNODjT72e1EnLCJyu761Y/4SfX8/8hm+/wC/xoAZ4nn1e61iWTX1lS7wPkkXbsXsAPSsyrF5d3F9cGe9nkuJmABeRtxOPeoMUAJViw1G80yYS2FzJbuO6HGfqKrmmk0AdvpPxMvYAE1Szju1H8cR8t/8K6uw+IXh24C+bcTWjHtNGSB+I4rxyimnYD6Hsdc0e4UGDVrJweg85Qf1rQa8tDHuF5bYPQ+cv+NfM+1f7o/KjavoKfMKx9EXmvaNYoXu9Ws4wPSUMfyFc1q/xU0eziddKgm1CfGFZx5cYPqc8mvHAoHRR+VLRzMZq+IfEeqeIrkTapclwv3Il4jj+i/1rKooqQCgUUtABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFAOKKKAJFbIp1RA4NPD0AOooooAKKKKACms2KC+KjJzQAE5NFFFABTkbFNooAmoqNWxTwwNAC0UUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUGiigBKKXFIaACkozRQAUUU0tQAMaZTiaSgBKKKKACiiigAooooAKBS0UAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAoJFLuNNooAduNIWJpKKACiiigAooooAKKKKACiiigBcmjcaSigB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240bjTaKAHbjRuNNooAduNG402igB240hY0lFAC7jRk0lFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFAH/9k=">
+      <svg viewBox="390 155 245 184" aria-hidden="true"><path d="M600 300 L554 301 M560 296 L554 301 L561 305" fill="none" stroke="#151821" stroke-width="4"/>
+      <path d="M600 300 L554 301 M560 296 L554 301 L561 305" fill="none" stroke="#ffdb70" stroke-width="2"/>
+    </svg></div></div>
+    <div class="stage drawing" id="buildEdges"><canvas role="img" aria-label="Magnified view of the two input edges near V"></canvas></div>
+    <figcaption id="buildGap"></figcaption>
+  </figure>
+<div class="ctl edgeAction"><button class="btn" type="button" id="testBuildEdge"></button></div>
+
+<div id="detailFigure">
+    <figure id="endpointFigure" hidden>
+      <h3 id="endpointTitle"></h3>
+      <div class="stage drawing" id="endpointView"><canvas role="img"></canvas></div>
+      <figcaption id="endpointCaption"></figcaption>
+    </figure>
+    <figure class="detailDrawing">
+      <div class="stage drawing" id="detail"><canvas role="img" aria-label="Screen drawing for the selected step"></canvas></div>
+      <figcaption id="caption"></figcaption>
+      <div class="measures" id="measures" aria-label="Lengths in this drawing"></div>
+    </figure>
+</div>
+    <div id="probeTools" hidden>
+      <b>Test a pixel</b>
+      <p>Click anywhere on the phone map to test another pixel. Arrow keys move a focused P by 0.1 pt.</p>
+      <div class="stage drawing" id="map"><canvas role="img" aria-label="Pixel probe P on the phone crop, with the same glass as the close-up"></canvas></div>
+      <div class="ctl"><button class="btn" id="edgeP">Find the edge from B through P</button></div>
+    </div>
+  <div class="panel" id="workText"></div>
+</div>
+
+<h2 id="s2"><span class="tag">Prediction</span>At halfway, where is the left edge?</h2>
+<div class="pair">
+  <figure>
+    <div class="stage drawing" id="quiz"><canvas role="img" aria-label="Half-open glass with center C and red marker L at the left edge"></canvas></div>
+    <figcaption>On the row through the center, the red dot <b>L</b> marks the left edge. The horizontal segment from C to L is one half-width.</figcaption>
+  </figure>
+  <div>
+    <p>The glass is halfway along the trip. Its center is at <span class="kn">x = 290.55 pt</span>, and its half-width is <span class="kn">77.75 pt</span>. What x position should the shader give the red dot L?</p>
+    <div class="choices" role="group" aria-label="Left edge x position">
+      <button class="btn" data-answer="right">368.30 pt</button><button class="btn" data-answer="left">212.80 pt</button><button class="btn" data-answer="full">135.05 pt</button>
+    </div>
+    <p id="feedback" role="status"></p>
+  </div>
+</div>
+
+<h2 id="s3"><span class="tag">iOS lab · Chapter 12</span>Draw the outline in Metal</h2>
+<p>Complete the two Metal functions, rebuild, and drag the lab slider. <b>Your shader</b> starts as a circle. <b>Answer key</b> shows the moving glass. In <b>Check</b>, red marks coverage differences above 2/255. A match is dark gray.</p>
+<p>The preview starts at screen position <span class="kn">(88, 635) pt</span>. The caller adds that corner to the pixel’s place in the preview. For example, preview position (268.3, 194.6) becomes screen pixel P = (356.3, 829.6) pt. Frame lengths and pixel positions use screen points.</p>
+<table class="trace">
+  <thead><tr><th>Write in the starter</th><th>What the caller supplies</th><th>What to return</th></tr></thead>
+  <tbody>
+    <tr><th><code>frameAt</code></th><td>The two endpoint shapes, f, the eased corner share, and the share of the button radius left.</td><td>The center, two half-sides, fitted corner radius, and remaining circle radius from Steps 1–4.</td></tr>
+    <tr><th><code>outlineAt</code></th><td>Screen pixel P, that frame, the button center, and the blend range.</td><td>Read both shapes at P and pass the two signed readings and the blend range to <code>smoothUnion</code>. Once the circle is gone, return the teal reading. The caller uses the sign to fill the glass and softens its edge over one device pixel.</td></tr>
+  </tbody>
+</table>
+<p class="labFiles"><a href="../../../../LiquidGlassLab-iOS/LiquidGlassLab/MenuGlass.h">Metal functions</a> · <a href="../../../../LiquidGlassLab-iOS/LiquidGlassLab/chapter12/Chapter12Screen.swift">Prepared Swift caller</a></p>
+<details><summary>Compare the two finished functions</summary><div class="body">
+<button class="btn" data-copy="metal">Copy Metal</button> <span class="small" role="status"></span>
+<pre class="code" id="metal"></pre></div></details>
+
+<h3>Keep a record of this frame</h3>
+<pre class="code" id="record"></pre><button class="btn" data-copy="record">Copy Markdown record</button> <span class="small" role="status"></span>
+<div class="navfoot"><a href="lesson-12-01-joining-two-shapes-softly.html">← 12.1 · Joining two shapes softly</a><a href="../chapter-13/lesson-13-01-a-spring-in-seconds.html">Next · 13.1 · A spring in seconds →</a></div>
+</main>
+<div id="tip" role="dialog" aria-label="Details"><button class="tclose" id="tipClose" type="button" aria-label="Close details">×</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const KN=x=>`<span class="kn">${x}</span>`;
+const DARKC={'rgba(245,165,190,0.65)':'rgba(190,93,135,0.62)','#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848','#cbd5e1':'#44516a','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)','rgba(168,85,247,0.45)':'rgba(192,132,252,0.5)','rgba(221,214,254,0.86)':'rgba(72,56,112,0.9)',
+  '#3730a3':'#c7d2fe','#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4','#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd','#be123c':'#fda4af','#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74','#075985':'#7dd3fc','#d97706':'#fbbf24'};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const C=c=>isDark()?(DARKC[c]||c):c;
+/* ---------- 2D drawing helpers (solid strokes, dark halo) ---------- */
+const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+const tip = $('tip');
+let tipOwner;
+function openTip(button, title, content) {
+  $('tipBody').replaceChildren(content);
+  tip.setAttribute('aria-label',title);
+  tipOwner?.setAttribute('aria-expanded','false');
+  tipOwner = button;
+  button.setAttribute('aria-expanded','true');
+  tip.classList.add('open');
+  const rect = button.getBoundingClientRect();
+  tip.style.left = `${clamp(rect.left,8,innerWidth-tip.offsetWidth-8)}px`;
+  tip.style.top = `${rect.bottom+10+tip.offsetHeight <= innerHeight ?
+    rect.bottom+10 : Math.max(8,rect.top-tip.offsetHeight-10)}px`;
+}
+function closeTip(restoreFocus=false) {
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded','false');
+  if(restoreFocus) tipOwner?.focus({preventScroll:true});
+  tipOwner = undefined;
+}
+$('tipClose').onclick = () => closeTip(true);
+document.addEventListener('keydown',event => {
+  if(event.key === 'Escape' && tipOwner) closeTip(true);
+});
+document.addEventListener('click',event => {
+  if(!event.target.closest('#tip, .ptdot, .ptlab, .pin, .info')) closeTip();
+});
+window.addEventListener('resize',() => closeTip());
+
+function canvasBackground(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = C('#ffffff');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return ctx;
+}
+function keepCanvasInPlace(canvas,draw){
+  // Live captions and controls above a drawing can change height during a drag.
+  const top=canvas.getBoundingClientRect().top;
+  draw();
+  const shift=canvas.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>=.5)window.scrollBy({top:shift,behavior:'instant'});
+}
+function mark(stage, key, xy, details, fill, offset=[0,-23], move, nudge) {
+  stage.points ??= new Map();
+  let controls = stage.points.get(key);
+  if(!controls) {
+    const dotButton = document.createElement('button');
+    const label = document.createElement('button');
+    let suppressDragClick = false;
+    for(const button of [dotButton,label]) {
+      button.type = 'button';
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','dialog');
+      const open = event => {
+        if(button===dotButton && event?.detail && suppressDragClick) return;
+        openTip(button,'Point '+controls.details[0],controls.details.join(' · '));
+      };
+      button.onclick = open;
+      button.addEventListener('keydown',e=>{
+        if(e.key!=='Enter') return;
+        e.preventDefault();
+        open();
+      });
+      stage.append(button);
+    }
+    dotButton.className = move ? 'ptdot drag' : 'ptdot xs';
+    label.className = 'ptlab';
+    label.textContent = key;
+    controls = {dotButton,label,details,move};
+    stage.points.set(key,controls);
+    {
+      dotButton.addEventListener('pointerdown',start=>{
+        if(!start.isPrimary || start.button!==0 || !controls.move)return;
+        start.preventDefault();
+        dotButton.focus({preventScroll:true});
+        suppressDragClick=false;
+        const canvas=stage.querySelector('canvas');
+        const dragEvents = new AbortController();
+        const options = {signal:dragEvents.signal};
+        let moved=false,pendingFrame=0,latestMove;
+        const drawMove=()=>{
+          pendingFrame=0;
+          const event=latestMove;
+          latestMove=undefined;
+          closeTip();
+          controls.move(...canvasPoint(canvas,event));
+        };
+        stage.lockDragView?.();
+        dotButton.setPointerCapture(start.pointerId);
+        dotButton.addEventListener('pointermove',event=>{
+          if(event.pointerId!==start.pointerId) return;
+          if(!moved){
+            if(Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3)return;
+            moved=true;
+            document.documentElement.classList.add('point-dragging');
+          }
+          latestMove=event;
+          if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>keepCanvasInPlace(canvas,drawMove));
+        },options);
+        const end = event=>{
+          if(event.pointerId!==start.pointerId) return;
+          dragEvents.abort();
+          if(pendingFrame)cancelAnimationFrame(pendingFrame);
+          if(moved){
+            suppressDragClick=true;
+            keepCanvasInPlace(canvas,()=>{
+              if(latestMove)drawMove();
+              stage.releaseDragView?.();
+            });
+            document.documentElement.classList.remove('point-dragging');
+          }else{
+            stage.releaseDragView?.();
+          }
+        };
+        for(const type of ['pointerup','pointercancel','lostpointercapture']){
+          dotButton.addEventListener(type,end,options);
+        }
+      });
+      dotButton.addEventListener('keydown',e=>{
+        const by = {ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+        if(!by || !controls.nudge) return;
+        e.preventDefault();
+        controls.nudge?.(...by);
+      });
+    }
+  }
+  Object.assign(controls,{details,move,nudge});
+  controls.used = true;
+  const {dotButton,label} = controls;
+  dotButton.className = move ? "ptdot drag" : "ptdot xs";
+  const cv = stage.querySelector('canvas');
+  const [x,y] = xy;
+  const left = `${100*x/cv.width}%`, top = `${100*y/cv.height}%`;
+  dotButton.style.left = left;
+  dotButton.style.top = top;
+  dotButton.style.background = fill;
+  label.style.left = `clamp(17px, calc(${left} + ${offset[0]}px), calc(100% - 17px))`;
+  label.style.top = `clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  for(const button of [dotButton,label]) {
+    button.hidden = false;
+    button.setAttribute('aria-label',details.join(', '));
+  }
+}
+function beginPoints(stage) {
+  stage.points?.forEach(p=>p.used=false);
+}
+function endPoints(stage) {
+  stage.points?.forEach(p=>{if(!p.used) p.dotButton.hidden = p.label.hidden = true});
+}
+const canvasPoint = (canvas,e) => {
+  const box = canvas.getBoundingClientRect();
+  return [(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height];
+};
+
+const point = (x,y) => ({x,y});
+const B = point(342.3,809.6), M = point(238.8,742.6);
+const buttonRadius=25, menuHalf=point(130.5,94), menuRadius=36;
+const blendEnd=.08, circleEnd=.22, cornerEnd=.30, blendMax=12;
+const spreadTravel=0.20, workedF=0.04, workedP=point(B.x+14,B.y+20);
+const model={f:workedF,teachingTravel:spreadTravel,P:{...workedP},step:0};
+const buildMoves={
+  2:['Compare half-sides','Choose the radius','Measure straight side'],
+  3:['Read the pink edge','Read the teal edge','Compare the joins'],
+  4:['Locate P from C','Find the teal reading','Join at P']
+};
+const selectedMove={2:0,3:0,4:0};
+const titles=['Place the center','Grow the sides','Fit the corner','Shrink the circle','Test a pixel'];
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=(end,f)=>{
+  const t=clamp(f/end,0,1);
+  return t*t*(3-2*t);
+};
+const lengthBetween=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const n=(v,d=4)=>String(Number(v.toFixed(d))).replace('-','−');
+const coord=p=>'('+n(p.x)+', '+n(p.y)+')';
+const ink={glass:'#6b21a8',body:'#0f766e',circle:'#9d174d',travel:'#1e40af',probe:'#d97706',quiet:'#64748b',red:'#dc2626'};
+function buildFrame(){
+  return frameAt(model.f,model.teachingTravel??model.f);
+}
+function frameAt(f,travel=f){
+  const center=point(mix(B.x,M.x,travel),mix(B.y,M.y,travel));
+  const w=mix(buttonRadius,menuHalf.x,f), h=mix(buttonRadius,menuHalf.y,f);
+  const short=Math.min(w,h), cornerShare=ease(cornerEnd,f), circleShare=1-ease(circleEnd,f);
+  const proposed=mix(short,menuRadius,cornerShare);
+  return {f,travel,center,w,h,short,cornerShare,circleShare,proposed,r:Math.min(proposed,short),
+    drop:buttonRadius*circleShare,k:blendMax*ease(blendEnd,f)};
+}
+function bodyReading(P,g){
+  const qx=Math.abs(P.x-g.center.x)-(g.w-g.r), qy=Math.abs(P.y-g.center.y)-(g.h-g.r);
+  return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-g.r;
+}
+function readings(P,g){
+  const a=bodyReading(P,g);
+  if(g.drop===0) return {a,joined:a};
+  const b=lengthBetween(P,B)-g.drop, plain=Math.min(a,b), gap=Math.abs(a-b);
+  const remaining=Math.max(0,g.k-gap), lowering=g.k>0?remaining*remaining/(4*g.k):0;
+  return {a,b,plain,gap,remaining,lowering,joined:plain-lowering};
+}
+// Q is a closest body edge point. If P is inside the inner rectangle, choose its nearest side.
+function edgePoints(P,g){
+  const dx=P.x-g.center.x, dy=P.y-g.center.y;
+  const ix=g.w-g.r, iy=g.h-g.r;
+  const offset=point(clamp(dx,-ix,ix),clamp(dy,-iy,iy));
+  const K=point(g.center.x+offset.x,g.center.y+offset.y);
+  const d=lengthBetween(K,P);
+  let u;
+  if(d>1e-10) u=point((P.x-K.x)/d,(P.y-K.y)/d);
+  else if(g.w-Math.abs(dx)<g.h-Math.abs(dy)) {u=point(Math.sign(dx)||1,0);K.x=g.center.x+u.x*ix}
+  else {u=point(0,Math.sign(dy)||1);K.y=g.center.y+u.y*iy}
+  const Q=point(K.x+u.x*g.r,K.y+u.y*g.r);
+  const bp=lengthBetween(B,P);
+  const T=point(B.x+g.drop*(bp?(P.x-B.x)/bp:1),B.y+g.drop*(bp?(P.y-B.y)/bp:0));
+  return {K,Q,T};
+}
+// B lies inside the moving body at every allowed fraction. Follow a ray to the outer zero.
+function zeroOnRay(g,angle,origin=B){
+  let inside=0,outside=405;
+  const dx=Math.cos(angle),dy=Math.sin(angle);
+  for(let i=0;i<34;i++){
+    const m=(inside+outside)/2;
+    if(readings(point(origin.x+m*dx,origin.y+m*dy),g).joined<=0) inside=m;
+    else outside=m;
+  }
+  return point(origin.x+dx*inside,origin.y+dy*inside);
+}
+const outlines=new Map();
+function contour(g){
+  const key=g.f+','+g.travel;
+  if(!outlines.has(key)){
+    if(outlines.size>=3)outlines.delete(outlines.keys().next().value);
+    outlines.set(key,Array.from({length:960},(_,i)=>zeroOnRay(g,i*2*Math.PI/960)));
+  }
+  return outlines.get(key);
+}
+function verdict(value){return Math.abs(value)<1e-7?'on the edge':value<0?'inside the glass':'outside on the page'}
+const crop={left:88,right:388,top:635,bottom:855};
+function around(points,minWidth,minHeight,padding=.21){
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const w=Math.max(minWidth,(right-left)*(1+2*padding)),h=Math.max(minHeight,(bottom-top)*(1+2*padding));
+  return {left:(left+right-w)/2,right:(left+right+w)/2,top:(top+bottom-h)/2,bottom:(top+bottom+h)/2};
+}
+function view(id,bounds){
+  const stage=$(id),canvas=stage.querySelector('canvas'),box=canvas.getBoundingClientRect();
+  const width=Math.max(1,Math.round(box.width)),height=Math.max(1,Math.round(box.height));
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  const ctx=canvasBackground(canvas);
+  const scale=Math.min((width-38)/(bounds.right-bounds.left),(height-70)/(bounds.bottom-bounds.top));
+  const ox=width/2-(bounds.left+bounds.right)*scale/2,oy=height/2+13-(bounds.top+bounds.bottom)*scale/2;
+  const xy=p=>[ox+p.x*scale,oy+p.y*scale], world=(x,y)=>point((x-ox)/scale,(y-oy)/scale);
+  const spacing=[.1,.2,.5,1,2,5,10,20,50,100].find(s=>s*scale>=32)??100;
+  ctx.lineWidth=1;ctx.strokeStyle=C('#e2e8f0');ctx.beginPath();
+  const origin=world(0,36);
+  for(let x=Math.ceil(origin.x/spacing)*spacing;xy(point(x,0))[0]<width;x+=spacing){
+    const px=xy(point(x,0))[0];ctx.moveTo(px,36);ctx.lineTo(px,height)
+  }
+  for(let y=Math.ceil(origin.y/spacing)*spacing;xy(point(0,y))[1]<height;y+=spacing){
+    const py=xy(point(0,y))[1];ctx.moveTo(0,py);ctx.lineTo(width,py)
+  }
+  ctx.stroke();
+  ctx.fillStyle=C('#475569');ctx.font='600 14px '+FT;
+  ctx.fillText('Screen pt   ·   x →    y ↓',12,22);
+  const unit=spacing*scale;
+  ctx.textAlign='right';ctx.fillText(n(spacing)+' pt',width-19-unit,22);ctx.textAlign='left';
+  ctx.strokeStyle=C('#475569');ctx.beginPath();ctx.moveTo(width-12-unit,13);ctx.lineTo(width-12-unit,20);
+  ctx.lineTo(width-12,20);ctx.lineTo(width-12,13);ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(0,35,width,height-35);ctx.clip();
+  beginPoints(stage);
+  return {stage,canvas,ctx,xy,world,scale,width,height,pins:[]};
+}
+function pathStyle(v,path,color,width=2,dash=[],fill){
+  const {ctx}=v;
+  ctx.save();
+  if(fill){ctx.fillStyle=C(fill);ctx.fill(path)}
+  ctx.setLineDash(dash);ctx.lineJoin='round';
+  ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.lineWidth=width+1;ctx.stroke(path);
+  ctx.strokeStyle=C(color);ctx.lineWidth=width;ctx.stroke(path);
+  ctx.restore();
+}
+function body(v,g,color=ink.body,fill,dash=[]){
+  const path=new Path2D(),tl=point(g.center.x-g.w,g.center.y-g.h);
+  path.roundRect(...v.xy(tl),2*g.w*v.scale,2*g.h*v.scale,g.r*v.scale);
+  pathStyle(v,path,color,2,dash,fill);
+}
+function drop(v,g){
+  if(!g.drop)return;
+  const path=new Path2D();path.arc(...v.xy(B),g.drop*v.scale,0,2*Math.PI);
+  pathStyle(v,path,ink.circle,2,[5,3]);
+}
+function joinedShape(v,g){
+  if(g.drop===0){body(v,g,ink.glass,'rgba(233,213,255,0.62)');return}
+  const path=new Path2D();
+  contour(g).forEach((p,i)=>{const xy=v.xy(p);if(i===0)path.moveTo(...xy);else path.lineTo(...xy)});
+  path.closePath();pathStyle(v,path,ink.glass,2.4,[],'rgba(233,213,255,0.62)');
+}
+function segment(v,a,b,color,dash=[]){
+  const path=new Path2D();path.moveTo(...v.xy(a));path.lineTo(...v.xy(b));pathStyle(v,path,color,2,dash);
+}
+function pin(v,key,p,role,color,{move,nudge,prefer=[0,-23]}={}){
+  v.pins.push({key,p,role,color,move,nudge,prefer,xy:v.xy(p)});
+}
+function finish(v){
+  const labels=[], dots=v.pins.map(i=>i.xy);
+  v.pins.forEach(({key,p,role,color,move,nudge,prefer,xy})=>{
+    const [x,y]=xy;
+    const offsets=[prefer,[0,-24],[22,-17],[-23,-17],[22,16],[-24,16],[0,26],[45,-28],[-44,30],[54,0],[-54,0],[0,48]];
+    let chosen,lowest=Infinity;
+    for(const [dx,dy] of offsets){
+      const lx=clamp(x+dx,16,v.width-16),ly=clamp(y+dy,43,v.height-16);
+      const overlaps=labels.filter(([px,py])=>Math.abs(lx-px)<29&&Math.abs(ly-py)<26).length
+        + dots.filter(([px,py])=>Math.abs(lx-px)<22&&Math.abs(ly-py)<21).length;
+      const score=overlaps*1000+Math.hypot(dx-prefer[0],dy-prefer[1])*.25+Math.hypot(lx-x,ly-y)*.1;
+      if(score<lowest){lowest=score;chosen=[lx,ly]}
+    }
+    const [lx,ly]=chosen;labels.push(chosen);
+    v.ctx.beginPath();v.ctx.moveTo(x,y);v.ctx.lineTo(lx,ly);v.ctx.lineWidth=1;v.ctx.strokeStyle=C(color);v.ctx.stroke();
+    mark(v.stage,key,xy,[key,role,coord(p)+' screen pt'],C(color),[lx-x,ly-y],
+      move?(x,y)=>move(v.world(clamp(x,9,v.width-9),clamp(y,42,v.height-10))):undefined,nudge);
+    const dot=v.stage.points.get(key).dotButton;
+    dot.style.zIndex=move?'7':'5';
+  });
+  endPoints(v.stage);v.ctx.restore();
+}
+function centerPin(v,g,setTravel=changeF){
+  const dx=M.x-B.x,dy=M.y-B.y;
+  pin(v,'C',g.center,'moving center · drag along the path',ink.probe,{
+    move:p=>setTravel(((p.x-B.x)*dx+(p.y-B.y)*dy)/(dx*dx+dy*dy)),
+    nudge:(x,y)=>setTravel(g.travel-(x+y)*.01),prefer:[-20,-24]
+  });
+}
+function screenMap(id,g,withProbe=false){
+  const v=view(id,crop);
+  body(v,frameAt(1),ink.quiet,undefined,[5,5]);
+  joinedShape(v,g);
+  if(withProbe){
+    body(v,g,ink.body,undefined,[5,4]);drop(v,g);
+    drawPinkProbe(v,g);
+    pin(v,'C',g.center,'center used for the rounded rectangle reading',ink.body,{prefer:[-20,-24]});
+    probePin(v);v.stage.toWorld=v.world;
+  } else {
+    segment(v,B,M,ink.travel,[3,5]);
+    pin(v,'M',M,'center of the resting menu',ink.travel,{prefer:[-18,-20]});
+    pin(v,'B',B,'center of the button',ink.circle,{prefer:[22,16]});
+    centerPin(v,g);
+  }
+  finish(v);
+}
+function probePin(v){
+  pin(v,'P',model.P,'screen pixel being tested',ink.probe,{move:moveProbe,nudge:(dx,dy)=>moveProbe(point(model.P.x+.1*dx,model.P.y+.1*dy)),prefer:[22,-18]});
+}
+let fixedZoom;
+function moveProbe(p){
+  closeTip();
+  comparison.menu=true;
+  model.P=point(clamp(p.x,crop.left,crop.right),clamp(p.y,crop.top,crop.bottom));
+  redraw();
+}
+// The fixed circles and probe from Lesson 12.1. Only A moves in the nesting experiment.
+const originalA=point(316.8,780.6), originalPixel=point(352.8,795.6);
+const comparison={menu:false,slide:0,pixel:{...originalPixel},zoom:null,wideBounds:null};
+let circleFrame, circleContour;
+function comparisonCircles(){
+  if(!circleFrame || circleFrame.slide!==comparison.slide){
+    const s=comparison.slide;
+    const center=point(mix(originalA.x,B.x,s),mix(originalA.y,B.y,s));
+    circleFrame={slide:s,center,w:37.5,h:37.5,r:37.5,drop:15,k:12};
+    // This weighted point is inside both intersecting disks, including at the first pose.
+    const u=circleFrame.r/(circleFrame.r+circleFrame.drop);
+    const origin=point(mix(center.x,B.x,u),mix(center.y,B.y,u));
+    circleContour=Array.from({length:960},(_,i)=>zeroOnRay(circleFrame,i*2*Math.PI/960,origin));
+  }
+  return circleFrame;
+}
+function drawJoinLayers(v,g,softJoin=$('useSoft').checked,menu=comparison.menu){
+  const outer=new Path2D();
+  outer.roundRect(...v.xy(point(g.center.x-g.w,g.center.y-g.h)),2*g.w*v.scale,2*g.h*v.scale,g.r*v.scale);
+  if(g.drop){
+    const [x,y]=v.xy(B),r=g.drop*v.scale;
+    outer.moveTo(x+r,y);outer.arc(x,y,r,0,Math.PI*2);
+  }
+  if(softJoin && g.drop){
+    const soft=new Path2D();
+    const outline=menu?contour(g):circleContour;
+    outline.forEach((p,i)=>{if(i===0)soft.moveTo(...v.xy(p));else soft.lineTo(...v.xy(p))});
+    soft.closePath();pathStyle(v,soft,ink.glass,2.4,[],'rgba(168,85,247,0.45)');
+  }
+  v.ctx.fillStyle=C('#e2e8f0');v.ctx.fill(outer);
+  body(v,g,ink.body,undefined,[7,3]);drop(v,g);
+}
+function changeComparisonPixel(p){
+  closeTip();
+  if(comparison.menu){moveProbe(p);return}
+  comparison.pixel=point(clamp(p.x,274,390),clamp(p.y,737,860));
+  drawComparison();
+}
+function comparisonPin(v,P){
+  pin(v,'P',P,'test pixel · drag to measure both edges',ink.probe,{
+    move:changeComparisonPixel,nudge:(dx,dy)=>changeComparisonPixel(point(P.x+.1*dx,P.y+.1*dy)),prefer:[20,-18]
+  });
+}
+function crossingPins(v,g){
+  const d=lengthBetween(g.center,B);
+  if(d<=g.r-g.drop || d>=g.r+g.drop)return;
+  const u=point((B.x-g.center.x)/d,(B.y-g.center.y)/d);
+  const along=(g.r*g.r-g.drop*g.drop+d*d)/(2*d);
+  const side=Math.sqrt(Math.max(0,g.r*g.r-along*along));
+  const cross=sign=>point(g.center.x+along*u.x-sign*side*u.y,g.center.y+along*u.y+sign*side*u.x);
+  pin(v,'J',cross(-1),'where the two circle edges cross',ink.quiet);
+  pin(v,'J′',cross(1),'second crossing of the circle edges',ink.quiet);
+}
+const signed=v=>(Number(v.toFixed(4))>0?'+':'')+n(v);
+function drawComparison(){
+  const menu=comparison.menu, g=menu?frameAt(model.f):comparisonCircles();
+  const P=menu?model.P:comparison.pixel;
+  const soft=$('useSoft').checked, t=readings(P,g), {Q,T}=edgePoints(P,g);
+  const value=soft||!g.drop?t.joined:t.plain;
+  const bounds=menu?around([point(g.center.x-g.w,g.center.y-g.h),point(g.center.x+g.w,g.center.y+g.h),P],74,67,.12):
+    {left:274,right:390,top:737,bottom:860};
+  const clearance=-bodyReading(B,g)-g.drop;
+  const nested=clearance>1e-8 && g.drop>0;
+  const wide=view('joinWide',comparison.wideBounds??bounds);
+  wide.stage.zoomBounds=comparison.wideBounds??bounds;
+  drawJoinLayers(wide,g);
+  if(!menu)crossingPins(wide,g);
+  else if(clearance < -1e-8)markFrameCrossings(wide,frameEdgeMarks(g).crossings);
+  if(nested){
+    const V=edgePoints(B,g).Q, d=lengthBetween(B,V);
+    const S=point(mix(B.x,V.x,g.drop/d),mix(B.y,V.y,g.drop/d));
+    segment(wide,S,V,ink.travel);
+    pin(wide,'S',S,'pink edge nearest the outer edge',ink.circle,{prefer:[-20,20]});
+    pin(wide,'V',V,'teal edge nearest the pink circle',ink.body,{prefer:[20,20]});
+  }
+  $('closestEdges').hidden=!nested;
+  if(menu)pin(wide,'C',g.center,'moving glass center',ink.body);
+  else pin(wide,'A',g.center,'teal center · drag toward or away from B',ink.body,{
+    move:p=>{
+      const dx=B.x-originalA.x, dy=B.y-originalA.y;
+      slideCircle(((p.x-originalA.x)*dx+(p.y-originalA.y)*dy)/(dx*dx+dy*dy));
+    },
+    nudge:(dx,dy)=>slideCircle(comparison.slide+(dx+dy)*.01)
+  });
+  pin(wide,'B',B,'button center',ink.circle,{prefer:[18,18]});
+  comparisonPin(wide,P);finish(wide);wide.stage.toWorld=wide.world;
+
+  const nearBounds=comparison.zoom??around(g.drop?[P,Q,T]:[P,Q],8,6,.60);
+  const near=view('joinNear',nearBounds);
+  drawJoinLayers(near,g);
+  segment(near,P,Q,ink.body);pin(near,'Q',Q,'nearest teal edge to P',ink.body);
+  if(g.drop){segment(near,P,T,ink.circle);pin(near,'T',T,'nearest pink edge to P',ink.circle,{prefer:[-20,20]})}
+  comparisonPin(near,P);finish(near);
+  near.stage.zoomBounds=nearBounds;near.stage.toWorld=near.world;
+
+  // Signed distance to the body at the center of the pink disk tests containment of the whole disk.
+  const coincident=lengthBetween(g.center,B)<1e-8 && g.w===g.drop && g.h===g.drop;
+  const crossing=clearance< -1e-8;
+  const layout=!g.drop?'Only the menu remains':coincident?'The two edges coincide':crossing?'The edges cross':nested?'The pink circle fits inside':'The pink circle touches the outer edge';
+  $('caseTitle').textContent=(menu?'12.2 · ':'')+layout;
+  $('circleControl').hidden=menu;
+  $('centerSlide').value=comparison.slide;
+  $('apart').value=n(lengthBetween(g.center,B),2)+' pt apart';
+  $('crossCase').setAttribute('aria-pressed',String(!menu&&comparison.slide===0));
+  $('nestCase').setAttribute('aria-pressed',String(!menu&&comparison.slide===.75));
+  $('frameCase').setAttribute('aria-pressed',String(menu&&model.f===workedF));
+  let caption=menu?'At '+n(100*g.f)+'% of the opening, teal is the moving rounded rectangle. Pink is the circle left on B.':
+    'Teal radius 37.5 pt. Pink radius 15 pt. Drag A toward B. Both radii stay fixed.';
+  if(crossing)caption+=' They meet at J and J′.';
+  if(nested)caption+=' The closest edges, S and V, are '+n(clearance,2)+' pt apart. '+(clearance>=g.k?'That is beyond the '+n(g.k)+' pt blend range. The teal outline stays in place.':'That is within the '+n(g.k)+' pt blend range. Turn the join on and off near V.');
+  if(!g.drop)caption='At '+n(100*g.f)+'% the pink circle has disappeared. Only the teal body supplies an edge.';
+  $('caseCaption').textContent=caption;
+  $('caseQuestion').textContent='At P '+coord(P)+' screen pt, should we draw glass? Minus means inside, zero is the edge, and plus means outside.';
+  const fields=[['Teal · P to Q',signed(t.a)+' pt']];
+  if(g.drop)fields.push(['Pink · P to T',signed(t.b)+' pt'],['Smaller reading',signed(t.plain)+' pt']);
+  const tile=([name,v])=>'<div><dt>'+name+'</dt><dd>'+v+'</dd></div>';
+  let trace=fields.map(tile).join('');
+  if(g.drop){
+    const scale=Math.max(t.gap,g.k,1e-8);
+    const bar=(label,amount)=>'<dt>'+label+'</dt><dd>'+n(amount)+' pt</dd><i aria-hidden="true" style="--length:'+100*amount/scale+'%"></i>';
+    trace+='<div class="comparisonBars">'+bar('Reading gap',t.gap)+bar('Blend range',g.k)+'</div>'+tile(['Lowering applied',n(soft?t.lowering:0)+' pt']);
+  }
+  $('caseTrace').innerHTML=trace+tile(['Result at P',signed(value)+' pt']);
+  let reason;
+  if(!g.drop)reason='The circle radius is zero. Use the teal reading alone.';
+  else if(!soft)reason='The plain join fills the two input shapes. Switch on the soft join to compare the edge at P.';
+  else if(t.gap>=g.k)reason='The gap reaches the '+n(g.k)+' pt blend limit, so the smaller reading stays the same.';
+  else if(t.plain>0&&value<0)reason='P lies outside both input edges. The purple strip reaches P because the gap is below the '+n(g.k)+' pt blend limit.';
+  else reason='The gap is below the '+n(g.k)+' pt blend limit. The join lowers the smaller reading by about '+n(t.lowering)+' pt.';
+  $('caseResult').textContent='P is '+verdict(value)+'. '+reason;
+  $('caseMath').innerHTML=pixelDetails(P,g,t,menu,soft);
+}
+function pixelDetails(P,g,t,menu,soft){
+  const delta=point(P.x-g.center.x,P.y-g.center.y),bp=lengthBetween(P,B);
+  const bodyLine=menu?'roundedRectSd('+coord(delta)+', '+coord(point(g.w,g.h))+', '+n(g.r)+')'+eq(t.a)+n(t.a)+' pt':
+    calc(lengthBetween(P,g.center),'−',g.r,t.a);
+  return para('Where is P relative to each edge? Start at '+(menu?'C':'A')+' '+coord(g.center)+' pt and B '+coord(B)+' pt. Test P '+coord(P)+' pt.')+
+    rows(row('P relative to '+(menu?'C':'A'),coord(P)+' − '+coord(g.center)+eq(P.x,P.y,g.center.x,g.center.y,delta.x,delta.y)+coord(delta)+' pt'),...(!menu?[row('A–P','length'+coord(delta)+eq(lengthBetween(P,g.center))+n(lengthBetween(P,g.center))+' pt')]:[]),row('Teal reading',bodyLine),
+    ...(g.drop?[row('P relative to B',coord(P)+' − '+coord(B)+eq(P.x,P.y,P.x-B.x,P.y-B.y)+coord(point(P.x-B.x,P.y-B.y))+' pt'),row('B–P','length'+coord(point(P.x-B.x,P.y-B.y))+eq(bp)+n(bp)+' pt'),row('Pink reading',calc(bp,'−',g.drop,t.b))]:[]))+
+    (g.drop&&soft&&g.k>0?para('How much does the join subtract? Take the part of the blend range left after the gap. Square it and divide by four times the range.')+
+    rows(row('Gap','abs('+n(t.a)+' − ('+n(t.b)+'))'+eq(t.a,t.b,t.gap)+n(t.gap)+' pt'),row('Range left','max(0, '+n(g.k)+' − '+n(t.gap)+')'+eq(t.gap,t.remaining)+n(t.remaining)+' pt'),
+    row('Square',calc(t.remaining,'×',t.remaining,t.remaining*t.remaining,' pt²')),row('Divisor',calc(4,'×',g.k,4*g.k)),
+    row('Lowering',calc(t.remaining*t.remaining,'÷',4*g.k,t.lowering)),row('Joined',calc(t.plain,'−',t.lowering,t.joined))):'');
+}
+function matchBuildToCircles(){
+  const g=comparisonCircles();
+  const crosses=lengthBetween(g.center,B)+g.drop>g.r;
+  model.f=workedF;
+  model.teachingTravel=crosses?spreadTravel:null;
+  fixedZoom=undefined;
+  redraw();
+}
+function slideCircle(value){
+  comparison.slide=Math.round(clamp(value,0,1)*1000)/1000;
+  closeTip();matchBuildToCircles();
+}
+function selectComparison(menu,slide){
+  closeTip();comparison.zoom=null;comparison.wideBounds=null;comparison.menu=menu;comparison.slide=slide;
+  if(menu){model.P={...workedP};changeF(workedF)}
+  else matchBuildToCircles();
+}
+$('crossCase').onclick=()=>selectComparison(false,0);
+$('nestCase').onclick=()=>selectComparison(false,.75);
+$('frameCase').onclick=()=>selectComparison(true,0);
+$('centerSlide').oninput=e=>slideCircle(+e.target.value);
+$('useSoft').onchange=drawComparison;
+$('closestEdges').onclick=()=>changeComparisonPixel(edgePoints(B,comparison.menu?frameAt(model.f):comparisonCircles()).Q);
+$('probeReset').onclick=()=>changeComparisonPixel(comparison.menu?workedP:originalPixel);
+for(const id of ['joinWide','joinNear']){
+  const stage=$(id),canvas=stage.querySelector('canvas');
+  stage.lockDragView=()=>{
+    if(id==='joinNear')comparison.zoom=stage.zoomBounds;
+    else comparison.wideBounds=stage.zoomBounds;
+  };
+  stage.releaseDragView=releaseComparison;
+  canvas.onclick=e=>changeComparisonPixel(stage.toWorld(...canvasPoint(canvas,e)));
+}
+function releaseComparison(){
+  if(comparison.zoom || comparison.wideBounds){
+    comparison.zoom=null;comparison.wideBounds=null;drawComparison();
+  }
+}
+
+// Look along the ray from B to its nearest point V on the moving body.
+// S is the pink edge on that ray. A negative clearance puts S beyond V.
+function frameEdgeMarks(g){
+  const V=edgePoints(B,g).Q;
+  const distance=lengthBetween(B,V);
+  const S=point(mix(B.x,V.x,g.drop/distance),mix(B.y,V.y,g.drop/distance));
+  const clearance=distance-g.drop;
+  const crossings=[];
+  if(clearance < -1e-8){
+    const towardV=Math.atan2(V.y-B.y,V.x-B.x);
+    const onPink=angle=>point(B.x+g.drop*Math.cos(angle),B.y+g.drop*Math.sin(angle));
+    // The arc through S is outside the teal body. On this opening path the opposite arc is inside.
+    for(const direction of [-1,1]){
+      let outside=towardV,inside=towardV+direction*Math.PI;
+      for(let i=0;i<42;i++){
+        const middle=(outside+inside)/2;
+        if(bodyReading(onPink(middle),g)>0)outside=middle;
+        else inside=middle;
+      }
+      crossings.push(onPink((outside+inside)/2));
+    }
+  }
+  return {S,V,clearance,crossings};
+}
+function markFrameCrossings(v,crossings){
+  crossings.forEach((p,i)=>pin(v,i===0?'J':'J′',p,'intersection of the teal and pink input edges',ink.travel));
+}
+function drawBuildInputs(v,g,crossings=[]){
+  if(g.drop){
+    const path=new Path2D();
+    path.arc(...v.xy(B),g.drop*v.scale,0,Math.PI*2);
+    v.ctx.fillStyle=C('rgba(245,165,190,0.65)');v.ctx.fill(path);
+  }
+  body(v,g,ink.body,'#e2e8f0');
+  drop(v,g);
+  if(crossings.length){
+    const arc=new Path2D();
+    const [startAngle,endAngle]=crossings.map(p=>Math.atan2(p.y-B.y,p.x-B.x));
+    arc.arc(...v.xy(B),g.drop*v.scale,startAngle,endAngle);
+    pathStyle(v,arc,ink.circle,3.5);
+  }
+  markFrameCrossings(v,crossings);
+}
+// Distances on a short stretch of the pink arc, on a separate vertical scale in pt.
+function crossingProfile(g,marks,walk){
+  const atS=Math.atan2(marks.S.y-B.y,marks.S.x-B.x);
+  const localAngle=p=>{
+    const a=Math.atan2(p.y-B.y,p.x-B.x)-atS;
+    return Math.atan2(Math.sin(a),Math.cos(a));
+  };
+  const roots=marks.crossings.map(localAngle);
+  const span=Math.min(Math.PI,1.55*Math.max(...roots.map(Math.abs)));
+  const reading=a=>bodyReading(point(B.x+g.drop*Math.cos(atS+a),B.y+g.drop*Math.sin(atS+a)),g);
+  const values=Array.from({length:161},(_,i)=>reading(span*(i/80-1)));
+  const height=Math.max(...values),depth=-Math.min(...values);
+  const x=a=>46+252*(a/span+1)/2,y=r=>19+68*(height-r)/(height+depth);
+  const line=values.map((v,i)=>(i?'L':'M')+(46+252*i/160)+' '+y(v)).join(' ');
+  const hits=roots.map((a,i)=>'<circle cx="'+x(a)+'" cy="'+y(0)+'" r="3" fill="var(--blue)"/><text x="'+x(a)+'" y="'+(y(0)+17)+'" text-anchor="middle">'+(i?'J′':'J')+'</text>').join('');
+  const probe=Math.abs(walk)<=span?'<circle cx="'+x(walk)+'" cy="'+y(reading(walk))+'" r="4" fill="var(--amber)" stroke="var(--ink)"/>':'';
+  return '<svg viewBox="0 0 310 113" role="img" aria-label="Signed distance from the pink arc to the teal edge. The curve goes above zero between J and J prime."><g fill="var(--ink)" font-size="12">'+
+    '<path d="M46 '+y(0)+'H301" stroke="var(--green)" stroke-width="2"/><text x="44" y="'+(y(0)+4)+'" text-anchor="end">0 pt</text>'+
+    '<text x="43" y="21" text-anchor="end">+'+n(height,3)+'</text><text x="43" y="90" text-anchor="end">−'+n(depth,3)+'</text>'+
+    '<path d="'+line+'" fill="none" stroke="'+C(ink.circle)+'" stroke-width="2.5"/>'+hits+probe+'<text x="173" y="108" text-anchor="middle">Position along the pink arc →</text></g></svg>';
+}
+function drawBuildFrame(g){
+  const marks=frameEdgeMarks(g),{clearance,crossings}=marks;
+  let {S,V}=marks;
+  const angle=Number($('walkPink').value)*Math.PI/180;
+  if(crossings.length && angle!==0){
+    const a=Math.atan2(S.y-B.y,S.x-B.x)+angle;
+    S=point(B.x+g.drop*Math.cos(a),B.y+g.drop*Math.sin(a));
+    V=edgePoints(S,g).Q;
+  }
+  const start=point(g.center.x-g.w,g.center.y-g.h),end=point(g.center.x+g.w,g.center.y+g.h);
+  if(crossings.length){
+    $('crossGraph').hidden=false;
+    $('arcPlot').innerHTML=crossingProfile(g,marks,angle);
+  }
+  const whole=view('buildOverview',around([start,end,point(B.x+g.drop,B.y+g.drop)],60,60,.13));
+  drawBuildInputs(whole,g,crossings);
+  pin(whole,'C',g.center,'center of the moving teal body',ink.body);
+  if(g.drop){
+    pin(whole,'B',B,'center of the pink circle',ink.circle,{prefer:[19,17]});
+    pin(whole,'V',V,'teal edge enlarged in the second drawing',ink.body,{prefer:[20,18]});
+    if(crossings.length)pin(whole,'S',S,'selected point on the pink arc',ink.circle,{prefer:[-18,18]});
+  }
+  finish(whole);
+  const percent=n(g.f*100)+'%';
+  $('buildEdgeFigure').hidden=!g.drop;
+  $('testBuildEdge').hidden=!g.drop;
+  if(!g.drop){
+    $('buildRelation').textContent='At '+percent+' the pink radius is zero. Only the moving body supplies an outline.';
+    return;
+  }
+  const close=view('buildEdges',around([S,V],.55,.45,.95));
+  drawBuildInputs(close,g);
+  segment(close,V,S,ink.travel);
+  pin(close,'S',S,'selected point on the pink edge',ink.circle,{prefer:[20,20]});
+  pin(close,'V',V,'teal edge beside S',ink.body,{prefer:[-20,-20]});
+  finish(close);
+  let relation,measure;
+  if(crossings.length){
+    relation=model.teachingTravel!==null?'The centers are '+n(lengthBetween(g.center,B),2)+' pt apart. The two edges cross at J and J′. The solid pink arc sticks outside.':'Why this early frame? At '+percent+' the teal center has moved '+n(lengthBetween(g.center,B),3)+' pt from B while the pink radius has shrunk by only '+n(buttonRadius-g.drop,3)+' pt. The small protruding arc between J and J′ is solid pink.';
+    measure='The teal shape is '+n(2*g.w,2)+' pt wide. Here the pink edge S lies '+n(Math.abs(bodyReading(S,g)),3)+' pt '+(bodyReading(S,g)>0?'outside':'inside')+' the teal edge V. Walk S around the circle to see it change sides.';
+  }else if(Math.abs(clearance)<1e-8){
+    relation=g.f===0?'At 0% the two shapes are the same button circle. B and C coincide.':'The pink circle touches the teal edge at V.';
+    measure='S and V are at the same spot. Their separation is zero.';
+  }else{
+    relation=(model.teachingTravel!==null?'With this spacing':'At '+percent)+' the pink circle fits inside the teal body. V marks the teal edge closest to B.';
+    measure='From B outward, you reach pink S first. The teal edge V is another '+n(clearance,3)+' pt away.';
+  }
+  $('buildRelation').textContent=relation;
+  $('buildGap').textContent=measure;
+  $('testBuildEdge').textContent=crossings.length?'Test the crossing at J in Step 5':'Test the teal edge at V in Step 5';
+}
+$('testBuildEdge').onclick=()=>{
+  const {crossings,V}=frameEdgeMarks(buildFrame());
+  model.P=crossings[0]??V;
+  selectedMove[4]=2;setStep(4);
+  $('stepCount').scrollIntoView({block:'start'});
+  stepButtons[4].focus({preventScroll:true});
+};
+
+function frameBounds(g,extra=[]){
+  const c=g.center;
+  return around([point(c.x-g.w,c.y-g.h),point(c.x+g.w,c.y+g.h),...extra],35,35,.18);
+}
+function drawEndpoints(g){
+  const placeCenter=model.step===0;
+  const heading=placeCenter?'Full path from B to M':'Side lengths at the button and menu';
+  $('endpointTitle').textContent=heading;
+  $('endpointView').querySelector('canvas').setAttribute('aria-label',heading);
+  if(placeCenter){
+    const v=view('endpointView',around([B,M],40,40,.27));
+    segment(v,B,M,ink.travel,[3,5]);
+    pin(v,'B',B,'button center where the move starts',ink.circle,{prefer:[19,16]});
+    pin(v,'M',M,'open menu center where the move ends',ink.travel,{prefer:[-20,-18]});
+    centerPin(v,g,changeBuildSlider);finish(v);
+    $('endpointCaption').textContent='B is the start. M is the destination. Drag C along the dotted path. The close-up below splits the move from B to C into left and up.';
+    return;
+  }
+  const start=frameAt(0),end=frameAt(1);
+  const v=view('endpointView',frameBounds(end,[point(B.x+start.w,B.y+start.h)]));
+  body(v,end,ink.quiet,undefined,[5,4]);
+  body(v,start,ink.circle,'rgba(245,165,190,0.65)');
+  for(const [g,label,i,color] of [[start,'B','₀',ink.circle],[end,'M','₁',ink.travel]]){
+    const c=g.center,R=point(c.x+g.w,c.y),D=point(c.x,c.y+g.h);
+    segment(v,c,R,color);segment(v,c,D,color);
+    pin(v,label,c,label==='B'?'button center at 0%':'open menu center at 100%',color,{prefer:[-18,-18]});
+    pin(v,'R'+i,R,'right edge at the center’s height',color,{prefer:[19,-17]});
+    pin(v,'D'+i,D,'bottom edge below the center',color,{prefer:[-18,15]});
+  }
+  finish(v);
+  $('endpointCaption').textContent='On the button, B–R₀ and B–D₀ are both 25 pt. In the dashed open menu, M–R₁ is 130.5 pt and M–D₁ is 94 pt. The drawing below shows the same two reaches in this frame.';
+}
+function showCornerFit(g){
+  const c=g.center,R=point(c.x+g.w,c.y),D=point(c.x,c.y+g.h);
+  if(selectedMove[2]===2){
+    const G=point(R.x,c.y-g.h+g.r), E=point(R.x,c.y+g.h-g.r);
+    const side=lengthBetween(G,E);
+    const z=view('buildEdges',around([G,E],Math.max(4,.16*g.r),Math.max(6,.25*g.r),.7));
+    body(z,g,ink.body,'#e2e8f0');segment(z,G,E,ink.travel);
+    if(side<1e-8){
+      pin(z,'G = E',G,'shared endpoint of the two arcs on the right edge',ink.travel,{prefer:[40,-22]});
+    }else{
+      pin(z,'G',G,'where the upper arc ends on the right side',ink.body,{prefer:[-20,-18]});
+      pin(z,'E',E,'where the lower arc begins on the right side',ink.travel,{prefer:[20,18]});
+    }
+    finish(z);
+    $('buildGap').textContent=side<1e-8?'The upper arc ends at G and the lower arc starts at E. The label G = E marks their one shared point.':'The upper arc stops at G. The lower arc starts at E. The blue segment G–E is '+n(side)+' pt long.';
+    return;
+  }
+  if(selectedMove[2]!==0)return;
+  const trial=$('tryWidth').checked;
+  const N=point(c.x,D.y-2*g.w),top=point(c.x,c.y-g.h);
+  const v=view('buildOverview',frameBounds(g,trial?[N]:[]));
+  body(v,g,ink.body,'#e2e8f0');
+  segment(v,c,R,ink.travel);segment(v,c,D,ink.circle);
+  pin(v,'C',c,'center of the glass',ink.probe);
+  pin(v,'R',R,'right end of the horizontal half-width',ink.travel);
+  pin(v,'D',D,'bottom end of the vertical half-height',ink.circle);
+  if(trial){
+    segment(v,D,N,ink.red,[5,4]);pin(v,'N',N,'two half-widths up from D',ink.red);
+    pin(v,'A',top,'top edge above D',ink.body,{prefer:[-20,14]});
+  }
+  finish(v);
+  $('buildRelation').textContent='C–R = '+n(g.w)+' pt across. C–D = '+n(g.h)+' pt down. '+(trial?'From D, two half-widths '+(g.w>g.h?'overshoot the top A by '+n(2*(g.w-g.h))+' pt at N.':'reach the top exactly.'):'Try the half-width as a radius to see whether two corners fit vertically.');
+}
+function drawPinkProbe(v,g){
+  pin(v,'B',B,'center of the pink circle',ink.circle,{prefer:[-20,-18]});
+  if(!g.drop)return;
+  const P=model.P,X=point(P.x,B.y),{T}=edgePoints(P,g);
+  segment(v,B,X,ink.travel,[4,3]);segment(v,X,P,ink.travel,[4,3]);
+  segment(v,B,P,ink.travel);
+  segment(v,B,T,ink.circle);
+  pin(v,'X',X,'turn from the horizontal move to the vertical move',ink.travel,{prefer:[18,-19]});
+  pin(v,'T',T,'point on the pink edge one radius from B',ink.circle,{prefer:[-18,18]});
+}
+function drawPinkGeometry(g){
+  const bounds=frameBounds(g,[B,model.P]);
+  const v=view('buildOverview',probeViewLock?.id==='buildOverview'?probeViewLock.bounds:bounds);
+  v.stage.zoomBounds=bounds;v.stage.toWorld=v.world;
+  drawBuildInputs(v,g,frameEdgeMarks(g).crossings);
+  pin(v,'C',g.center,'center of moving glass',ink.body);
+  drawPinkProbe(v,g);
+  probePin(v);
+  finish(v);
+  $('buildRelation').textContent=g.drop?'The dashed legs B–X and X–P show the horizontal and vertical moves. The pink line B–T marks one radius. Drag the gold P to test another pixel.':'The pink circle at B has shrunk to zero. Drag P to test the teal shape.';
+  $('buildGap').innerHTML='Safari recording, 0.135 seconds after touch. The arrow points to the rim that bulges toward the button. The model uses the shrinking pink circle to draw this bulge. <a href="lesson-12-01-joining-two-shapes-softly.html">Recording and comparison in 12.1</a>';
+}
+let probeViewLock;
+function drawPixelGeometry(g){
+  const P=model.P,c=g.center,H=point(P.x,c.y),{K,Q}=edgePoints(P,g);
+  const v=view('buildOverview',probeViewLock?.id==='buildOverview'?probeViewLock.bounds:frameBounds(g,[P]));
+  v.stage.zoomBounds=frameBounds(g,[P]);v.stage.toWorld=v.world;
+  body(v,g,ink.body,'#e2e8f0');drop(v,g);
+  const R=point(c.x+g.w,c.y),D=point(c.x,c.y+g.h);
+  segment(v,c,R,ink.body,[3,4]);segment(v,c,D,ink.body,[3,4]);
+  pin(v,'R',R,'right end of the half-width',ink.body,{prefer:[19,-15]});
+  pin(v,'D',D,'bottom end of the half-height',ink.body,{prefer:[-20,14]});
+  segment(v,c,H,ink.travel);segment(v,H,P,ink.circle);
+  pin(v,'C',c,'origin for the rounded rectangle',ink.body);pin(v,'H',H,'x of P at the height of C',ink.travel);
+  if(g.drop)pin(v,'B',B,'center of the pink circle',ink.circle);
+  probePin(v);finish(v);
+  const dx=P.x-c.x,dy=P.y-c.y;
+  $('buildRelation').textContent='Start at C '+coord(c)+'. Go '+n(Math.abs(dx))+' pt '+(dx<0?'left':'right')+' to H, then '+n(Math.abs(dy))+' pt '+(dy<0?'up':'down')+' to P '+coord(P)+'. These two moves give the helper its local position.';
+  const bounds=around([K,Q,P,c],12,12,.28);
+  const z=view('buildEdges',probeViewLock?.id==='buildEdges'?probeViewLock.bounds:bounds);
+  z.stage.zoomBounds=bounds;z.stage.toWorld=z.world;
+  body(z,g,ink.body,'#e2e8f0');
+  const iw=g.w-g.r,ih=g.h-g.r;
+  const core=new Path2D();core.rect(...z.xy(point(c.x-iw,c.y-ih)),2*iw*z.scale,2*ih*z.scale);
+  pathStyle(z,core,ink.quiet,1.5,[4,3]);
+  segment(z,K,P,ink.travel,[3,5]);segment(z,K,Q,ink.body);segment(z,Q,P,ink.probe);
+  if(lengthBetween(c,K)<1e-8){
+    pin(z,'C = K',c,'glass center and point one radius inward from Q',ink.travel,{prefer:[-36,-20]});
+  }else{
+    segment(z,c,K,ink.travel);
+    pin(z,'C',c,'center of the whole teal shape',ink.body,{prefer:[-25,-18]});
+    pin(z,'K',K,'point on the inner box one radius inward from Q',ink.travel,{prefer:[-14,24]});
+  }
+  pin(z,'Q',Q,'nearest teal edge to P',ink.body,{prefer:[-20,-16]});probePin(z);finish(z);
+  $('buildGap').textContent='The dashed inner box marks where K can go. The teal segment K–Q is one radius ('+n(g.r)+' pt). The gold segment P–Q measures the gap to the teal edge.';
+}
+function buildContext(g){
+  const step=model.step, names=buildMoves[step], active=selectedMove[step];
+  const readTeal=step===3 && active===1;
+  const compareJoins=step===3 && active===2;
+  $('crossGraph').hidden=true;
+  $('guidedMoves').hidden=!names;
+  if(names){
+    $('guidedMoves').querySelectorAll('button').forEach((b,i)=>{
+      b.textContent=names[i];b.setAttribute('aria-pressed',String(i===active));
+    });
+    const firstViews={2:['overview','main','edges'],3:['overview','overview','main'],4:['overview','edges','main']};
+    $('workbench').dataset.first=firstViews[step][active];
+  }else if(step<=1) $('workbench').dataset.first='main';
+  else delete $('workbench').dataset.first;
+  $('arcControls').hidden=step>1 || g.f===0 || !frameEdgeMarks(g).crossings.length;
+  $('cornerControls').hidden=step!==2;
+  $('tryWidth').parentElement.hidden=step!==2 || active!==0;
+  $('joinControls').hidden=step<3;
+  $('frameSoft').parentElement.hidden=!compareJoins;
+  $('testBuildEdge').parentElement.hidden=step>1;
+  $('endpointFigure').hidden=step>1;
+  $('detailFigure').hidden=(step===2 && active!==1) || (step===3 && !compareJoins);
+  $('overviewFigure').hidden=step===2 && active!==0;
+  $('buildEdgeFigure').hidden=step===2 && active!==2;
+  $('buildEdges').hidden=step===3 && !readTeal;
+  $('recordedBulge').hidden=step!==3 || readTeal;
+  const edgeHeadings=['Both input edges','Pink edge under the magnifier'];
+  const tealHeadings=['Locate P from the glass center C','Measure P against the teal edge'];
+  const headings=[edgeHeadings,edgeHeadings,['Compare the two half-sides','Right side between the arcs'],['Measure P from the pink center B','The bulge in the recording'],tealHeadings];
+  const [overview,edges]=readTeal?tealHeadings:headings[step];
+  $('overviewTitle').textContent=overview;$('edgeTitle').textContent=edges;
+  $('buildOverview').querySelector('canvas').setAttribute('aria-label',overview);
+  $('buildEdges').querySelector('canvas').setAttribute('aria-label',edges);
+  if(step===2)showCornerFit(g);
+  else if(step===4 || readTeal)drawPixelGeometry(g);
+  else if(step===3)drawPinkGeometry(g);
+  else drawBuildFrame(g);
+}
+
+function drawStep(g){
+  if($('detailFigure').hidden)return;
+  const c=g.center;
+  if(model.step<=1)drawEndpoints(g);
+  if(model.step===0){
+    const bounds=fixedZoom??around([B,c],10,7,.28);
+    const v=view('detail',bounds);
+    v.stage.zoomBounds=bounds;
+    const H=point(c.x,B.y);
+    segment(v,B,c,ink.quiet,[3,5]);segment(v,B,H,ink.travel);segment(v,H,c,ink.body);
+    pin(v,'B',B,'button center where the move starts',ink.circle,{prefer:[19,16]});
+    pin(v,'H',H,'x of the moving center at the button’s height',ink.travel,{prefer:[-18,24]});
+    centerPin(v,g,changeBuildSlider);finish(v);
+  } else if(model.step<=2){
+    const v=view('detail',around([point(c.x-g.w,c.y-g.h),point(c.x+g.w,c.y+g.h)],65,65,.14));
+    const R=point(c.x+g.w,c.y),D=point(c.x,c.y+g.h);
+    body(v,g,ink.body,'rgba(233,213,255,0.62)');
+    if(model.step===1){
+      segment(v,c,R,ink.travel);segment(v,c,D,ink.body);
+      pin(v,'R',R,'right edge at the center’s height',ink.travel);
+      pin(v,'D',D,'bottom edge below the center',ink.body,{prefer:[-21,0]});
+      pin(v,'C',c,'center of the moving body',ink.probe);
+    }else{
+      const K=point(c.x+g.w-g.r,c.y+g.h-g.r), E=point(R.x,K.y), F=point(K.x,D.y);
+      segment(v,K,E,ink.travel);segment(v,K,F,ink.travel);
+      pin(v,'E',E,'where the lower-right arc meets the right side',ink.travel);
+      pin(v,'F',F,'where the lower-right arc meets the bottom side',ink.travel,{prefer:[18,1]});
+      if(lengthBetween(c,K)<1e-8){
+        pin(v,'C = K',c,'shared center of the glass and of the lower-right arc',ink.body,{prefer:[-40,18]});
+      }else{
+        pin(v,'C',c,'center of the whole glass',ink.probe,{prefer:[-23,-21]});
+        pin(v,'K',K,'center of the lower-right corner arc',ink.body,{prefer:[17,25]});
+      }
+    }
+    finish(v);
+  } else {
+    const {Q,T}=edgePoints(model.P,g);
+    const points=g.drop?[model.P,Q,T]:[model.P,Q];
+    const width=g.k>0?clamp(2*g.k,1,7):7;
+    const bounds=fixedZoom??around(points,width,width*.72,.55);
+    const v=view('detail',bounds);
+    drawJoinLayers(v,g,model.step===4 || $('frameSoft').checked,true);
+    segment(v,model.P,Q,ink.body);pin(v,'Q',Q,'closest edge point on the moving body',ink.body);
+    if(g.drop){segment(v,model.P,T,ink.circle);pin(v,'T',T,'closest point on the button circle to P',ink.circle,{prefer:[-20,20]})}
+    probePin(v);finish(v);v.stage.toWorld=v.world;
+    v.stage.zoomBounds=bounds;
+    if(model.step===4)screenMap('map',g,true);
+  }
+}
+const row=(name,expression,explanation)=>'<div><b>'+name+'</b> '+expression+(explanation?
+  ' <button class="info" type="button" aria-label="How to calculate '+name+'" aria-haspopup="dialog" aria-controls="tip" aria-expanded="false">i</button><template>'+explanation+'</template>':'')+'</div>';
+const rows=(...lines)=>'<div class="numbers">'+lines.join('')+'</div>';
+const para=s=>'<p>'+s+'</p>';
+const result=s=>'<p class="result">'+s+'</p>';
+$('workText').onclick=e=>{
+  const button=e.target.closest('.info');
+  if(!button)return;
+  if(button===tipOwner){closeTip();return}
+  openTip(button,button.getAttribute('aria-label'),button.nextElementSibling.content.cloneNode(true));
+};
+const exact=v=>Math.abs(v-Number(v.toFixed(4)))<1e-10;
+const eq=(...values)=>values.every(exact)?' = ':' ≈ ';
+function calc(a,op,b,value,unit=' pt'){
+  return n(a)+' '+op+' '+(b<0?'('+n(b)+')':n(b))+eq(a,b,value)+n(value)+unit;
+}
+function mixLines(start,end,f,name){
+  const gap=end-start,move=gap*f;
+  return rows(row('Full change',calc(end,'−',start,gap)),
+    row('Change so far',calc(gap,'×',f,move)),row(name,calc(start,'+',move,start+move)));
+}
+function easeLine(end,f){
+  return 'smoothstep(0, '+n(end)+', '+n(f)+')'+eq(ease(end,f))+n(ease(end,f));
+}
+function loweringRows(t,k){
+  if(k<=0)return rows(row('Lowering','0 pt · the blend range is zero.'));
+  const square=t.remaining*t.remaining,divisor=4*k;
+  return rows(row('Range left','max(0, '+n(k)+' − '+n(t.gap)+')'+eq(k,t.gap,t.remaining)+n(t.remaining)+' pt',
+      para('Take the gap out of the blend range. Stop at zero when the gap uses up the whole range.')),
+    row('Range left squared',calc(t.remaining,'×',t.remaining,square,' pt²')),
+    row('Four times the range',calc(4,'×',k,divisor)),
+    row('Lowering',calc(square,'÷',divisor,t.lowering),para('Lesson 12.1 squares the range left and divides by four times the blend range. This gives the amount to subtract from the plain reading.')));
+}
+function pinkInputs(P,g){
+  const x=P.x-B.x,y=P.y-B.y,bp=lengthBetween(P,B);
+  const xLine=calc(P.x,'−',B.x,x),yLine=calc(P.y,'−',B.y,y);
+  const lengthLine='length'+coord(point(x,y))+eq(x,y,bp)+n(bp)+' pt';
+  const squared=x*x+y*y;
+  return {
+    offsets:rows(row('B in screen coordinates',coord(B)+' pt'),row('P in screen coordinates',coord(P)+' pt'),
+      row('Horizontal B–X',xLine),row('Vertical X–P',yLine)),
+    distance:row('B–P',lengthLine,para('Start at B. Subtract B’s x from P’s x and B’s y from P’s y. These moves form the two perpendicular legs. To find the diagonal, <code>length</code> squares the two moves, adds the squares, and takes the square root.')+
+      rows(row('Horizontal B–X',xLine),row('Vertical X–P',yLine),
+        row('Horizontal move squared',calc(x,'×',x,x*x,' pt²')),row('Vertical move squared',calc(y,'×',y,y*y,' pt²')),
+        row('Sum of squares',calc(x*x,'+',y*y,squared,' pt²')),row('Diagonal B–P','√'+n(squared)+eq(squared,bp)+n(bp)+' pt'))),
+    radius:row('Pink radius B–T',calc(buttonRadius,'×',g.circleShare,g.drop),para('The circle starts with the 25 pt button radius. The share left falls to zero by the 22% opening mark.')+
+      rows(row('Share faded',easeLine(circleEnd,g.f)),
+        row('Share left','1 − '+n(ease(circleEnd,g.f))+eq(ease(circleEnd,g.f),g.circleShare)+n(g.circleShare)),
+        row('Pink radius B–T',calc(buttonRadius,'×',g.circleShare,g.drop)))),
+    signed:row('Pink reading b',calc(bp,'−',g.drop,bp-g.drop),para('Subtract the center-to-edge distance B–T from the center-to-pixel distance B–P. A positive result means P is past T. A negative result means it is still inside the circle.')),
+    reminder:para('The pink reading is the length from B to P minus one pink radius. The two inputs to <code>length</code> come from subtracting B from P.')+
+      rows(row('Horizontal B–X',xLine),row('Vertical X–P',yLine),row('B–P',lengthLine),row('Pink reading b',calc(bp,'−',g.drop,bp-g.drop)))
+  };
+}
+function pinkReadingText(P,g){
+  const pink=pinkInputs(P,g);
+  return para('Start at B, the center of the pink circle. The circle covers every point within one radius of B. We need the distance from B to P to see if P is within that reach.')+
+    para('The dashed legs go across to X and then vertically to P. Subtract the screen coordinates to find the two moves. <code>length</code> uses them to measure the diagonal B–P.')+
+    pink.offsets+rows(pink.distance)+
+    para(lengthBetween(P,B)>1e-8?
+      'Follow the line from B toward P. It hits the pink edge at T, exactly one radius from B. Subtract that radius from B–P. The result is positive past T, negative before T, and zero on the edge.':
+      'P is at B, the center. Every pink edge point is one radius away, so the drawing marks one of them as T. Subtract that radius from the zero distance B–P to get a negative reading.')+
+    para('The pink circle starts with the 25 pt button radius. The model uses <code>smoothstep</code> to fade it out by 22% open. Multiply 25 pt by the share left to get B–T.')+
+    rows(row('Radius share left','1 − smoothstep(0, '+n(circleEnd)+', '+n(g.f)+')'+eq(g.circleShare)+n(g.circleShare)),pink.radius,pink.signed);
+}
+function tealInputs(P,g,a){
+  const c=g.center,delta=point(P.x-c.x,P.y-c.y);
+  const xLine=calc(P.x,'−',c.x,delta.x),yLine=calc(P.y,'−',c.y,delta.y);
+  const position=rows(row('Horizontal C–H',xLine),row('Vertical H–P',yLine));
+  const call='roundedRectSd('+coord(delta)+', '+coord(point(g.w,g.h))+', '+n(g.r)+')'+eq(delta.x,delta.y,g.w,g.h,g.r,a)+signed(a)+' pt';
+  const {K}=edgePoints(P,g),kp=lengthBetween(P,K);
+  const inCore=Math.abs(delta.x)<=g.w-g.r && Math.abs(delta.y)<=g.h-g.r;
+  const measure=para(inCore?
+    'P lies inside the inner box from Step 5. From P, go to K on its nearest side, then go one radius farther to Q. Give the total a minus sign.':
+    'K is the nearest point of the inner box from Step 5. Follow the line from K toward P. It reaches Q at one radius from K. Subtract that radius from K–P.')+
+    rows(row('K to P in x',calc(P.x,'−',K.x,P.x-K.x)),row('K to P in y',calc(P.y,'−',K.y,P.y-K.y)),
+      row('K–P','length'+coord(point(P.x-K.x,P.y-K.y))+eq(P.x-K.x,P.y-K.y,kp)+n(kp)+' pt'),
+      row('K–Q',n(g.r)+' pt'),
+      row('Teal reading a',inCore?'−('+n(kp)+' + '+n(g.r)+')'+eq(kp,g.r,a)+signed(a)+' pt':calc(kp,'−',g.r,a)));
+  return {
+    position,
+    local:row('P relative to C',coord(delta)+' pt',para('Use P and C in screen coordinates. Subtract C’s x and y so the helper can measure from the center of the teal shape.')+position),
+    size:row('Half-size from Step 2',coord(point(g.w,g.h))+' pt',para('These are the two reaches from C to the right and bottom edges. Each starts at 25 pt and grows by this frame’s share of the change to the menu size.')+
+      rows(row('Half-width','mix('+n(buttonRadius)+', '+n(menuHalf.x)+', '+n(g.f)+')'+eq(g.w)+n(g.w)+' pt'),row('Half-height','mix('+n(buttonRadius)+', '+n(menuHalf.y)+', '+n(g.f)+')'+eq(g.h)+n(g.h)+' pt'))),
+    radius:row('Corner radius from Step 3',n(g.r)+' pt',para('The shorter half-side is the largest radius that fits. Step 3 moves from that limit toward 36 pt, then caps the request at the limit.')+
+      rows(row('Largest that fits','min('+n(g.w)+', '+n(g.h)+')'+eq(g.w,g.h,g.short)+n(g.short)+' pt'),
+        row('Radius requested','mix('+n(g.short)+', '+n(menuRadius)+', '+n(g.cornerShare)+')'+eq(g.short,g.cornerShare,g.proposed)+n(g.proposed)+' pt'),
+        row('Radius drawn','min('+n(g.proposed)+', '+n(g.short)+')'+eq(g.proposed,g.short,g.r)+n(g.r)+' pt'))),
+    signed:row('Teal reading a',call,measure),
+    reminder:para('Subtract C from P. Then give that position, the half-size from Step 2 and the radius from Step 3 to the helper. The result is the signed distance from P to Q.')+
+      rows(row('Horizontal offset from C',xLine),row('Vertical offset from C',yLine),row('Teal reading a',call))+
+      para('Choose <b>Find the teal reading</b> in Step 5 to follow the helper’s geometry.')
+  };
+}
+function joinTrace(g,P,t,soft){
+  const {f,k}=g,show=soft?t.joined:t.plain;
+  const teal=tealInputs(P,g,t.a),pink=pinkInputs(P,g);
+  let text=para('Start at the gold P in the magnified drawing. Compare P with Q on the teal edge and T on the pink edge. A plus reading puts P outside that shape. A minus reading puts it inside.')+
+    rows(row('Teal reading a',signed(t.a)+' pt',teal.reminder),row('Pink reading b',signed(t.b)+' pt',pink.reminder))+
+    para('The plain join keeps the smaller reading. Any pixel inside either input shape has a negative reading in at least one of them.')+
+    rows(row('Plain join','min('+n(t.a)+', '+n(t.b)+')'+eq(t.a,t.b,t.plain)+n(t.plain)+' pt'))+
+    para('The soft join can add glass outside both edges. It compares the gap between the two readings with the blend range. The range grows to 12 pt by 8% open.')+
+    rows(row('Gap between a and b','abs('+n(t.a)+' − ('+n(t.b)+'))'+eq(t.a,t.b,t.gap)+n(t.gap)+' pt',
+      para('Subtract the readings and drop the minus sign if the result is negative. The gap measures the difference between the two readings at P.')),
+      row('Share of the range',easeLine(blendEnd,f)),
+      row('Blend range',calc(blendMax,'×',ease(blendEnd,f),k),para('Multiply the full 12 pt range by the share reached at this opening fraction.')+
+        rows(row('Share of the range',easeLine(blendEnd,f)),row('Blend range',calc(blendMax,'×',ease(blendEnd,f),k)))));
+  if(k===0)text+=para('The blend range is zero. Keep the plain reading.');
+  else if(t.gap>=k)text+=para('The gap uses up the whole range. The soft join subtracts zero.');
+  else text+=para('The gap leaves room in the range. Lesson 12.1 uses that amount to find how much the soft join subtracts.');
+  return text+loweringRows(t,k)+rows(row('Soft join',calc(t.plain,'−',t.lowering,t.joined),
+    para('Subtract the lowering from the smaller reading. The soft outline reaches P when this result is zero or below.')))+
+    result((soft?'Soft':'Plain')+' join shown. P is <b>'+verdict(show)+'</b>.'+
+      (t.plain>0 && t.joined<0?(soft?' The purple strip now covers P.':' Switch on the soft join to see the purple strip cover P.'):''));
+}
+function radiusPlot(f){
+  // The chosen transition ends at 30%. Beyond it every frame has radius 36 pt.
+  const x=t=>32+276*t/.3,y=r=>88-(r-25)*4.7;
+  const trace=Array.from({length:121},(_,i)=>{const u=.3*i/120;return (i?'L':'M')+x(u)+' '+y(frameAt(u).r)}).join(' ');
+  const u=Math.min(cornerEnd,f),r=frameAt(u).r;
+  return '<figure class="radiusPlot"><svg viewBox="0 0 345 112" role="img" aria-label="Drawn corner radius against opening fraction. Begins at 25 pt, rises above 36 pt, and settles at 36 pt by 30 percent.">'+
+    '<path d="M32 9V91H310" fill="none" stroke="var(--line)"/><path d="M32 '+y(36)+'H310" stroke="var(--cap)" stroke-dasharray="3 4"/>'+
+    '<path d="'+trace+'" fill="none" stroke="var(--blue)" stroke-width="2.5"/><circle cx="'+x(u)+'" cy="'+y(r)+'" r="4" fill="var(--amber)" stroke="var(--ink)"/>'+
+    '<g fill="var(--ink)" font-size="12"><text x="0" y="13">pt</text><text x="4" y="'+(y(36)+4)+'">36</text><text x="4" y="90">25</text><text x="29" y="108">0%</text><text x="266" y="108">30% open</text></g></svg><figcaption>Blue is the radius we draw. Gold marks '+(f>cornerEnd?'the end of the transition. The radius stays at 36 pt.':n(100*f)+'% open · '+n(r)+' pt.')+'</figcaption></figure>';
+}
+function lessonText(g){
+  const {f,center:c,w,h,r,short,cornerShare,drop:radius}=g;
+  const P=model.P, t=readings(P,g);
+  const delta=point(P.x-c.x,P.y-c.y);
+  const title=s=>'<h3>'+s+'</h3>';
+  if(model.step===0)return title('Where is C?')+
+    para('Follow the dotted path from the button center B to the open menu center M. We need the position of C to draw this frame. From the top left of the screen, x counts right and y counts down. The recording puts B at '+KN(coord(B)+' pt')+' and M at '+KN(coord(M)+' pt')+', to about 4 pt.')+
+    para(model.teachingTravel!==null?'<b>Clear crossing.</b> Here '+KN(n(g.travel))+' is the fraction of the path B–M that C has traveled. Steps 2–5 keep using <code>f = 0.04</code> for the sizes and blend range. This lets you move C and see the edges cross. Choose <b>Nested · 4%</b> to see a real frame where one <code>f</code> drives everything.':'<b>Menu frame.</b> Here <code>f = '+n(f)+'</code> drives both C’s position and the sizes in Steps 2–5.')+
+    para('<b>How far left?</b> Take '+KN(n(g.travel*100)+'%')+' of the full x change, then add it to B’s x. This is what <code>mix(start, end, share)</code> does.')+
+    mixLines(B.x,M.x,g.travel,'C’s x')+
+    para('B–H measures '+n((B.x-M.x)*g.travel)+' pt left. How far up from H? Take the same share of the y change.')+
+    mixLines(B.y,M.y,g.travel,'C’s y')+
+    result('H–C measures '+n((B.y-M.y)*g.travel)+' pt up. C lands at <b>'+coord(c)+' pt</b>.');
+  if(model.step===1)return title('Where do the sides meet R and D?')+
+    para('Look at the right and down segments from B and M. Each covers half the shape in that direction. On the button, B–R₀ and B–D₀ both run from the center to the circle edge, so each is the '+KN('25 pt')+' radius. The open menu measures '+KN('261 × 188 pt')+'. Halve those lengths to find M–R₁ and M–D₁.')+
+    rows(row('Final half-width',calc(261,'÷',2,menuHalf.x)),row('Final half-height',calc(188,'÷',2,menuHalf.y)))+
+    para('In this frame, C–R is the half-width. Subtract the starting reach of 25 pt from the final reach of 130.5 pt to find the full growth, 105.5 pt. Add '+n(f*100)+'% of that growth to the starting reach. This places R on the right edge at the height of C.')+
+    mixLines(buttonRadius,menuHalf.x,f,'C–R')+
+    para('Use the same share for C–D, the half-height. The straight parts of the outline depend on the corner radius, which we choose in Step 3.')+
+    mixLines(buttonRadius,menuHalf.y,f,'C–D')+
+    result('Place R <b>'+n(w)+' pt right</b> of C and D <b>'+n(h)+' pt below</b> C.');
+  if(model.step===2){
+    const shift=(menuRadius-short)*cornerShare,side=2*(h-r);
+    const move=selectedMove[2];
+    if(move===0)return title('Why use the shorter half-side?')+
+      para('At 0%, the button has radius 25 pt. As the box grows, the roundest corner that fits grows with it. C–R measures half the width. C–D measures half the height.')+
+      para('Two corners share the height. Their two radii must fit from top to bottom. Two corners also share the width. Try placing two half-widths vertically in the drawing.')+
+      rows(row('Width available',calc(2,'×',w,2*w)),row('Height available',calc(2,'×',h,2*h)),row('Largest radius that fits','min('+n(w)+', '+n(h)+') = '+n(short)+' pt'))+
+      result('At this frame, one radius can use at most '+n(short)+' pt. Choose the radius next to see how much of that space the arc uses.');
+    if(move===1)return title('Which radius do we draw in this frame?')+
+      para('C is the center of the whole teal shape. K is the center of the lower-right arc. K–E and K–F are two radii of that arc. The button starts as a circle with a 25 pt radius. Each corner of the open rounded rectangle fits an arc with a radius of about 36 pt in the recording.')+
+      para('Start with '+KN(n(short)+' pt')+', the largest radius that fits this frame. '+(h===w?'With that radius the shape is a circle.':'With that radius the upper and lower arcs use the full height. The outline can still have straight top and bottom edges.')+' Move '+n(cornerShare*100,2)+'% of the way from this limit toward the final 36 pt. The caller’s <code>cornerShare</code> gives that share. It eases to 1 by 30% open.')+
+      rows(row('Share toward 36 pt',easeLine(cornerEnd,f)),
+        row('Final minus this frame’s limit',calc(menuRadius,'−',short,menuRadius-short)),
+        row('Change requested',calc(menuRadius-short,'×',cornerShare,shift)),
+        row('Requested radius',calc(short,'+',shift,g.proposed)),
+        row('Radius after applying the limit','min('+n(g.proposed)+', '+n(short)+')'+eq(g.proposed,short,r)+n(r)+' pt'))+
+      result(g.proposed>short?'The request is too large for this frame. Keep the '+n(short)+' pt radius so the two arcs fit.':shift<0?'The request fits. The two blue radii measure '+n(r)+' pt each. That leaves a straight segment on the right edge.':'The two blue radii measure '+n(r)+' pt each.')+
+      radiusPlot(f);
+    return title('Where can the side be straight?')+
+      para('On the right edge, G is the end of the upper arc. E is the start of the lower arc. Each arc uses one radius of the height. Subtract those two radii from the full height to find the straight length between G and E.')+
+      rows(row('Full height',calc(2,'×',h,2*h)),row('Height used by arcs',calc(2,'×',r,2*r)),row('Straight G–E',calc(2*h,'−',2*r,side)))+
+      result(side>1e-8?'The blue segment G–E is '+n(side)+' pt long.':'G and E share the same point on the edge. The two arcs use all of the height, leaving 0 pt of straight edge.');
+  }
+  if(model.step===3){
+    if(selectedMove[3]===0)return title('How far is P from the pink edge?')+(radius?
+      para('The small pink circle stays at B as C moves away. It helps draw the bulge marked in the recording. First check whether the circle reaches the gold P.')+
+      pinkReadingText(P,g)+
+      result('Keep this signed distance as <b>b</b>. Read the teal edge next to get the second number for the join.'):
+      result('At 22% open the pink circle reaches zero radius. From this point on, read the teal edge alone.'));
+    if(selectedMove[3]===1){
+      const teal=tealInputs(P,g,t.a);
+      return title('How far is P from the teal edge?')+
+        para('Look at the dashed legs from C to H to P. Use the teal center C from Step 1. Subtract C’s screen coordinates from P’s to get the two moves.')+
+        teal.position+rows(teal.local,teal.size,teal.radius)+
+        para('Pass those three inputs to <code>roundedRectSd</code>. It measures from P to the closest teal edge at Q. Step 5 shows how the helper finds Q.')+
+        rows(teal.signed)+
+        result('Keep this signed distance as <b>a</b>. '+(radius?'Compare the joins next to see what the readings a and b do together.':'The pink circle is gone, so a determines whether the glass reaches P.'));
+    }
+    return title('Which extra pixels round the bulge?')+(radius?
+      joinTrace(g,P,t,$('frameSoft').checked):
+      rows(row('Teal reading a',signed(t.a)+' pt',tealInputs(P,g,t.a).reminder))+result('The pink circle is gone. P is '+verdict(t.a)+'.'));
+  }
+  const {K,Q}=edgePoints(P,g);
+  const halfX=w-r,halfY=h-r,kp=lengthBetween(P,K);
+  const inCore=Math.abs(delta.x)<=halfX && Math.abs(delta.y)<=halfY;
+  const inCorner=Math.abs(delta.x)>halfX && Math.abs(delta.y)>halfY;
+  if(selectedMove[4]===0)return title('Where is P relative to C?')+
+    para('First locate P in the teal shape. The shader receives a screen position. Subtract the glass center C so the same rounded-rectangle helper works at any position on the screen.')+
+    rows(row('C–H · horizontal',calc(P.x,'−',c.x,delta.x)),row('H–P · vertical',calc(P.y,'−',c.y,delta.y)))+
+    result('P is at '+coord(delta)+' pt in the helper’s coordinates. C–R and C–D supply the half-size '+coord(point(w,h))+' pt. Drag P across C to see the signs change.');
+  if(selectedMove[4]===1)return title('How far is P from the teal edge?')+
+    para('Follow the line from K toward the teal edge Q. For this pixel we use K because it is one radius inward from Q. We can measure from K to P and compare that length with the radius to get the signed reading at P.')+
+    para('To place K, start at C, the center of the whole shape. The dashed inner box comes from moving each side inward by one radius. Its corners are the centers of the four arcs. When the radius uses the full half-height, the box becomes a horizontal line.')+
+    rows(row('Inner half-width',calc(w,'−',r,halfX)),row('Inner half-height',calc(h,'−',r,halfY)))+
+    para(inCore?'P lies within the inner box. K lies on its side facing the nearest outer edge. Go from P to K, then one radius farther to Q. P is inside, so the helper gives that length a minus sign.':
+      inCorner?'P is beyond the inner box in both directions. Use the corner nearest P as K. From C, go '+n(halfX)+' pt '+(delta.x<0?'left':'right')+' and '+n(halfY)+' pt '+(delta.y<0?'up':'down')+'. '+(Math.max(halfX,halfY)<r*.15?'The radius uses nearly all of each half-side, so K is close to C. ':'')+'The line from K through P meets the arc at Q.':
+      'P faces a straight side. K is the nearest point of the inner box. Q is on the same line, one radius outward from K.')+
+    para('Both P and K now have positions measured from C. Subtract K’s position from P’s to get the move from K to P. The length of that move is K–P.')+
+    rows(row('K to P in x',calc(delta.x,'−',K.x-c.x,P.x-K.x)),row('K to P in y',calc(delta.y,'−',K.y-c.y,P.y-K.y)),
+      row('K–P','length'+coord(point(P.x-K.x,P.y-K.y))+eq(kp)+n(kp)+' pt'),
+      row('K–Q',n(r)+' pt · the chosen radius'),
+      row('Teal reading a',inCore?'−('+n(kp)+' + '+n(r)+')'+eq(kp,r,t.a)+signed(t.a)+' pt':calc(kp,'−',r,t.a)))+
+    result('This is the value returned by <code>roundedRectSd</code>. Q is '+n(lengthBetween(P,Q))+' pt from P. '+(Math.abs(t.a)<1e-7?'P is on the teal edge.':t.a>0?'The positive sign places P outside the teal shape.':'The negative sign places P inside the teal shape.'));
+  return title('Does the purple glass reach P?')+(radius?
+    joinTrace(g,P,t,true):
+    rows(tealInputs(P,g,t.a).signed)+result('The pink circle is gone. P is '+verdict(t.a)+'.'));
+}
+function drawQuiz(){
+  const g=frameAt(.5),L=point(g.center.x-g.w,g.center.y);
+  const v=view('quiz',around([L,point(g.center.x+g.w,g.center.y),point(g.center.x,g.center.y-g.h),point(g.center.x,g.center.y+g.h)],130,105,.12));
+  body(v,g,ink.glass,'rgba(233,213,255,0.62)');segment(v,g.center,L,ink.red);
+  pin(v,'C',g.center,'center at halfway',ink.probe);
+  pin(v,'L',L,'left edge on the center row',ink.red);
+  finish(v);
+}
+const captions=[
+  'The dotted diagonal connects the button center B to the current glass center C. The blue segment from B to H measures how far left C has moved. The teal segment from H to C measures how far up it has moved.',
+  'The blue segment C–R measures half the width. The teal segment C–D measures half the height. The outline meets each segment at its far end.',
+  'The blue segments K–E and K–F are two radii. Follow the teal arc between their tips to see the curve they set.',
+  'At P compare the two dashed input edges. Switch on the soft join to see where it adds the purple strip.',
+  'The purple edge encloses the finished glass. The dashed teal and pink lines show the two input edges. Drag the gold pixel P across a line to change its reading.'
+];
+const stepButtons=titles.map((title,i)=>{
+  const li=document.createElement('li'),button=document.createElement('button');
+  button.className='btn stepCard';button.type='button';
+  button.innerHTML='<span class="stepNumber">Step '+(i+1)+'</span>'+title;
+  button.onclick=()=>setStep(i);
+  li.append(button);$('steps').append(li);return button;
+});
+function navigation(){
+  const count=innerWidth<650?3:5;
+  const first=clamp(model.step-1,0,titles.length-count);
+  $('steps').style.setProperty('--shown-steps',count);
+  $('stepCount').textContent='Step '+(model.step+1)+' of '+titles.length;
+  stepButtons.forEach((b,i)=>{
+    b.parentElement.hidden=i<first||i>=first+count;
+    if(i===model.step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  });
+  $('stepBack').disabled=model.step===0;
+  $('stepNext').disabled=model.step===titles.length-1;
+}
+function redraw(){
+  const g=buildFrame(),teaching=model.teachingTravel!==null;
+  drawComparison();
+  screenMap('hero',teaching?frameAt(model.f):g);
+  $('heroF').value=model.f;
+  $('heroValue').value=n(model.f)+' · '+n(model.f*100)+'%';
+  $('workF').max=teaching?spreadTravel:1;
+  $('workF').value=g.travel;
+  $('workValue').value=n(g.travel)+' · '+n(100*g.travel)+'%';
+  $('buildSliderLabel').textContent=teaching?'Move C · sizes held at 4%':'Share of the trip, f';
+  $('buildSliderEnd').textContent=teaching?'Centers spread apart':'Menu';
+  $('heldFrame').hidden=!teaching;
+  $('clearCrossing').setAttribute('aria-pressed',String(teaching));
+  $('buildCaseNote').textContent=teaching?'Teaching example. Both shapes have their 4% sizes. Move only the teal center C to see where its edge cuts the pink circle.':'Menu frame. The center and the sizes use the same opening fraction.';
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.f)===model.f && !(teaching&&b.closest('#buildFrames')))));
+  $('probeTools').hidden=model.step!==4;
+  buildContext(g);
+  drawStep(g);
+  $('caption').textContent=(model.step===0&&g.travel===0)?'The glass center C starts at the button center B. H is at the same spot. Move the slider to the right to see the sideways and upward distances grow.':
+    (model.step===3&&!g.drop)?'The pink circle is gone. P–Q measures the distance to the teal edge.':
+    (model.step===4&&!g.drop)?'Q is a closest point on the teal body. With the circle gone, this is the finished edge. Drag P across it.':captions[model.step];
+  const t=readings(model.P,g);
+  const metrics=[
+    ['B–H · '+n((B.x-M.x)*g.travel)+' pt left','H–C · '+n((B.y-M.y)*g.travel)+' pt up'],
+    ['C–R · '+n(g.w)+' pt','C–D · '+n(g.h)+' pt'],
+    ['K–E · '+n(g.r)+' pt','K–F · '+n(g.r)+' pt'],
+    g.drop?['Plain at P · '+signed(t.plain)+' pt','Soft at P · '+signed(t.joined)+' pt']:['Circle radius · 0 pt'],
+    ['P–Q · '+n(Math.abs(t.a))+' pt',...(g.drop?['P–T · '+n(Math.abs(t.b))+' pt']:[]), 'P · '+verdict(t.joined)]
+  ];
+  $('measures').innerHTML=metrics[model.step].map(s=>'<span>'+s+'</span>').join('');
+  if(tipOwner?.matches('.info'))closeTip();
+  $('workText').innerHTML=lessonText(g);
+  $('record').textContent=[
+    '## 12.2 · The moving outline',...(teaching?['- Teaching example · size fraction: '+n(g.f)+' · center fraction: '+n(g.travel)]:['- Opening fraction: '+n(g.f)]),
+    '- Center: '+coord(g.center)+' screen pt','- Half-width × half-height: '+n(g.w)+' × '+n(g.h)+' pt',
+    '- Corner radius: '+n(g.r)+' pt','- Circle radius at B: '+n(g.drop)+' pt · blend range: '+n(g.k)+' pt',
+    '- P: '+coord(model.P)+' screen pt · reading ≈ '+n(readings(model.P,g).joined)+' pt · '+verdict(readings(model.P,g).joined)
+  ].join('\n');
+}
+function setStep(step){
+  closeTip();comparison.menu=true;model.step=clamp(step,0,4);fixedZoom=undefined;
+  $('workText').replaceChildren();navigation();redraw();
+}
+function changeF(value){
+  closeTip();comparison.menu=true;model.teachingTravel=null;model.f=Math.round(clamp(value,0,1)*1000)/1000;redraw();
+}
+$('stepBack').onclick=()=>setStep(model.step-1);
+$('stepNext').onclick=()=>setStep(model.step+1);
+document.querySelector('.stepnav').onkeydown=event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();setStep(model.step+(event.key==='ArrowRight'?1:-1));stepButtons[model.step].focus();
+};
+function changeBuildSlider(value){
+  if(model.teachingTravel===null){changeF(value);return}
+  closeTip();model.teachingTravel=Math.round(clamp(value,0,spreadTravel)*1000)/1000;
+  redraw();
+}
+$('clearCrossing').onclick=()=>{
+  closeTip();model.f=workedF;model.teachingTravel=spreadTravel;fixedZoom=undefined;
+  $('walkPink').value=0;
+  redraw();
+};
+$('heroF').oninput=e=>changeF(+e.target.value);
+$('workF').oninput=e=>changeBuildSlider(+e.target.value);
+for(const id of ['presets','openingMarks','buildFrames']){
+  $(id).onclick=e=>{if(e.target.matches('[data-f]'))changeF(+e.target.dataset.f)};
+}
+$('reset').onclick=()=>{model.P={...workedP};changeF(workedF)};
+$('edgeP').onclick=()=>{
+  const angle=lengthBetween(B,model.P)<1e-8?0:Math.atan2(model.P.y-B.y,model.P.x-B.x);
+  moveProbe(zeroOnRay(buildFrame(),angle));
+};
+$('guidedMoves').onclick=e=>{
+  if(e.target.matches('[data-move]')){
+    selectedMove[model.step]=Number(e.target.dataset.move);redraw();
+  }
+};
+$('cornerExample').onclick=()=>changeF(.181);
+$('joinExample').onclick=()=>{model.P={...workedP};changeF(.041)};
+$('tryWidth').onchange=()=>{selectedMove[2]=0;redraw()};
+$('frameSoft').onchange=redraw;
+$('walkPink').oninput=redraw;
+$('outerArc').onclick=()=>{$('walkPink').value=0;redraw()};
+$('otherArc').onclick=()=>{$('walkPink').value=180;redraw()};
+for(const id of ['map','detail','buildOverview','buildEdges']){
+  const stage=$(id);
+  stage.querySelector('canvas').onclick=e=>{
+    if(model.step<3)return;
+    moveProbe(stage.toWorld(...canvasPoint(e.currentTarget,e)));
+  };
+}
+for(const id of ['buildOverview','buildEdges']){
+  const stage=$(id);
+  stage.lockDragView=()=>{probeViewLock={id,bounds:stage.zoomBounds}};
+  stage.releaseDragView=endZoom;
+}
+$('detail').lockDragView=()=>{fixedZoom=$('detail').zoomBounds};
+$('detail').releaseDragView=endZoom;
+function endZoom(){if(fixedZoom||probeViewLock){fixedZoom=undefined;probeViewLock=undefined;redraw()}}
+document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-answer]').forEach(opt=>opt.setAttribute('aria-pressed',opt===b));
+  const lead={left:'Yes. ',right:'Adding the half-width reaches the right edge. ',full:'A full width goes from one edge to the other. We start halfway across, at C. '};
+  $('feedback').textContent=lead[b.dataset.answer]+'Going left makes x smaller. From C, subtract one half-width. 290.55 − 77.75 = 212.80 pt, the x position of L.';
+});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+  const value=$(b.dataset.copy).textContent;
+  try{
+    if(!navigator.clipboard)throw Error();
+    await navigator.clipboard.writeText(value);b.nextElementSibling.textContent='Copied.';
+  }catch{
+    const field=document.createElement('textarea');field.value=value;document.body.append(field);
+    field.select();const copied=document.execCommand('copy');field.remove();b.focus();
+    b.nextElementSibling.textContent=copied?'Copied.':'Select the text to copy it.';
+  }
+});
+$('metal').textContent="static Frame frameAt(float f, float2 button, float buttonRadius,\n                     float2 menu, float2 menuHalf, float menuRadius,\n                     float cornerShare, float circleShare) {\n    Frame g;\n    g.center = mix(button, menu, f);\n    g.halfSize = mix(float2(buttonRadius), menuHalf, f);\n    float shortHalf = min(g.halfSize.x, g.halfSize.y);\n    g.corner = min(mix(shortHalf, menuRadius, cornerShare), shortHalf);\n    g.circle = buttonRadius * circleShare;\n    return g;\n}\n\nstatic float outlineAt(float2 P, Frame g, float2 button, float blend) {\n    float a = restingMenu::roundedRectSd(P - g.center, g.halfSize, g.corner);\n    if (g.circle <= 0.0f) return a;\n    float b = length(P - button) - g.circle;\n    return smoothUnion(a, b, blend);\n}";
+
+window.onThemeChange=()=>{redraw();drawQuiz()};
+window.addEventListener('resize',()=>{navigation();redraw();drawQuiz()});
+navigation();redraw();drawQuiz();
+</script></body></html>

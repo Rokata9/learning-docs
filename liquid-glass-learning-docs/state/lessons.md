@@ -1,6 +1,20 @@
-# What the part-two lessons leave for later ones
+# What the part-two lessons share, and what each leaves for later ones
 
-A few lines for each lesson: what a later lesson takes from it, and what the learner decided. Everything else is in the page itself. Positions are in pt on the screen unless a line says otherwise. The longer notes, with every worked number and check, are in git: `git show ae928a5:liquid-glass-learning-docs/CURRENT_STATE.md`.
+Everything else is in the page itself. Positions are in pt on the screen unless a line says otherwise.
+
+## The glass
+
+- Units: pt on the 402 × 874 pt screen of the iPhone 16 Pro, from its top-left corner, x to the right, y toward the bottom. iOS 17 or later.
+- The resting menu: a rounded rectangle 261 × 188 pt, center (238.8, 742.6), corner radius 36 (left 108.3, right 369.3, top 648.6, bottom 836.6). The “⋯” button: a circle of radius 25 around (342.3, 809.6). Both measured on the screen recording, good to about ±4 pt; not Apple's numbers.
+- The rim, the rounded edge of the glass: a quarter circle seen from the side, 14 pt wide and 14 pt high at rest (chosen). Height d pt inside the outline: √(14² − (14 − d)²) up to d = 14, then 14. In flight: 28 pt wide, push 24 pt on the outline (chosen, fitted to the recording).
+- The lamp of the rim line: L = (−0.48, −0.60, 0.64), toward the top left and up out of the screen (chosen: it fits one frame).
+- The recording: `part-two/safari-recording/`, ten frames of the opening, named by the seconds after the touch. 643 × 394 px show 402 × 246 pt of the screen, from y = 624 pt.
+
+## The lab
+
+- `/Users/rosen/Code/LiquidGlassLab-iOS`, on the learner's Mac only. A chapter has its screen and files in `LiquidGlassLab/chapterNN/`. `./check-lab.sh 12` builds the lab and takes pictures of a chapter in light and dark.
+- The learner's finished shader functions are together in `LiquidGlassLab/MenuGlass.h`. The builds up to 12.2 are finished.
+- `LiquidGlassLab/shortcut/` is a finished model of the whole menu, chapter 100 in the chapter picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds 13.5 and 14.2–14.5.
 
 ## 10.46 — Which way is out? (`C`)
 
@@ -56,7 +70,6 @@ A few lines for each lesson: what a later lesson takes from it, and what the lea
 - The glass’s spring: stiffness 441, damping 35.7, fitted, not Apple’s. Time 0 is when the glass leaves the button, 0.10 s after the touch. The whole trip is ≈ 123.29 pt.
 - Gives the Swift types `GlassSpring` with `step(_ dt:)` and `StepClock` with `steps(at:)`. 13.5 runs them in every frame.
 - Words: spring force S and damping force D. The lab’s code says `pull` and `brake`.
-- Open: the footer of 12.2 links “Next · 13.1” to the plan, not to the page.
 
 ## 13.2 — Stiffness and damping: how fast, how much overshoot (`C`)
 
@@ -64,4 +77,7 @@ A few lines for each lesson: what a later lesson takes from it, and what the lea
 - The glass settles (within 2%) at time step 193, ≈ 0.2010 s. The highest f ≈ 1.005254 comes at time step 277, ≈ 0.65 pt past the menu.
 - The quick spring (600, 34.3) for 13.3: time scale ≈ 0.040825 s, ratio ≈ 0.700, highest f ≈ 1.043449.
 - Adds `timeScale`, `borderDamping`, `dampingRatio` and an initializer from those two to `GlassSpring`.
-- Open: the footer of 13.1 links “Next · 13.2” to the plan, not to the page.
+
+## 13.3 — checked before the lesson is made
+
+- The runs of the two springs in steps of 1/960 s: the largest gap is 0.174961 at time step 97 (0.10104 s), as in the plan. Near 0.113 s (time step 108) the gap is 0.171796, the amount ≈ 0.95442 and the rise ≈ 34.36 pt.

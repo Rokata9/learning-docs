@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 10.3 — Surface normal</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1600px;margin:0 auto;padding:0 24px 90px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 0}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+  .crumb,.sub{color:var(--muted);font-size:14px}
+  h1{font-size:27px;margin:20px 0 2px}h2{font-size:21px;margin:46px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:26px 0 6px}p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:16px 0}canvas{display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+  figcaption{font-size:14px;color:#4b5563;max-width:100ch;margin-top:8px}.stage{position:relative}
+  .heroGrid{display:grid;grid-template-columns:760px 760px;gap:28px;align-items:start}
+  .grid3d{display:grid;grid-template-columns:760px minmax(0,1fr);gap:24px;align-items:start}
+  .cgCap li{font-size:15px}.cgGrid{display:grid;grid-template-columns:442px minmax(0,1fr);gap:28px;align-items:start;margin:10px 0 14px}.cgGrid .capl{margin-top:0}
+  .ideaGrid{display:grid;grid-template-columns:760px minmax(0,1fr);gap:24px;align-items:start;margin-top:14px}.ideaCap{min-height:200px;margin-bottom:12px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .pair{display:grid;grid-template-columns:auto auto;gap:28px;justify-content:start;align-items:start}
+  .before{border:1px solid #a5b4fc;background:#eef2ff;border-radius:10px;padding:14px 18px;margin:20px 0}
+  .before h2{font-size:18px;border:0;margin:0 0 8px;padding:0}
+  .before p,.before li{font-size:14.5px}.before ul{margin:6px 0}
+  .info{display:inline-block;width:17px;height:17px;line-height:15px;border-radius:50%;border:1px solid var(--blue);color:var(--blue);background:#eef2ff;font-size:11px;text-align:center;cursor:pointer;padding:0;vertical-align:2px;font-family:inherit;margin-left:3px}
+  .info:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  #tip{position:fixed;z-index:60;max-width:420px;max-height:calc(100vh - 20px);overflow:auto;background:#111827;color:#f9fafb;border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip.open{display:block}#tip.wide{max-width:600px}
+#tip.xwide{max-width:min(820px,calc(100vw - 20px))}
+#tip ul{margin:6px 0 0;padding-left:18px}#tip li{font-size:13.5px;margin:3px 0;line-height:1.4}#tip img{width:100%;display:block;border-radius:6px;margin-top:8px}
+#tip .tsec{color:#fde68a;font-weight:700;font-size:13px;margin:12px 0 0}
+#tip .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tip .tgrid pre{font-size:11.5px}
+#tip .tnote{margin:10px 0 0}#tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:#9ca3af;font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:#fde68a}#tip code{background:#1f2937;border-color:#374151;color:#e5e7eb}#tip pre{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;margin:8px 0 0;background:#1f2937;border:1px solid #374151;border-radius:6px;padding:8px 10px;color:#e5e7eb}
+  .ptdot{position:absolute;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #111827;cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.sm{width:15px;height:15px;border-width:2.5px}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  table.trace tr.new td{background:#f0fdf4}table.trace tr.grp td{background:#eef2ff;font-weight:700;font-size:13.5px}
+  .readout{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;line-height:1.7;white-space:pre-wrap}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.ctl label{font-size:14px;display:flex;align-items:center;gap:8px}.ctl input[type=range]{width:150px}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:70px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer}.btn:hover{background:#eef2ff}.btn[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}.btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .viewbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.viewbar .btn{font-size:13px;padding:4px 10px}.viewbar .hint{font-size:13px;color:var(--muted);margin-left:6px}
+  .note{border-left:4px solid var(--amber);background:#fffbeb;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}.iosnote{border-left:4px solid var(--indigo);background:#eef2ff;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:#fff}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}details details{margin:8px 0;background:var(--soft)}
+  .stepnav{display:flex;gap:10px;align-items:center;margin:0 0 10px}.stepnav .dots{display:flex;gap:6px;margin-left:8px}.stepnav .dot{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--muted);background:#fff;padding:0;cursor:pointer}.stepnav .dot.on{background:var(--indigo);border-color:var(--indigo)}
+  .capl{margin:6px 0 0;padding-left:20px}.capl ul{list-style:circle;padding-left:24px;margin:2px 0 4px}.capl li{font-size:15px;line-height:1.45;margin:3px 0}
+  .stepcap{min-height:230px;font-size:15.5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+  .legend{list-style:none;padding:0;margin:8px 0}.legend li{position:relative;padding-left:42px;margin:7px 0;font-size:15px;line-height:1.45}.legend.two{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;max-width:1500px}.legend li>span:first-child{position:absolute;left:4px;top:.2em}
+  .sw{display:block;width:28px;height:18px;border:1px solid #111827;border-radius:3px}.swl{display:block;width:28px;height:6px;border-radius:3px;border:1px solid #111827;margin-top:6px}.swd{display:block;width:15px;height:15px;border-radius:50%;border:2.5px solid #111827;margin:1px 0 0 6px}
+  .verdict{font-size:15px;margin-top:8px;font-weight:600}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .exq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start;margin:6px 0 10px}.choices{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:8px 0}.choices .btn{text-align:left}
+  pre.code{font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:14px 16px;overflow-x:auto;max-width:100%}pre.code .nw{background:#14532d;color:#bbf7d0;border-radius:3px}pre.code .cm{color:#94a3b8}
+  #chIn{font:14px ui-monospace,Menlo,monospace;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;width:420px}#record{width:100%;min-height:300px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--soft)}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}.card.new{border-color:#86efac;background:#f7fef9}
+  .card h3{margin:0 0 4px;font-size:15.5px}.card .why{font-size:14px;color:#374151;margin:4px 0 8px}
+  .card .lines{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:8px;line-height:1.6}
+  .card .lines.twocol{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;white-space:normal}.card .lines .col div{white-space:nowrap}
+  .card .out{font-size:14px;margin-top:6px}
+  .navfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}.small{font-size:14px;color:#4b5563}.scale{font-size:13.5px;color:#4b5563;margin-top:6px}[hidden]{display:none!important}
+  table.trace td.xc,table.trace th.xc{background:#f7fee7}table.trace td.yc,table.trace th.yc{background:#fff7ed}table.trace td.hc,table.trace th.hc{background:#f0f9ff}
+.kn{background:#dcfce7;color:#14532d;border-radius:3px;padding:0 2px}#tip .kn{background:#1f4d33;color:#bbf7d0}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../../liquid-glass-course.html">Course home</a><a href="lesson-light-surface-direction-and-material-thickness.html">Chapter 10</a>
+  <a href="../../glossary.html">Glossary</a><a href="lesson-10-02-slope.html">← Lesson 10.2</a>
+</header>
+<div class="wrap">
+<h1>Lesson 10.3 — Surface normal</h1>
+<p class="sub">Turn the two slopes of a pixel into an arrow that stands straight out of the surface. Light theme · desktop · works from <code>file://</code>.</p>
+<p class="lead">Lesson 10.2 measured how steep the glass is as x grows. Light needs a different fact: <b>which way the surface faces</b>. This lesson builds that fact as an arrow, the <b>surface normal</b>. It starts on the surface and stands at a square corner (90°) to it. We need it <b>because</b> Lessons 10.4–10.40 will compare two directions, and Lessons 10.41–10.47 will make the glass brighter where this arrow points toward a light.</p>
+
+<figure>
+  <div class="heroGrid">
+    <div><div class="stage" id="hero3Stage"><canvas id="hero3" width="760" height="470"></canvas></div>
+      <div class="viewbar" id="hero3Bar"></div>
+      <figcaption><b>The glass with its normals, at an angle.</b> Each gray arrow starts on the surface above one pixel and stands at a square corner to the surface there. Drag the picture to turn it.</figcaption></div>
+    <div><div class="stage" id="heroSideStage"><canvas id="heroSide" width="760" height="300"></canvas></div>
+      <figcaption><b>The same arrows in the slice of the glass along the lime line y = 0.50, seen from the front.</b> Section 1, Step 12 shows how a slice is made. On the flat top they stand straight up. On the rim they lean outward. Outside the glass the screen is flat, so they stand straight up again.</figcaption>
+      <ul class="legend" style="margin-top:14px">
+        <li><span class="swl" style="background:#a855f7"></span><b>The violet glass</b>: Lesson 10.1's surface. Center C = (0.50, 0.50), radius 0.25, bevel 0.10, all in UV.</li>
+        <li><span class="swl" style="background:#a3e635"></span><b>The lime line</b>: the line y = 0.50 on the screen. Every point on it has y = 0.50. The right picture is the slice of the glass along this line.</li>
+        <li><span class="swl" style="background:#475569"></span><b>Gray arrows</b>: the normal at many pixels. In both pictures each arrow is drawn 0.06 UV long.</li>
+        <li><span class="swl" style="background:#ec4899"></span><b>The pink arrow N</b> at <b>W = (0.71, 0.50)</b>: the pixel this lesson traces. It starts at <b>H</b>, the surface point above W.</li>
+        <li><span class="swl" style="background:#cbd5e1"></span><b>The box in the corner</b> of the 3D picture: its coordinates, and the directions x, y and height.</li>
+      </ul>
+    </div>
+  </div>
+</figure>
+
+<aside class="before">
+  <h2>Before you start</h2>
+  <div class="two">
+    <div><b>Used from the course</b><ul>
+      <li><a href="../chapter-08/lesson-08-06-uv-coordinates.html">Lesson 8.6</a>: <b>UV</b> positions run from 0 to 1 across the picture. y grows toward the bottom of the picture.</li>
+      <li><a href="../chapter-09/lesson-09-01-distance-between-two-points.html">Lesson 9.1</a>: the long side of a right triangle is <code>√(leg² + leg²)</code>. The countable case is 3, 4, 5.</li>
+      <li><a href="../chapter-09/lesson-09-10-build-a-displacement-field.html">Lesson 9.10</a>: <b>normalization</b>. <code>dir = p / length(p)</code> keeps the direction of p and makes its length 1.</li>
+      <li><a href="lesson-10-01-height-map-idea.html">Lesson 10.1</a>: <code>h</code>, the surface height above a pixel, in UV.</li>
+      <li><a href="lesson-10-02-slope.html">Lesson 10.2</a>: slope = height change ÷ horizontal distance. <code>slopeX = (hRight − hLeft) ÷ (2 × step)</code>, measured from A to B. Lesson 10.2's pixel was (0.72, 0.50). This lesson traces <b>W = (0.71, 0.50)</b>, the pixel of Lesson 10.1, whose slope is −0.7595, not −1: so no number built from the slope looks like the chosen 1 of Section 1, Step 8.</li>
+    </ul></div>
+    <div><b>New here</b><ul>
+      <li><b>Surface normal</b>: an arrow that starts on the surface and stands at a square corner to it, pointing out of the glass. <a href="#s1">Section 1</a>, Step 3.</li>
+      <li><b>slopeY</b>: Lesson 10.2's slope, measured as y grows, from D to E. Top of <a href="#s1">Section 1</a>.</li>
+      <li><b>(x part, y part, height part)</b>: a 3D arrow written as three numbers, counted from its start. Minus means left, toward the top of the picture, or down. <a href="#s1">Section 1</a>, Steps 4 and 14.</li>
+      <li><b>Coordinate labels</b>: every picture names its coordinates (UV, slice in UV, board units).</li>
+      <li><b>The walks and the quarter turn</b>: a walk of 1 lies along the surface. Seen from the front or from the side, a quarter turn makes it stand at a square corner to the surface. <a href="#s1">Section 1</a>, Steps 4–7.</li>
+      <li><b>rawNormal</b>: the arrow <code>(−slopeX, −slopeY, 1)</code>, before its length is made 1. <a href="#s1">Section 1</a>, Steps 3 and 6–8.</li>
+      <li><b>The length of a 3D arrow</b>: √(x part² + y part² + height part²), Lesson 9.1's triangle used twice. <a href="#s1">Section 1</a>, Steps 9–10.</li>
+      <li><b>N</b>, the unit normal: rawNormal divided by its own length, so N is 1 long. <a href="#s1">Section 1</a>, Step 11.</li>
+      <li><b>float3</b> (Metal): one value that holds three numbers, <code>.x</code>, <code>.y</code>, <code>.z</code>; z is the height part. <a href="#s3">Section 3</a>.</li>
+    </ul></div>
+  </div>
+</aside>
+<p class="small">In a calculation, <span class="kn">green</span> marks a number known before the calculation starts: given, or found earlier. The other numbers are worked out in it.</p>
+
+
+<!-- ============================ SECTION 1 ============================ -->
+<h2 id="s1"><span class="tag">Section 1 · the idea in pictures</span>Two slopes give one arrow</h2>
+<p>Lesson 10.2 measured one slope, as x grows. But the glass also gets higher or lower toward the top or bottom of the picture. So each pixel needs a second slope: <b>slopeY</b>. It is measured like Lesson 10.2. Its two neighbors D and E lie on the line x = 0.71: the vertical line through W.</p>
+<div class="pair">
+  <div class="stage" id="slopeDefStage"><canvas id="slopeDef" width="300" height="300"></canvas><p class="small">From above, in UV, enlarged around W: x from 0.61 to 0.81, y from 0.40 to 0.60 (×5 of a 300-pixel map).</p></div>
+  <div>
+    <table class="trace" style="max-width:900px">
+      <tr><th>Slope</th><th>Neighbors</th><th>Formula</th><th>Meaning</th></tr>
+      <tr><td><b>slopeX</b> <button class="info" data-tip="slopeX">ⓘ</button></td><td class="f">A = W − (step, 0)<br>B = W + (step, 0)</td><td class="f">slopeX = (hRight − hLeft) ÷ (2 × step)</td><td>Lesson 10.2: the height change from A to B, divided by the distance from A to B. A and B lie on the lime line y = 0.50: x grows from A to B.</td></tr>
+      <tr class="new"><td><b>slopeY</b></td><td class="f">D = W − (0, step)<br>E = W + (0, step)</td><td class="f">slopeY = (hE − hD) ÷ (2 × step)</td><td>New: the same, from D to E. D and E lie on the orange line x = 0.71: y grows from D to E, toward the bottom of the picture. hD and hE are the heights above D and E.</td></tr>
+    </table>
+    <ul class="legend">
+      <li><span class="swd" style="background:#2563eb"></span><b>A</b> and <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f59e0b;border:2px solid #111827;vertical-align:-1px"></span> <b>B</b>: one step left and right of W, on the lime line y = 0.50.</li>
+      <li><span class="swd" style="background:#14b8a6"></span><b>D</b> and <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#f43f5e;border:2px solid #111827;vertical-align:-1px"></span> <b>E</b>: one step toward the top and toward the bottom of the picture, on the orange line x = 0.71.</li>
+    </ul>
+    <p>So a pixel has two slopes, and they must give one arrow. That needs a 3D picture. Steps 1–2 below show how this page draws 3D. Steps 3–11 use a test surface with round slopes: <b>slopeX = −0.45</b> and <b>slopeY = −0.60</b>. Steps 12–15 go back to the glass. Press <b>Next</b>. Each step adds one thing.</p>
+  </div>
+</div>
+<div class="ideaGrid">
+  <div>
+    <div class="stage" id="ideaStage"><canvas id="ideaCv" width="760" height="520"></canvas></div>
+    <div class="viewbar" id="ideaBar"></div>
+  </div>
+  <div><div class="stepnav"><button class="btn" id="ideaPrev">← Back</button><button class="btn" id="ideaNext">Next →</button><div class="dots" id="ideaDots"></div></div>
+    <div class="stepcap ideaCap" id="ideaCap" aria-live="polite"></div>
+    <div class="ctl" id="turnCtl" hidden><label><span class="ctlname">turn</span><input type="range" id="turnRange" min="0" max="90" step="1" value="90" aria-label="How far the walk is turned, in degrees"><span class="mono" id="turnV" style="display:inline-block;min-width:3.2em">90°</span></label><span class="small" id="turnHint" hidden>Drag from 0° to 90° and watch the walk turn around P, in the picture below.</span></div>
+    <div class="ctl" id="caseCtl" hidden><button class="btn" id="caseK" aria-pressed="true">K: the glass falls</button><button class="btn" id="caseM" aria-pressed="false">M: the glass climbs</button></div>
+    <div class="stage" id="ideaFlatStage"><canvas id="ideaFlat" width="760" height="300"></canvas></div>
+  </div>
+</div>
+
+<!-- ============================ SECTION 2 ============================ -->
+<h2 id="s2"><span class="tag">Section 2 · one value, traced to the end</span>W stores (0.8025, 0.50, 0.898)</h2>
+<p>The glass: C = (0.50, 0.50), radius 0.25, bevel 0.10 <button class="info" data-tip="bevel">ⓘ</button>. The neighbor distance: step = 0.01 <button class="info" data-tip="step">ⓘ</button>. All positions and heights are in UV, from the picture's top-left corner, y down. Read the cards in order. Every line does one operation and keeps up to 5 decimals. Why 5? The four heights differ only a little: a height difference of 0.001 is a slope difference of 0.05. At the end N is rounded to 3 decimals. Each line names what its number is: a part of an arrow, or a length. The names are the same as in Section 1: <b>x part</b>, <b>y part</b>, <b>height part</b>, <b>shadow</b>, <b>length</b>. Only the code sections (3, 4 and 6) use the code names: rawNormal.x = x part, rawNormal.y = y part, rawNormal.z = height part.</p>
+<div class="cards" id="traceCards"></div>
+
+<h3 id="colorGuide">How to read the normal colors</h3>
+<div class="cgGrid">
+  <div><div class="stage" id="cgMapStage"><canvas id="cgMap" width="440" height="440"></canvas></div>
+    <p class="small">Click a point, on its dot or its number. Drag W, the white dot, anywhere on the map.</p>
+    <p class="small" id="cgW"></p></div>
+  <ul class="capl cgCap">
+    <li>Each pixel stores its N as a color:<ul><li>red = N's x part × 0.5 + 0.5;</li><li>green = N's y part × 0.5 + 0.5;</li><li>blue = N's height part × 0.5 + 0.5.</li></ul></li>
+    <li>Why × 0.5 + 0.5? A part of N runs from −1 to 1. A color channel (red, green or blue) holds only 0 to 1. <button class="info" data-tip="range" aria-label="The two steps, drawn as number lines">ⓘ</button></li>
+    <li>A part of 0 stores 0.50. We call that <b>neutral</b>. A plus part stores more, a minus part stores less.</li>
+    <li>W is point 1. It stores red 0.8025, green 0.50, blue 0.898: light pink-violet.</li>
+    <li>Flat top and outside: N = (0, 0, 1). They store (0.50, 0.50, 1): the same light blue.</li>
+    <li>So the color changes <b>only on the rim</b>. <button class="info" data-tip="vs102" aria-label="Compared with Lesson 10.2">ⓘ</button></li>
+    <li>Which way N leans picks the tint:<ul><li>leans right: more red (pink); leans left: less red (blue-cyan);</li><li>leans toward the bottom: more green (light cyan); leans toward the top: less green (violet).</li></ul></li>
+    <li>How far N leans picks how strong the tint is. Near the outline the rim is steepest, so N leans most (Section 1, Step 15):<ul><li>its x part or y part is furthest from 0, so the red or green tint is strongest;</li><li>its height part is smallest, so blue is lowest.</li></ul></li>
+  </ul>
+</div>
+<table class="trace" id="cgTable"></table>
+
+<!-- ============================ SECTION 3 ============================ -->
+<h2 id="s3"><span class="tag">Section 3 · short code excerpt</span>The iPhone shader</h2>
+<p>The real code is in <code>chapter10/NormalMap.metal</code>. The helper is Lesson 10.1's height. The shader asks it for four heights, makes the two slopes, then the new lines build N. The last two lines only make N visible as a color.</p>
+<pre class="code">float circleHeightForNormal(float2 uv, float2 center, float radius, float bevel) {
+    float2 p = uv - center;
+    float sd = length(p) - radius;
+    float inside = clamp(-sd, 0.0, bevel);
+    float leg = bevel - inside;
+    return sqrt(bevel * bevel - leg * leg);
+}
+
+[[ stitchable ]] half4 normalMap(
+    float2 position, half4 color, float2 resolution, float2 center,
+    float radius, float bevel, float step, float scale
+) {
+    float2 uv = position * scale / resolution;
+    float hLeft  = circleHeightForNormal(uv - float2(step, 0.0), center, radius, bevel);
+    float hRight = circleHeightForNormal(uv + float2(step, 0.0), center, radius, bevel);
+<span class="nw">    float hD     = circleHeightForNormal(uv - float2(0.0, step), center, radius, bevel);</span>
+<span class="nw">    float hE     = circleHeightForNormal(uv + float2(0.0, step), center, radius, bevel);</span>
+    float slopeX = (hRight - hLeft) / (2.0 * step);
+<span class="nw">    float slopeY = (hE - hD) / (2.0 * step);</span>
+<span class="nw">    float3 rawNormal = float3(-slopeX, -slopeY, 1.0);</span>
+<span class="nw">    float normalLength = length(rawNormal);</span>
+<span class="nw">    float3 N = rawNormal / normalLength;</span>
+    float3 rgb = N * 0.5 + 0.5;
+    return half4(rgb.x, rgb.y, rgb.z, 1.0);
+}</pre>
+<table class="trace">
+  <tr><th style="width:400px">Line</th><th>What it does</th><th style="width:250px">Taught in</th></tr>
+  <tr><td class="f">float circleHeightForNormal(…)</td><td>Lesson 10.1's height at one UV position. It has its own name because Lesson 10.2's file already uses <code>circleHeightForSlope</code>; two Metal functions in one app cannot share a name.</td><td>Lessons 10.1 and 10.2</td></tr>
+  <tr><td class="f">float2 uv = position * scale / resolution</td><td>Converts the output pixel position to UV.</td><td>Lessons 8.4–8.6</td></tr>
+  <tr><td class="f">hLeft, hRight</td><td>Heights one step left and right of the pixel.</td><td>Lesson 10.2</td></tr>
+  <tr class="new"><td class="f">hD = circleHeightForNormal(uv - float2(0.0, step), …)</td><td>Height one step toward the top of the picture: the x part of the move is 0, the y part is −step. <code>hE</code> uses +step.</td><td>New in this lesson.</td></tr>
+  <tr><td class="f">slopeX = (hRight - hLeft) / (2.0 * step)</td><td>Lesson 10.2's three lines (deltaH, deltaX, slopeX) written as one line. The brackets are computed first.</td><td>Lesson 10.2</td></tr>
+  <tr class="new"><td class="f">slopeY = (hE - hD) / (2.0 * step)</td><td>The same slope as y grows: the height change from D to E, divided by their distance 2 × step.</td><td>New in this lesson (Section 1).</td></tr>
+  <tr class="new"><td class="f">float3 rawNormal = float3(-slopeX, -slopeY, 1.0)</td><td><b>New type:</b> a <code>float3</code> holds three numbers, read as <code>.x</code>, <code>.y</code>, <code>.z</code>, like the two of a <code>float2</code> (Lesson 8.7). Here x and y are the arrow's x part and y part, and z is its height part. The minus signs make rawNormal lean downhill (Section 1, Steps 6–7 and 14); the 1 is the height part: always 1, a chosen number (Section 1, Step 8). Nothing turns in the code: Section 1's turns only showed where this formula comes from.</td><td>New in this lesson (Section 1).</td></tr>
+  <tr class="new"><td class="f">float normalLength = length(rawNormal)</td><td><code>length</code> of a <code>float3</code> is <code>√(x² + y² + z²)</code>. Code names: <code>.x</code> = x part, <code>.y</code> = y part, <code>.z</code> = height part. So it is the shadow, then the length: Lesson 9.1's triangle used twice.</td><td>New use of Lesson 9.1's <code>length</code> (Section 1).</td></tr>
+  <tr class="new"><td class="f">float3 N = rawNormal / normalLength</td><td>Divides each of the three numbers by the same length. The direction stays, the length becomes 1.</td><td>Lesson 9.10's normalization, now with three numbers.</td></tr>
+  <tr><td class="f">float3 rgb = N * 0.5 + 0.5</td><td>Display only. Each part of N is between −1 and 1. A color channel holds 0 to 1. × 0.5 gives −0.5 to 0.5, and + 0.5 gives 0 to 1.</td><td>New display rule (Section 2, last card).</td></tr>
+  <tr><td class="f">return half4(rgb.x, rgb.y, rgb.z, 1.0)</td><td>Stores the x part as red, the y part as green, the height part as blue, and alpha 1.</td><td>Lessons 3.1 and 8.3</td></tr>
+</table>
+<div class="iosnote"><b>Browser and iPhone.</b> This page computes the same formulas in JavaScript. The iPhone explorer runs <code>NormalMap.metal</code> in <code>NormalExplorer.swift</code>. The screen stays flat: N is a number per pixel, not a real 3D object. Metal also has <code>normalize(rawNormal)</code>, which does the length and the division in one call; this lesson writes the two lines so that you can see them. Apple does not document that its Liquid Glass computes normals with this exact formula.</div>
+
+<!-- ============================ SECTION 4 ============================ -->
+<h2 id="s4"><span class="tag">Section 4 · coding challenge</span>Challenge: write the rawNormal line</h2>
+<p>The two slopes are ready. Write the right side of the <code>rawNormal</code> line. The page tests the tilted board of Section 1 and several other slope pairs.</p>
+<pre class="code">float slopeX = (hRight - hLeft) / (2.0 * step);
+float slopeY = (hE - hD) / (2.0 * step);
+float3 rawNormal = <span class="nw">???</span>;</pre>
+<div class="grid3d">
+  <div><div class="stage" id="chStage"><canvas id="chCv" width="760" height="420"></canvas></div><div class="viewbar" id="chBar"></div>
+    <figcaption>The tilted board of Section 1 (slopeX = −0.45, slopeY = −0.60). The pink arrow is the correct N. The arrow labelled “your arrow ÷ its length” is your rawNormal divided by its length, so only its direction is compared.</figcaption></div>
+  <div><div class="ctl"><span class="mono">float3 rawNormal =</span><input id="chIn" type="text" spellcheck="false" autocomplete="off" placeholder="float3(…, …, …)" aria-label="The right side of the rawNormal line"><button class="btn" id="chBtn">Run</button></div>
+    <div class="verdict" id="chVerdict" aria-live="polite"></div>
+    <details><summary>Hint</summary><div class="body"><p>Section 1, Step 8: the x part is −slopeX, the y part is −slopeY, the height part is always 1, a chosen number. Write them in <code>float3(x part, y part, height part)</code>.</p></div></details>
+  </div>
+</div>
+
+<!-- ============================ SECTION 5 ============================ -->
+<h2 id="s5"><span class="tag">Section 5 · exercises</span>Exercises</h2>
+<p>Read each picture, pick one answer, then open the hidden reason. The glass is the lesson's glass: C = (0.50, 0.50), radius 0.25, bevel 0.10, step 0.01. Each 3D picture is Section 1's Step 13 view, zoomed in at the exercise's pixel; each flat picture is a slice through that pixel, as in Section 1.</p>
+
+<details class="ex"><summary>Exercise 1 — Which way does N lean at the rim near the top of the picture?</summary><div class="body">
+  <div class="exq big"><div><div class="stage" id="ex2q3Stage"><canvas id="ex2q3" width="760" height="520"></canvas></div><div class="viewbar" id="ex2q3Bar"></div>
+      <figcaption><b>Zoomed in at W₂ = (0.50, 0.29)</b>, on the rim near the top of the picture, 0.04 inside the outline, as in Section 1, Step 13.</figcaption></div>
+    <div><ul class="legend"><li><span class="swd" style="background:#14b8a6"></span>D = (0.50, 0.28): nearer the outline, height 0.07141</li><li><span class="swd" style="background:#f43f5e"></span>E = (0.50, 0.30): further inside, height 0.0866</li><li><span class="swd" style="background:#2563eb"></span>A = (0.49, 0.29) and B = (0.51, 0.29): equal heights, 0.07982</li></ul>
+      <p><b>Why this question.</b> y grows toward the bottom of the picture, and rawNormal uses <code>−slopeY</code>. Those two are easy to get backwards.</p>
+      <p><b>What you do.</b> Make <code>slopeY = (hE − hD) ÷ 0.02</code>, then the y part <code>−slopeY</code>. A minus y part points toward the top of the picture.</p>
+      <p><b>Question:</b> which way does N lean at the rim near the top of the picture?</p>
+      <div class="choices"><button class="btn" data-ok="0" data-why="Not this one. hE − hD = 0.0866 − 0.07141 = 0.01519, and slopeY = 0.01519 ÷ 0.02 = 0.7595. So the y part is −0.7595: toward the top of the picture.">Toward the bottom of the picture, into the glass</button><button class="btn" data-ok="1" data-why="Right. slopeY = +0.7595 (the surface rises toward the bottom of the picture), so the y part is −0.7595. N = (0, −0.605, 0.796) leans toward the top of the picture: out of the glass.">Toward the top of the picture, out of the glass</button><button class="btn" data-ok="0" data-why="Not this one. slopeX is 0, so the x part is 0. But D and E have different heights, so slopeY is not 0, and neither is the y part.">It does not lean: slopeX is 0</button></div><div class="verdict" aria-live="polite"></div>
+    </div></div>
+  <details><summary>Show the answer</summary><div class="body"><div class="exq big"><div><div class="stage" id="ex2a3Stage"><canvas id="ex2a3" width="760" height="520"></canvas></div><div class="viewbar" id="ex2a3Bar"></div>
+      <div class="stage" id="ex2aStage" style="margin-top:12px"><canvas id="ex2a" width="760" height="330"></canvas></div><figcaption><b>The reason, in the 3D view and in the slice along the line x = 0.50, zoomed in at W₂.</b> The surface rises toward the bottom of the picture. N stands at a square corner to it, so it leans toward the top of the picture.</figcaption></div>
+    <div class="readout" id="ex2aText"></div></div></div></details>
+</div></details>
+
+<details class="ex"><summary>Exercise 2 — Which arrow is N at W₄?</summary><div class="body">
+  <div class="exq big"><div><div class="stage" id="ex4q3Stage"><canvas id="ex4q3" width="760" height="520"></canvas></div><div class="viewbar" id="ex4q3Bar"></div>
+      <figcaption><b>Zoomed in at W₄ = (0.66, 0.62)</b>, as in Section 1, Step 13. Three arrows start at H₄, the surface above W₄. All three are drawn 1 long.</figcaption>
+</div>
+    <div><p>W₄ = (0.66, 0.62) in UV is on the rim, to the right of the center of the glass and toward the bottom of the picture.</p>
+      <p><b>Why this question.</b> An arrow can make a square corner in one view and not in the other; N needs both (Section 1, Steps 6–8).</p>
+      <p><b>What you do.</b> N stands at a square corner to the surface (Section 1, Step 3): to both glass curves through H₄. Check each arrow against both curves in the 3D view.</p>
+      <p><b>Question:</b> which arrow is N at W₄?</p>
+      <div class="choices"><button class="btn" data-ok="1" data-why="Right. Arrow b makes a square corner with both glass curves through H₄: it uses both slopes.">Arrow b</button><button class="btn" data-ok="0" data-why="Not this one. Arrow a points straight up. N points straight up only where both slopes are 0 (Section 1, Step 15). At W₄ the glass falls toward the right and toward the bottom of the picture.">Arrow a</button><button class="btn" data-ok="0" data-why="Not this one. Arrow c makes a square corner with the curve along y = 0.62, but not with the curve along x = 0.66. It uses slopeX and leaves out slopeY.">Arrow c</button></div><div class="verdict" aria-live="polite"></div>
+    </div></div>
+  <details><summary>Show the answer</summary><div class="body"><div class="exq big"><div><div class="stage" id="ex4a3Stage"><canvas id="ex4a3" width="760" height="520"></canvas></div><div class="viewbar" id="ex4a3Bar"></div>
+      <div class="stage" id="ex4af1Stage" style="margin-top:12px"><canvas id="ex4af1" width="760" height="300"></canvas></div>
+      <div class="stage" id="ex4af2Stage" style="margin-top:8px"><canvas id="ex4af2" width="760" height="300"></canvas></div>
+      <figcaption><b>The reason, in the 3D view and in the two slices through W₄</b>: along the line y = 0.62 (front view, as in Section 1, Step 6) and along the line x = 0.66 (side view, Step 7). Arrow b makes a square corner with both glass curves through H₄. Arrow c does so only in the slice along y = 0.62; arrow a in neither. N at W₄ = (0.402, 0.302, 0.864) <button class="info" data-tip="nAtW4" aria-label="How N is calculated at W₄">ⓘ</button></figcaption></div></div></div></details>
+</div></details>
+
+<!-- ============================ SECTION 6 ============================ -->
+<h2 id="s6"><span class="tag">Section 6 · Metal exercise</span>Metal exercise: the normals of a glass button</h2>
+<p>Write two Metal functions. The first turns two slopes into N; it is this lesson's new math. The second asks the button's height at four neighbors (Lesson 10.2's idea, used twice), makes both slopes, and calls the first function. The button's height function, the calling shader, and the picture check are ready.</p>
+<div class="exq"><div class="stage" id="metalGoalStage"><canvas id="metalGoal" width="440" height="440"></canvas><figcaption><b>The goal:</b> the normal colors of a rounded-rectangle button. The flat top and the screen outside are light blue (0.5, 0.5, 1). The right side gets more red, the bottom more green.</figcaption></div>
+  <div><ul class="legend"><li><span class="swl" style="background:#a855f7"></span>the violet button outline: center (0.50, 0.50), 0.60 wide, 0.40 tall, corner radius 0.10, bevel 0.10, all in UV</li><li><span class="swd" style="background:#fff"></span>T1 … T5: the test pixels below; step = 0.01</li></ul>
+    <table class="trace"><tr><th>Test pixel (UV)</th><th>Region</th><th>slopeX</th><th>slopeY</th><th>Target N</th></tr>
+      <tr><td>T1 = (0.50, 0.50)</td><td>flat top</td><td class="f">0</td><td class="f">0</td><td class="f">(0, 0, 1)</td></tr>
+      <tr><td>T2 = (0.76, 0.50)</td><td>right side</td><td class="f">−0.759413</td><td class="f">0</td><td class="f">(0.604787, 0, 0.796387)</td></tr>
+      <tr><td>T3 = (0.50, 0.34)</td><td>top side</td><td class="f">0</td><td class="f">0.759413</td><td class="f">(0, −0.604787, 0.796387)</td></tr>
+      <tr><td>T4 = (0.73, 0.64)</td><td>bottom-right corner</td><td class="f">−0.349030</td><td class="f">−0.465673</td><td class="f">(0.301666, 0.402480, 0.864296)</td></tr>
+      <tr><td>T5 = (0.85, 0.50)</td><td>outside</td><td class="f">0</td><td class="f">0</td><td class="f">(0, 0, 1)</td></tr>
+    </table><p class="small">Six decimals, because the four heights differ only a little: a height difference of 0.001 is a slope difference of <span class="kn">0.001</span> ÷ <span class="kn">0.02</span> = 0.05. The hidden answer expands T3 and T4.</p>
+  </div></div>
+<h3>Your file: <code>chapter10/NormalExercise.metal</code></h3>
+<pre class="code"><span class="cm">/// Prepared: the Lesson 10.1 height of the button at uv (Lessons 9.4 and 10.1).</span>
+static float buttonHeightForNormal(float2 uv, float2 center, float2 outerHalf,
+                                   float cornerRadius, float bevel) { … }
+
+<span class="cm">/// Your function 1. Return the unit normal N for one pair of slopes.
+/// rawNormal = (−slopeX, −slopeY, 1); write its length with sqrt of the three squares.</span>
+float3 unitNormalFromSlopes(float slopeX, float slopeY) {
+<span class="nw">    // your code: rawNormal, normalLength, N</span>
+    return float3(0.0, 0.0, 1.0);
+}
+
+<span class="cm">/// Your function 2. Return N of the button at uv.
+/// step: the UV distance from uv to each of the four neighbors A, B, D, E.</span>
+float3 buttonNormal(float2 uv, float2 center, float2 outerHalf,
+                    float cornerRadius, float bevel, float step) {
+<span class="nw">    // your code: four heights, slopeX, slopeY, then unitNormalFromSlopes</span>
+    return float3(0.0, 0.0, 1.0);
+}</pre>
+<details><summary>Hint</summary><div class="body"><p>Function 1: <code>float3 rawNormal = float3(-slopeX, -slopeY, 1.0);</code> Then <code>sqrt(rawNormal.x * rawNormal.x + …)</code> for the length, and divide.</p><p>Function 2: call <code>buttonHeightForNormal</code> at <code>uv - float2(step, 0.0)</code>, <code>uv + float2(step, 0.0)</code>, <code>uv - float2(0.0, step)</code> and <code>uv + float2(0.0, step)</code>. Then the two slope lines of Section 3.</p></div></details>
+<h3>The prepared calling code</h3>
+<pre class="code">[[ stitchable ]] half4 buttonNormalExercise(
+    float2 position, half4 color, float2 resolution, float2 center,
+    float2 outerHalf, float cornerRadius, float bevel, float step, float scale
+) {
+    float2 uv = position * scale / resolution;
+    float3 N = buttonNormal(uv, center, outerHalf, cornerRadius, bevel, step);
+    float3 rgb = N * 0.5 + 0.5;
+    return half4(rgb.x, rgb.y, rgb.z, 1.0);
+}</pre>
+<ul><li><code>chapter10/NormalExerciseView.swift</code> passes the button values and step 0.01.</li><li><code>chapter10/NormalExerciseKey.metal</code> holds the answer in <code>buttonNormalKey</code>. Open it after your attempt.</li><li>The check draws your picture over the key with <code>.blendMode(.difference)</code>. <code>markDifference</code> paints red where a channel differs by more than 2/255. The stubs return (0, 0, 1) everywhere, so the first check shows a red rim. No red pixel means your functions match the key.</li></ul>
+<details><summary>Show the answer</summary><div class="body">
+<pre class="code">float3 unitNormalFromSlopes(float slopeX, float slopeY) {
+    float3 rawNormal = float3(-slopeX, -slopeY, 1.0);
+    float normalLength = sqrt(rawNormal.x * rawNormal.x
+                            + rawNormal.y * rawNormal.y
+                            + rawNormal.z * rawNormal.z);
+    return rawNormal / normalLength;
+}
+
+float3 buttonNormal(float2 uv, float2 center, float2 outerHalf,
+                    float cornerRadius, float bevel, float step) {
+    float hLeft  = buttonHeightForNormal(uv - float2(step, 0.0), center, outerHalf, cornerRadius, bevel);
+    float hRight = buttonHeightForNormal(uv + float2(step, 0.0), center, outerHalf, cornerRadius, bevel);
+    float hD     = buttonHeightForNormal(uv - float2(0.0, step), center, outerHalf, cornerRadius, bevel);
+    float hE     = buttonHeightForNormal(uv + float2(0.0, step), center, outerHalf, cornerRadius, bevel);
+    float slopeX = (hRight - hLeft) / (2.0 * step);
+    float slopeY = (hE - hD) / (2.0 * step);
+    return unitNormalFromSlopes(slopeX, slopeY);
+}</pre>
+<div class="readout" id="metalAnswer"></div>
+</div></details>
+
+<!-- ============================ SECTION 7 ============================ -->
+<h2 id="s7"><span class="tag">Section 7 · copyable record</span>Take it with you</h2>
+<p>Press <b>Copy</b> and paste the record into your notes. <b>What's next:</b> Lesson 10.4 starts the dot product (Lessons 10.4–10.40), which measures how much N and the direction of a light agree.</p><textarea id="record" readonly></textarea><div class="ctl"><button class="btn" id="recBtn">Copy</button><span id="recMsg" class="sub"></span></div>
+<div class="navfoot"><a href="lesson-10-02-slope.html">← Lesson 10.2 — Slope</a><a href="lesson-10-04-walk-stays-on-a-wall.html">Lesson 10.4 — The rest of the walk stays on a wall →</a></div>
+</div>
+<div id="tip" role="dialog" aria-modal="false"><button class="tclose" id="tipClose" aria-label="Close">✕</button><div id="tipBody"></div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RAD=0.25;
+const TP={c:[0.5,0.5],bev:0.10,step:0.01};          // the lesson's glass, fixed
+const COL={glass:'#a855f7',fill:'#f3e8ff',row:'#a3e635',col:'#fb923c',A:'#2563eb',B:'#f59e0b',D:'#14b8a6',E:'#f43f5e',across:'#22d3ee',slope:'#facc15',raw:'#6366f1',N:'#ec4899',screen:'#334155',ink:'#111827',halo:'rgba(17,24,39,0.92)',gray:'#475569',you:'#d97706',card:'#dbeafe',cardLine:'#1e40af',xP:'#84cc16',xT:'#3f6212',yP:'#fb923c',yT:'#9a3412',hP:'#38bdf8',hT:'#075985',walk:'#0f766e',front:'#a5b4fc'};
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const R12=x=>Math.round(x*1e12)/1e12;
+const DEG=Math.PI/180;
+
+/* ---------- numbers: whole numbers bare, exact values up to 4 decimals kept, else 3 decimals half up ---------- */
+function f(x){
+  if(Math.abs(x)<1e-12)return '0';
+  const r4=Math.round(x*1e4)/1e4;let s;
+  if(Math.abs(x-r4)<1e-9){if(Number.isInteger(r4))s=String(r4);else{s=r4.toFixed(4).replace(/0+$/,'');if(/\.\d$/.test(s))s+='0'}}
+  else s=(Math.sign(x)*Math.floor(Math.abs(x)*1e3+0.5+1e-9)/1e3).toFixed(3);
+  if(/^-0(\.0+)?$/.test(s))s='0';return s.replace('-','−');
+}
+function f6(x){if(Math.abs(x)<5e-7)return '0';const r=Math.sign(x)*Math.floor(Math.abs(x)*1e6+0.5+1e-9)/1e6;if(Number.isInteger(r))return String(r).replace('-','−');return r.toFixed(6).replace('-','−')}
+const pt=(u,v)=>`(${f(u)}, ${f(v)})`;
+const n5=v=>String(R12(v)).replace('-','−');
+
+/* ---------- a trace: one operation per line; every line rounded the same way; the next line uses the shown value ---------- */
+class Trace{
+  constructor(dec=3){this.dec=dec;this.lines=[];this.dm=new Map()}
+  shown(v){v=R12(v);if(v===0)return 0;const keep=10**(this.dec+1);if(R12(Math.round(v*keep)/keep)===v)return v;
+    const a=Math.abs(v);let dec=this.dec;if(a<0.01){let q=a,z=0;while(q<0.1){q*=10;z++}dec=z+this.dec}
+    const k=10**dec,r=R12(Math.sign(v)*Math.floor(a*k+0.5+1e-9)/k);this.dm.set(r,dec);return r}
+  t(v){v=R12(v);if(v===0)return '0';const neg=v<0,a=Math.abs(v);let s;if(this.dm.has(v))s=a.toFixed(this.dm.get(v));else{s=String(a);if(s.includes('e'))s=a.toFixed(14).replace(/0+$/,'');if(/\.\d$/.test(s))s+='0'}return (neg?'−':'')+s}
+  o(v){return R12(v)<0?`(${this.t(v)})`:this.t(v)}
+  K(...f){this.kf=f;return this}
+  k(i,s){return this.kf&&this.kf[i]?`<span class="kn">${s}</span>`:s}
+  G(s){return `<span class="kn">${s}</span>`}
+  push(s){this.lines.push(s);this.kf=null}
+  take(){const l=this.lines;this.lines=[];return l}
+  add(n,a,b,exact){const r=exact?R12(a+b):this.shown(a+b);this.push(`${n} = ${this.k(0,this.t(a))} + ${this.k(1,this.o(b))} = ${this.t(r)}`);return r}
+  sub(n,a,b,exact){const r=exact?R12(a-b):this.shown(a-b);this.push(`${n} = ${this.k(0,this.t(a))} − ${this.k(1,this.o(b))} = ${this.t(r)}`);return r}
+  mul(n,a,b){const r=this.shown(a*b);this.push(`${n} = ${this.k(0,this.o(a))} × ${this.k(1,this.o(b))} = ${this.t(r)}`);return r}
+  div(n,a,b){const r=this.shown(a/b);this.push(`${n} = ${this.k(0,this.t(a))} ÷ ${this.k(1,this.o(b))} = ${this.t(r)}`);return r}
+  sq(n,a){const r=R12(a*a);this.push(`${n} = ${this.k(0,this.o(a))} × ${this.k(0,this.o(a))} = ${this.t(r)}`);return r}
+  neg(n,a){const r=R12(-a);this.push(`${n} = −(${this.k(0,this.t(a))}) = ${this.t(r)}`);return r}
+  root(n,a){const raw=Math.sqrt(a),c=Math.round(raw*1e6)/1e6;const r=R12(c*c)===R12(a)?R12(c):this.shown(raw);this.push(`${n} = √${this.k(0,this.t(a))} = ${this.t(r)}`);return r}
+}
+const KN=x=>`<span class="kn">${x}</span>`;   /* green: known before the calculation starts */
+
+/* ---------- the surface: Lesson 10.1 height, Lesson 10.2 slopes, this lesson's normal ---------- */
+function heightAt(u,v,P){const sd=Math.hypot(u-P.c[0],v-P.c[1])-RAD,inside=clamp(-sd,0,P.bev),leg=P.bev-inside;return Math.sqrt(Math.max(0,P.bev*P.bev-leg*leg))}
+function normalAt(u,v,P){const s=P.step,a=[u-s,v],b=[u+s,v],d=[u,v-s],e=[u,v+s];
+  const hl=heightAt(a[0],a[1],P),hr=heightAt(b[0],b[1],P),hd=heightAt(d[0],d[1],P),he=heightAt(e[0],e[1],P);
+  const sx=(hr-hl)/(2*s),sy=(he-hd)/(2*s),raw=[-sx,-sy,1],len=Math.hypot(raw[0],raw[1],raw[2]),N=raw.map(q=>q/len);
+  return{a,b,d,e,hl,hr,hd,he,sx,sy,raw,len,N,rgb:N.map(q=>q*0.5+0.5),h:heightAt(u,v,P)}}
+/* the Lesson 10.1 chain for one point, in a Trace */
+function heightTrace(T,u,v,P,ku=1,kv=1){
+  const px=T.K(ku,1).sub('p.x',u,P.c[0]),py=T.K(kv,1).sub('p.y',v,P.c[1]);
+  const px2=T.sq('p.x²',px),py2=T.sq('p.y²',py),sum=T.add('sum',px2,py2,true),d=T.root('d',sum);
+  const sd=T.K(0,1).sub('sd',d,RAD),ns=T.neg('−sd',sd);let inside;
+  if(ns<0){inside=0;T.push(`inside = clamp(${T.t(ns)}, ${T.G('0')}, ${T.G(T.t(P.bev))}) = 0`)}
+  else if(ns>P.bev){inside=P.bev;T.push(`inside = clamp(${T.t(ns)}, ${T.G('0')}, ${T.G(T.t(P.bev))}) = ${T.t(P.bev)}`)}
+  else{inside=ns;T.push(`inside = clamp(${T.t(ns)}, ${T.G('0')}, ${T.G(T.t(P.bev))}) = ${T.t(ns)}`)}
+  const leg=T.K(1,0).sub('leg',P.bev,inside),b2=T.K(1).sq('bevel²',P.bev),l2=T.sq('leg²',leg),h2=T.sub('h²',b2,l2,true);return T.root('h',h2);
+}
+const snap3=x=>Math.round(x*1000)/1000;
+/* the whole chain for W, as groups of lines */
+function chainOf(w,P,dec){
+  const T=new Trace(dec),s=P.step,G=[];
+  const ax=T.K(1,1).sub('A.x',w[0],s),bx=T.K(1,1).add('B.x',w[0],s),dy=T.K(1,1).sub('D.y',w[1],s),ey=T.K(1,1).add('E.y',w[1],s);
+  G.push({title:'On the screen · the four neighbors',lines:T.take().concat([`A = (${T.t(ax)}, ${T.G(T.t(w[1]))}) · B = (${T.t(bx)}, ${T.G(T.t(w[1]))})`,`D = (${T.G(T.t(w[0]))}, ${T.t(dy)}) · E = (${T.G(T.t(w[0]))}, ${T.t(ey)})`])});
+  const one=(u,v,ku,kv)=>{const t=new Trace(dec),h=heightTrace(t,u,v,P,ku,kv);if(t.dm.has(h))T.dm.set(h,t.dm.get(h));return[h,t.take()]};
+  const [hl,La]=one(ax,w[1],0,1),[hr,Lb]=one(bx,w[1],0,1),[hd,Ld]=one(w[0],dy,1,0),[he,Le]=one(w[0],ey,1,0);
+  G.push({title:'Heights above A and B · Lesson 10.1',pair:[['A',La,'hLeft',hl],['B',Lb,'hRight',hr]]});
+  G.push({title:'Heights above D and E · Lesson 10.1',pair:[['D',Ld,'hD',hd],['E',Le,'hE',he]]});
+  const dxh=T.sub('ΔhX = hRight − hLeft',hr,hl),dist=T.K(1,1).mul('2 × step',2,s),sx=T.div('slopeX',dxh,dist);
+  G.push({title:'slopeX · Lesson 10.2',lines:T.take(),isNew:false});
+  const dyh=T.sub('ΔhY = hE − hD',he,hd),dist2=T.K(1,1).mul('2 × step',2,s),sy=T.div('slopeY',dyh,dist2);
+  G.push({title:'slopeY · new',lines:T.take(),isNew:true});
+  const rx=T.neg("rawNormal's x part = −slopeX",sx),ry=T.neg("rawNormal's y part = −slopeY",sy);T.push(`rawNormal's height part = ${T.G('1')} (chosen, always 1: Section 1, Step 8)`);
+  T.push(`rawNormal = (x part, y part, height part) = (${T.t(rx)}, ${T.t(ry)}, ${T.G('1')})`);
+  G.push({title:'rawNormal · new (the recipe of Section 1, Step 8)',lines:T.take(),isNew:true});
+  const x2=T.sq('x part²',rx),y2=T.sq('y part²',ry),s1=T.add('shadow² = x part² + y part²',x2,y2,true),z2=T.K(1).sq('height part²',1),s2=T.add('length² = shadow² + height part²',s1,z2,true),len=T.root('normalLength = √length²',s2);
+  G.push({title:'normalLength · new',lines:T.take(),isNew:true});
+  const nx=T.div("N's x part = rawNormal's x part ÷ normalLength",rx,len),ny=T.div("N's y part = rawNormal's y part ÷ normalLength",ry,len),nz=T.K(1,0).div("N's height part = rawNormal's height part ÷ normalLength",1,len);T.push(`N = (${T.t(nx)}, ${T.t(ny)}, ${T.t(nz)})`);
+  {const a2=T.sq("check: (N's x part)²",nx),b2=T.sq("(N's y part)²",ny),c2=T.sq("(N's height part)²",nz),t1=T.add('sum of the first two',a2,b2,true),t2=T.add('sum of all three',t1,c2,true);T.root('length of N',t2)}
+  G.push({title:'N = rawNormal ÷ normalLength · new',lines:T.take(),isNew:true});
+  const hx=T.K(0,1).mul("N's x part × 0.5",nx,0.5),cr=T.K(0,1).add('red',hx,0.5),hy=T.K(0,1).mul("N's y part × 0.5",ny,0.5),cg=T.K(0,1).add('green',hy,0.5),hz=T.K(0,1).mul("N's height part × 0.5",nz,0.5),cb=T.K(0,1).add('blue',hz,0.5);
+  T.push('4th number: opacity = 1 (not see-through)');T.push(`W stores (${T.t(cr)}, ${T.t(cg)}, ${T.t(cb)}, 1)`);
+  G.push({title:'Display color · only for seeing',lines:T.take(),isNew:false});
+  return{G,T,ax,bx,dy,ey,hl,hr,hd,he,sx,sy,rx,ry,len,nx,ny,nz,cr,cg,cb};
+}
+
+/* the traced pixel: its chain at 5 decimals, and N rounded to 3 decimals as the page prints it */
+const WP=[0.71,0.5],WC=chainOf(WP,TP,5),WN=[snap3(WC.nx),0,snap3(WC.nz)];
+const RNW=`(${n5(WC.rx)}, 0, 1)`,NW=`(${f(WN[0])}, 0, ${f(WN[2])})`;
+
+/* ---------- 2D drawing helpers (solid strokes, dark halo) ---------- */
+function halo(ctx,draw,color,w=2.5){for(const [lw,c] of [[w+3.5,COL.halo],[w,color]]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();draw();ctx.stroke()}}
+function line(ctx,x1,y1,x2,y2,color,w=2.5){halo(ctx,()=>{ctx.moveTo(x1,y1);ctx.lineTo(x2,y2)},color,w)}
+function thin(ctx,x1,y1,x2,y2,color,w=1.5){ctx.lineWidth=w;ctx.strokeStyle=color;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function ring(ctx,x,y,r,color,w=2.5){halo(ctx,()=>ctx.arc(x,y,r,0,Math.PI*2),color,w)}
+function arrow(ctx,x1,y1,x2,y2,color,w=3,head=13){const L=Math.hypot(x2-x1,y2-y1);if(L<0.5)return;head=Math.min(head,L*0.55);const a=Math.atan2(y2-y1,x2-x1),bx=x2-head*Math.cos(a),by=y2-head*Math.sin(a);line(ctx,x1,y1,bx,by,color,w);
+  const s=head*0.55;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(bx+s*Math.sin(a),by-s*Math.cos(a));ctx.lineTo(bx-s*Math.sin(a),by+s*Math.cos(a));ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#111827';ctx.stroke()}
+function grayArrow(ctx,x1,y1,x2,y2,color=COL.gray,w=1.8){const L=Math.hypot(x2-x1,y2-y1);if(L<0.5)return;const a=Math.atan2(y2-y1,x2-x1),hd=Math.min(7,L*0.5);thin(ctx,x1,y1,x2-hd*0.6*Math.cos(a),y2-hd*0.6*Math.sin(a),color,w);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hd*Math.cos(a)+hd*0.45*Math.sin(a),y2-hd*Math.sin(a)-hd*0.45*Math.cos(a));ctx.lineTo(x2-hd*Math.cos(a)-hd*0.45*Math.sin(a),y2-hd*Math.sin(a)+hd*0.45*Math.cos(a));ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function square(ctx,x,y,u,v,s=16,color='#111827'){ctx.lineWidth=2;ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x+u[0]*s,y+u[1]*s);ctx.lineTo(x+u[0]*s+v[0]*s,y+u[1]*s+v[1]*s);ctx.lineTo(x+v[0]*s,y+v[1]*s);ctx.stroke()}
+const unit2=(x,y)=>{const L=Math.hypot(x,y)||1;return[x/L,y/L]};
+function plate(ctx,t,x,y,size=14,align='left',color=COL.ink){ctx.font=`600 ${size}px -apple-system,"Segoe UI",Roboto,sans-serif`;const w=ctx.measureText(t).width,h=size+8;let x0=align==='right'?x-w:align==='center'?x-w/2:x;x0=clamp(x0,6,ctx.canvas.width-w-6);const yy=clamp(y,h/2+3,ctx.canvas.height-h/2-3);ctx.fillStyle='rgba(255,255,255,0.94)';ctx.strokeStyle='#111827';ctx.lineWidth=1.1;ctx.beginPath();ctx.roundRect(x0-5,yy-h/2,w+10,h,4);ctx.fill();ctx.stroke();ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(t,x0,yy);return{x:x0-5,y:yy-h/2,w:w+10,h}}
+function tag(ctx,n,x,y,color='#fff'){ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#111827';ctx.stroke();ctx.font='700 13px -apple-system,"Segoe UI",Roboto,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#111827';ctx.fillText(n,x,y+0.5)}
+function ruler(ctx,y,U,text){const p=plate(ctx,text,ctx.canvas.width-10,y,13,'right'),x1=p.x-12,x=x1-U;line(ctx,x,y,x1,y,COL.ink,2);thin(ctx,x,y-7,x,y+7,COL.ink,2);thin(ctx,x1,y-7,x1,y+7,COL.ink,2)}
+const css=c=>`rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`;
+
+/* ---------- slices: a cut along a line y = … (x across) or a line x = … (y across) ---------- */
+function frame(cv,axis,fixed,s0,s1,base){const k=cv.width/(s1-s0);return{cv,axis,fixed,s0,s1,k,base,X:s=>(s-s0)*k,Y:h=>base-h*k,S:x=>s0+x/k}}
+function hOn(F,s,P){return F.axis==='row'?heightAt(s,F.fixed,P):heightAt(F.fixed,s,P)}
+function drawCut(F,P,opt={}){
+  const ctx=F.cv.getContext('2d'),W=F.cv.width,H=F.cv.height;ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.beginPath();ctx.moveTo(0,F.base);for(let i=0;i<=W;i++)ctx.lineTo(i,F.Y(hOn(F,F.S(i),P)));ctx.lineTo(W,F.base);ctx.closePath();ctx.fillStyle=COL.fill;ctx.fill();
+  line(ctx,0,F.base,W,F.base,COL.screen,2.2);
+  ctx.strokeStyle=COL.glass;ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<=W;i++){const y=F.Y(hOn(F,F.S(i),P));if(i===0)ctx.moveTo(i,y);else ctx.lineTo(i,y)}ctx.stroke();
+  if(opt.ticks)for(const [v,t] of opt.ticks){const x=F.X(v);thin(ctx,x,F.base,x,F.base+7,'#111827',1.6);plate(ctx,t||`${F.axis==='row'?'x':'y'} ${f(v)}`,x,F.base+20,11,'center','#334155')}
+  if(opt.title!==false){const t=F.axis==='row'?`coordinates: UV · slice along the line y = ${f(F.fixed)} · x →, height ↑`:`coordinates: UV · slice along the line x = ${f(F.fixed)} · y → (top of picture left), height ↑`;plate(ctx,t,10,18,F.axis==='row'?13:12,'left',F.axis==='row'?'#3f6212':'#9a3412')}
+  if(F.axis==='col'&&opt.turnIcon!==false)turnIcon(ctx,W-70,72);
+  return ctx;
+}
+/* a small picture of the turn: the column (upright) becomes the horizontal axis */
+function turnIcon(ctx,x,y){ctx.save();ctx.fillStyle='rgba(255,255,255,0.95)';ctx.strokeStyle='#9ca3af';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-52,y-34,112,70,6);ctx.fill();ctx.stroke();
+  line(ctx,x-34,y-24,x-34,y+22,COL.col,2.5);ctx.font='600 11px -apple-system,sans-serif';ctx.fillStyle='#111827';ctx.textAlign='center';ctx.fillText('top',x-34,y-28+0);
+  ctx.strokeStyle='#111827';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x-10,y+2,14,-Math.PI*0.9,-Math.PI*0.1);ctx.stroke();
+  line(ctx,x+12,y+14,x+56,y+14,COL.col,2.5);ctx.fillStyle='#111827';ctx.textAlign='left';ctx.fillText('top',x+10,y+28);ctx.restore()}
+
+/* ---------- tooltips ---------- */
+const tipEl=$('tip'),tipBody=$('tipBody'),tipStore=new Map();let suppressAt=-1e9;const suppressNow=()=>{suppressAt=performance.now()};
+function setTip(el,html){el.classList.add('tk');tipStore.set(el,html);if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','0')}
+function showTip(el){const v=tipStore.get(el),html=typeof v==='function'?v():v;if(!html)return;tipBody.innerHTML=html;tipEl.classList.toggle('wide',!!tipBody.querySelector('pre'));tipEl.classList.toggle('xwide',!!tipBody.querySelector('.tgrid'));tipEl.classList.add('open');const r=el.getBoundingClientRect();tipEl.style.left='0px';tipEl.style.top='0px';const tw=tipEl.offsetWidth,th=tipEl.offsetHeight;let L=r.right+10,T=r.top-8;if(L+tw>innerWidth-10)L=r.left-tw-10;if(L<8)L=8;if(T+th>innerHeight-10)T=innerHeight-th-10;if(T<8)T=8;tipEl.style.left=L+'px';tipEl.style.top=T+'px'}
+function hideTip(){tipEl.classList.remove('open')}
+document.addEventListener('click',e=>{if(performance.now()-suppressAt<120){suppressAt=-1e9;e.stopPropagation();return}const t=e.target.closest('.tk');if(t){e.stopPropagation();showTip(t);return}if(!e.target.closest('#tip'))hideTip();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideTip();return}if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('tk')){e.preventDefault();showTip(e.target)}});$('tipClose').onclick=e=>{e.stopPropagation();hideTip()};
+
+/* clickable (and optionally draggable) points over a canvas */
+let pointDrag=null;
+document.addEventListener('pointermove',e=>{if(!pointDrag)return;if(!pointDrag.moved&&Math.hypot(e.clientX-pointDrag.x0,e.clientY-pointDrag.y0)<3)return;pointDrag.moved=true;hideTip();pointDrag.move(e.clientX,e.clientY)});
+document.addEventListener('pointerup',()=>{if(!pointDrag)return;if(pointDrag.moved)suppressNow();pointDrag=null});
+document.addEventListener('pointercancel',()=>{pointDrag=null});
+function addPt(stage,x,y,color,html,label,opt={}){const b=document.createElement('button');b.className='ptdot'+(opt.small?' sm':'')+(opt.move?' drag':'');b.style.left=(x+BORDER)+'px';b.style.top=(y+BORDER)+'px';b.style.background=color;b.setAttribute('aria-label',label);if(opt.key)b.dataset.key=opt.key;stage.appendChild(b);setTip(b,html);
+  {const cv=stage.querySelector('canvas');if(cv&&(x<-2||y<-2||x>cv.width+2||y>cv.height+2))b.hidden=true}   /* a point outside its own picture must not sit on a neighbouring one */
+  if(opt.move){b.addEventListener('pointerdown',e=>{pointDrag={x0:e.clientX,y0:e.clientY,moved:false,move:opt.move};e.preventDefault();e.stopPropagation()});
+    if(opt.keys)b.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();opt.keys(d);stage.querySelector(`[data-key="${opt.key}"]`)?.focus()})}
+  return b}
+const clearPts=stage=>stage.querySelectorAll('.ptdot').forEach(b=>b.remove());
+const canvasPos=(cv,cx,cy)=>{const r=cv.getBoundingClientRect();return[(cx-r.left-cv.clientLeft)*cv.width/cv.clientWidth,(cy-r.top-cv.clientTop)*cv.height/cv.clientHeight]};
+const BORDER=1;   /* canvases have a 1-px border: a dot over canvas pixel x sits at x + 1 in its stage */
+
+/* ---------- a turnable 3D view: orthographic, drag to turn, Ctrl/⌘ + wheel or buttons to zoom ---------- */
+class Orbit3D{
+  constructor(stage,cv,o){Object.assign(this,{stage,cv,ctx:cv.getContext('2d'),yaw:o.yaw,pitch:o.pitch,zoom:o.zoom||1,scale:o.scale,target:o.target,cx:cv.width/2+(o.dx||0),cy:cv.height/2+(o.dy||0),draw:o.draw,home:{yaw:o.yaw,pitch:o.pitch,zoom:o.zoom||1,target:[...o.target]},compass:o.compass,compassPos:o.compassPos,coord:o.coord});
+    this.btns=new Map();cv.style.cursor='grab';cv.style.touchAction='none';
+    cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;this.drag={x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing'});
+    cv.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.x,dy=e.clientY-this.drag.y;if(Math.hypot(dx,dy)<=3&&!this.drag.moved)return;this.drag.moved=true;this.anim=null;this.yaw=this.drag.yaw-dx*0.45;this.pitch=clamp(this.drag.pitch+dy*0.45,0,90);this.render()});
+    const up=()=>{if(this.drag?.moved)suppressNow();this.drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+    cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();this.zoom=clamp(this.zoom*Math.exp(-e.deltaY*0.0015),0.4,4);this.render()},{passive:false});
+    cv.addEventListener('dblclick',()=>this.setView(this.home.yaw,this.home.pitch,this.home.zoom,this.home.target))}
+  proj(p){const t=this.target,x=p[0]-t[0],y=p[1]-t[1],z=p[2]-t[2],a=this.yaw*DEG,b=this.pitch*DEG,X1=x*Math.cos(a)-y*Math.sin(a),Y1=x*Math.sin(a)+y*Math.cos(a),up=z*Math.cos(b)-Y1*Math.sin(b),dep=Y1*Math.cos(b)+z*Math.sin(b),k=this.scale*this.zoom;return{x:this.cx+X1*k,y:this.cy-up*k,d:dep}}
+  /* the floor point (height z0) under a picture position; null when the floor is seen edge-on */
+  floorAt(px,py,z0=0){const b=this.pitch*DEG;if(Math.sin(b)<0.17)return null;const k=this.scale*this.zoom,X1=(px-this.cx)/k,up=(this.cy-py)/k,zr=z0-this.target[2],Y1=(zr*Math.cos(b)-up)/Math.sin(b),a=this.yaw*DEG;return[X1*Math.cos(a)+Y1*Math.sin(a)+this.target[0],-X1*Math.sin(a)+Y1*Math.cos(a)+this.target[1]]}
+  render(){const c=this.ctx;c.fillStyle='#fff';c.fillRect(0,0,this.cv.width,this.cv.height);this.items=[];this.labels=[];this.pts=[];this.draw(this);
+    this.items.sort((p,q)=>p.k-q.k);for(const it of this.items)it.f(c);for(const L of this.labels)L(c);if(this.compass!==false)this.drawCompass(c);this.placePts()}
+  /* the corner box: the coordinates of this picture and the directions x, y and height as drawn here */
+  drawCompass(c){const a=this.yaw*DEG,b=this.pitch*DEG,cw=this.cv.width,ch=this.cv.height,bw=210,bh=100,cp=this.compassPos||'bl',bx=cp[1]==='r'?cw-bw-8:8,by=cp[0]==='t'?8:ch-bh-8,FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+    c.save();c.fillStyle='rgba(255,255,255,0.96)';c.strokeStyle='#cbd5e1';c.lineWidth=1;c.beginPath();c.roundRect(bx,by,bw,bh,8);c.fill();c.stroke();
+    const cn=typeof this.coord==='function'?this.coord():this.coord;c.textAlign='left';c.textBaseline='middle';if(cn){c.font='700 12px '+FT;c.fillStyle='#111827';c.fillText('coordinates: '+cn,bx+10,by+13)}
+    const ox=bx+70,oy=by+64,L=24;
+    for(const [v,col,tc,name] of [[[1,0,0],COL.xP,COL.xT,'x'],[[0,1,0],COL.yP,COL.yT,'y'],[[0,0,1],COL.hP,COL.hT,'height']]){const X1=v[0]*Math.cos(a)-v[1]*Math.sin(a),Y1=v[0]*Math.sin(a)+v[1]*Math.cos(a),up=v[2]*Math.cos(b)-Y1*Math.sin(b),len=Math.hypot(X1,up);
+      if(len>0.2){arrow(c,ox,oy,ox+X1*L,oy-up*L,col,2.2,8);c.font='700 12px '+FT;c.fillStyle=tc;c.textAlign='center';c.fillText(name,ox+X1*(L+13),oy-up*(L+13))}
+      else{c.beginPath();c.arc(ox,oy,5,0,7);c.fillStyle=col;c.fill();c.lineWidth=1.4;c.strokeStyle='#111827';c.stroke();c.font='700 12px '+FT;c.fillStyle=tc;c.textAlign='left';c.fillText(name+': not shown in this view',bx+10,by+bh-12)}}
+    c.restore()}
+  poly(ps,fill,stroke,lw=1,layer=0){const pr=ps.map(p=>this.proj(p)),d=pr.reduce((s,q)=>s+q.d,0)/pr.length;this.items.push({k:layer*1e6+d,f:c=>{c.beginPath();pr.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=lw;c.strokeStyle=stroke;c.stroke()}}})}
+  path(ps,color,w=2,plain=false,layer=1){const pr=ps.map(p=>this.proj(p)),d=pr.reduce((s,q)=>s+q.d,0)/pr.length;this.items.push({k:layer*1e6+d,f:c=>{const draw=()=>pr.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));if(plain){c.lineWidth=w;c.strokeStyle=color;c.lineJoin='round';c.beginPath();draw();c.stroke()}else halo(c,draw,color,w)}})}
+  seg(a,b,color,w=2.5,plain=false,layer=1){this.path([a,b],color,w,plain,layer)}
+  arrow(a,b,color,w=3,layer=2){const A=this.proj(a),B=this.proj(b);this.items.push({k:layer*1e6+(A.d+B.d)/2,f:c=>arrow(c,A.x,A.y,B.x,B.y,color,w)})}
+  grayArrow(a,b,color=COL.gray){const A=this.proj(a),B=this.proj(b);this.items.push({k:1e6+(A.d+B.d)/2,f:c=>grayArrow(c,A.x,A.y,B.x,B.y,color,1.6)})}
+  dot(p,color,r=5){const P=this.proj(p);this.items.push({k:3e6+P.d,f:c=>{c.beginPath();c.arc(P.x,P.y,r,0,Math.PI*2);c.fillStyle=color;c.fill();c.lineWidth=2;c.strokeStyle='#111827';c.stroke()}})}
+  corner(p,u,v,s,color='#111827'){const a=[p[0]+u[0]*s,p[1]+u[1]*s,p[2]+u[2]*s],b=[a[0]+v[0]*s,a[1]+v[1]*s,a[2]+v[2]*s],c2=[p[0]+v[0]*s,p[1]+v[1]*s,p[2]+v[2]*s];this.path([a,b,c2],color,2,true,2.5)}
+  label(t,p,dx=0,dy=0,align='left',color=COL.ink,size=13){const P=this.proj(p);this.labels.push(c=>plate(c,t,P.x+dx,P.y+dy,size,align,color))}
+  pt(key,p,color,html,label,opt={}){this.pts.push({key,p,color,html,label,opt})}
+  placePts(){const seen=new Set();for(const q of this.pts){const P=this.proj(q.p);let b=this.btns.get(q.key);if(!b){b=addPt(this.stage,0,0,q.color,q.html,q.label,{small:true,key:q.key,move:q.opt.move?((cx,cy)=>q.opt.move(cx,cy,this)):null});this.btns.set(q.key,b)}
+      b.style.left=(P.x+BORDER)+'px';b.style.top=(P.y+BORDER)+'px';b.style.background=q.color;tipStore.set(b,q.html);b.hidden=P.x<0||P.y<0||P.x>this.cv.width||P.y>this.cv.height;seen.add(q.key)}
+    for(const [k,b] of this.btns)if(!seen.has(k)){b.remove();this.btns.delete(k)}}
+  setView(yaw,pitch,zoom=this.zoom,target=this.target){if(window.__QA_NOANIM||!window.requestAnimationFrame){Object.assign(this,{yaw,pitch,zoom,target:[...target]});this.render();return}
+    const y0=this.yaw,p0=this.pitch,z0=this.zoom,g0=[...this.target];let dy=yaw-y0;dy=((dy+540)%360)-180;const t0=performance.now(),me={};this.anim=me;
+    const tick=now=>{if(this.anim!==me)return;const t=Math.min(1,(now-t0)/900),e=t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;this.yaw=y0+dy*e;this.pitch=p0+(pitch-p0)*e;this.zoom=z0+(zoom-z0)*e;this.target=g0.map((q,i)=>q+(target[i]-q)*e);this.render();if(t<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+}
+function viewBar(bar,orb,views){bar.innerHTML='';for(const [name,yaw,pitch] of views){const b=document.createElement('button');b.className='btn';b.textContent=name;b.onclick=()=>orb.setView(yaw,pitch);bar.appendChild(b)}
+  for(const [t,fn] of [['＋',()=>{orb.zoom=clamp(orb.zoom*1.25,0.4,4);orb.render()}],['−',()=>{orb.zoom=clamp(orb.zoom/1.25,0.4,4);orb.render()}],['Reset',()=>orb.setView(orb.home.yaw,orb.home.pitch,orb.home.zoom,orb.home.target)]]){const b=document.createElement('button');b.className='btn';b.textContent=t;b.setAttribute('aria-label',t==='＋'?'Zoom in':t==='−'?'Zoom out':'Reset the view');b.onclick=fn;bar.appendChild(b)}
+  const h=document.createElement('span');h.className='hint';h.textContent='Drag to turn · Ctrl (or ⌘) + scroll to zoom · double-click to reset';bar.appendChild(h)}
+
+/* ---------- the glass in 3D: floor = the screen (x right, y toward the bottom of the picture), height up ---------- */
+function glassScene(o,P,opt){
+  for(let i=0;i<=8;i++){const g=0.1+i*0.1;o.seg([g,0.1,0],[g,0.9,0],'#e5e7eb',1,true,-1);o.seg([0.1,g,0],[0.9,g,0],'#e5e7eb',1,true,-1)}
+  o.path([[0.1,0.1,0],[0.9,0.1,0],[0.9,0.9,0],[0.1,0.9,0],[0.1,0.1,0]],'#94a3b8',1.5,true,-1);
+  if(opt.top!==false)o.label('top of the picture',[0.5,0.1,0],0,-12,'center','#4b5563',12);
+  const rf=Math.max(0,RAD-P.bev);
+  const R=[];for(let i=0;i<=3;i++)R.push(rf*i/3);for(let i=1;i<=12;i++){const a=(90-i*7.5)*DEG;R.push(rf+P.bev*Math.cos(a))}
+  const hr=r=>{const ins=clamp(RAD-r,0,P.bev),leg=P.bev-ins;return Math.sqrt(Math.max(0,P.bev*P.bev-leg*leg))};
+  const NS=48,q=(r,t)=>[P.c[0]+r*Math.cos(t),P.c[1]+r*Math.sin(t),hr(r)];
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<NS;j++){const t0=j/NS*2*Math.PI,t1=(j+1)/NS*2*Math.PI;o.poly([q(R[i],t0),q(R[i+1],t0),q(R[i+1],t1),q(R[i],t1)],'rgba(233,213,255,0.62)','rgba(168,85,247,0.45)',0.8)}
+  const out=[];for(let j=0;j<=96;j++){const t=j/96*2*Math.PI;out.push([P.c[0]+RAD*Math.cos(t),P.c[1]+RAD*Math.sin(t),0])}o.path(out,COL.glass,2.2,false,1);
+  const w=opt.w;
+  if(opt.cuts){const rowS=[],colS=[];for(let i=0;i<=160;i++){const x=0.1+i*0.8/160;rowS.push([x,w[1],heightAt(x,w[1],P)]);colS.push([w[0],x,heightAt(w[0],x,P)])}
+    o.seg([0.1,w[1],0],[0.9,w[1],0],COL.row,2,false,1);o.path(rowS,COL.row,2.4,false,1);
+    if(opt.col){o.seg([w[0],0.1,0],[w[0],0.9,0],COL.col,2,false,1);o.path(colS,COL.col,2.4,false,1)}}
+  if(opt.arrows){const L=0.06;for(let x=0.15;x<=0.851;x+=0.05)for(let y=0.15;y<=0.851;y+=0.05){if(Math.hypot(x-P.c[0],y-P.c[1])>RAD+0.08)continue;const n=normalAt(x,y,P),h=n.h;o.grayArrow([x,y,h],[x+n.N[0]*L,y+n.N[1]*L,h+n.N[2]*L])}}
+  if(w){const n=normalAt(w[0],w[1],P),H=[w[0],w[1],n.h],L=opt.wLen||0.06;
+    o.seg([w[0],w[1],0],H,'#94a3b8',1.4,true,1);
+    if(opt.raw)o.arrow(H,[H[0]+n.raw[0]*L,H[1]+n.raw[1]*L,H[2]+n.raw[2]*L],COL.raw,2.6,2);
+    o.arrow(H,[H[0]+n.N[0]*L,H[1]+n.N[1]*L,H[2]+n.N[2]*L],COL.N,3.2,2.2);
+    return{n,H,L}}
+}
+
+/* ================= HERO ================= */
+const hero3=new Orbit3D($('hero3Stage'),$('hero3'),{yaw:-24,pitch:34,scale:700,target:[0.5,0.5,0.04],dx:95,dy:-10,coord:'UV (x, y and height)',draw:o=>{const r=glassScene(o,TP,{w:[0.71,0.5],cuts:true,arrows:true});
+  o.label('W',[0.71,0.5,0],10,14,'left');o.label('H',r.H,-12,-6,'right');o.label('N',[r.H[0]+r.n.N[0]*0.06,r.H[1],r.H[2]+r.n.N[2]*0.06],10,-8,'left',COL.N);o.label('C',[0.5,0.5,0],0,22,'center');
+  o.pt('W',[0.71,0.5,0],'#fff','<b>W = (0.71, 0.50)</b>, in UV from the picture\'s top-left, y down<br>The pixel this lesson traces. It lies on the screen (height 0).','W');
+  o.pt('H',r.H,'#fff',`<b>H</b>: the surface point above W<br>height h = ${f(r.n.h)} (Lesson 10.1), in UV`,'H');
+  o.pt('Ntip',[r.H[0]+r.n.N[0]*0.06,r.H[1],r.H[2]+r.n.N[2]*0.06],COL.N,`<b>The tip of N at W</b><br>N = (${f(r.n.N[0])}, ${f(r.n.N[1])}, ${f(r.n.N[2])}), drawn 0.06 UV long from H.`,'tip of N')}});
+viewBar($('hero3Bar'),hero3,[['At an angle',-24,34],['Front view',0,0],['From above',0,90]]);
+function drawHeroSide(){const cv=$('heroSide'),F=frame(cv,'row',0.5,0.15,0.85,255),ctx=drawCut(F,TP),stage=$('heroSideStage');clearPts(stage);const L=0.06*F.k;
+  for(let x=0.17;x<=0.831;x+=0.03){if(Math.abs(x-0.71)<0.012)continue;const n=normalAt(x,0.5,TP);grayArrow(ctx,F.X(x),F.Y(n.h),F.X(x)+n.N[0]*L,F.Y(n.h)-n.N[2]*L)}
+  const n=normalAt(0.71,0.5,TP),hx=F.X(0.71),hy=F.Y(n.h),tx=hx+n.N[0]*L,ty=hy-n.N[2]*L;arrow(ctx,hx,hy,tx,ty,COL.N,3.2,11);
+  const u=unit2(1,-n.sx),v=unit2(-n.sx,-1);square(ctx,hx,hy,[-u[0],-u[1]],v,12);square(ctx,hx,hy,u,v,12);
+  plate(ctx,'N',tx+8,ty-4,13,'left',COL.N);plate(ctx,'W',hx,F.base+18,13,'center');plate(ctx,'H',hx-12,hy+16,13,'right');
+  plate(ctx,'flat top: straight up',F.X(0.5),F.Y(0.1)-58,13,'center');plate(ctx,'outside: straight up',F.X(0.19),F.base-92,13,'center');plate(ctx,'rim: leans out',F.X(0.215),F.Y(0.06)-70,13,'center');
+  plate(ctx,'square corners at H',hx-20,hy+40,12,'right');
+  addPt(stage,hx,F.base,'#fff','<b>W = (0.71, 0.50)</b> on the screen line (height 0).','W',{small:true});addPt(stage,hx,hy,'#fff',`<b>H</b>, the surface above W: x 0.71, height ${f(n.h)} (UV).`,'H',{small:true});addPt(stage,tx,ty,COL.N,`<b>The tip of N</b>: N = ${NW} drawn 0.06 UV long.`,'tip of N',{small:true})}
+
+/* ================= SECTION 1: two slopes give one arrow, one 3D stepper ================= */
+let idea=0,turnDeg=90;const IDEA_N=15;
+const ROWPX=[0.14,0.26,0.29,0.40,0.50,0.60,0.71,0.74,0.86];
+function hTip(x,y,dec=3){return()=>{const T=new Trace(dec);T.push(`point = (${f(x)}, ${f(y)})`);const h=heightTrace(T,x,y,TP);return`<b>Height above (${f(x)}, ${f(y)})</b> · Lesson 10.1, C = (0.50, 0.50), radius 0.25, bevel 0.10<pre>${T.take().join('\n')}</pre>`}}
+/* the complete calculation of N at one point, for the color table's ⓘ (5 decimals so the diagonal points come out right to 3) */
+function nTip(n,u,v){return()=>{const c=chainOf([u,v],TP,5),G=c.G,T=c.T,r3=x=>Math.round(x*1000)/1000,pre=L=>`<pre>${L.join('\n')}</pre>`,sec=t=>`<div class="tsec">${t}</div>`;
+  const at={A:[c.ax,v],B:[c.bx,v],D:[u,c.dy],E:[u,c.ey]};
+  const pair=g=>`<div class="tgrid">${g.pair.map(([nm,L,out,h])=>`<pre><b>${nm} = (${T.t(at[nm][0])}, ${T.t(at[nm][1])})</b>\n${L.join('\n')}\n<b>${out} = ${T.t(h)}</b></pre>`).join('')}</div>`;
+  return`<b>${/^\d/.test(n)?'Point '+n:n} = ${pt(u,v)} in UV: how N is calculated</b><br>C = (0.50, 0.50), radius 0.25, bevel 0.10, step 0.01. The numbers keep up to 5 decimals, so N comes out right to 3 decimals.`
+    +sec(`1 · The four neighbors, one step away (UV)`)+pre(G[0].lines)
+    +sec('2 · Heights above A and B (Lesson 10.1)')+pair(G[1])
+    +sec('3 · Heights above D and E (Lesson 10.1)')+pair(G[2])
+    +sec('4 · slopeX (Lesson 10.2)')+pre(G[3].lines)
+    +sec('5 · slopeY')+pre(G[4].lines)
+    +sec('6 · rawNormal')+pre(G[5].lines)
+    +sec('7 · normalLength: first the shadow, then the length')+pre(G[6].lines)
+    +sec('8 · N = rawNormal ÷ normalLength')+pre(G[7].lines)
+    +`<p class="tnote">${/^\d/.test(n)?'The table rounds N':'Rounded'} to 3 decimals: <b>N = (${f(r3(c.nx))}, ${f(r3(c.ny))}, ${f(r3(c.nz))})</b>.</p>`
+    +sec('9 · The stored color, from that N')+pre([['red',c.nx],['green',c.ny],['blue',c.nz]].map(([nm,q])=>`${nm}: ${cgCh(r3(q))[0].replace('<br>','\n'+nm+': ')}`))}}
+const rot2=(p,deg)=>{const t=deg*DEG,c=Math.cos(t),s=Math.sin(t);return[R12(p[0]*c-p[1]*s),R12(p[0]*s+p[1]*c)]};
+/* grid squares around the unit origin (ox, oy); S picture pixels per unit; rect clips the grid to one panel */
+function flatGrid(ctx,ox,oy,S,rect){const cw=ctx.canvas.width,ch=ctx.canvas.height,[x0,y0,x1,y1]=rect||[0,0,cw,ch];
+  ctx.fillStyle='#fff';ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.lineWidth=1;ctx.strokeStyle='#e2e8f0';ctx.beginPath();
+  for(let x=ox-Math.floor((ox-x0)/S)*S;x<=x1+0.1;x+=S){const X=Math.round(x)+0.5;ctx.moveTo(X,y0);ctx.lineTo(X,y1)}
+  for(let y=oy-Math.floor((oy-y0)/S)*S;y<=y1+0.1;y+=S){const Y=Math.round(y)+0.5;ctx.moveTo(x0,Y);ctx.lineTo(x1,Y)}
+  ctx.stroke();return{ox,oy,S,P:(u,v)=>[ox+u*S,oy-v*S]}}
+/* the two directions of a flat view */
+function axes2D(ctx,x,y,o={}){const L=50;arrow(ctx,x,y,x+L,y,o.xc||COL.xP,2.6,10);arrow(ctx,x,y,x,y-L,COL.hP,2.6,10);
+  plate(ctx,o.xl||'x',x+L+6,y,12,'left',o.xt||COL.xT);plate(ctx,'height',x+8,y-L-6,12,'left',COL.hT)}
+/* a walk (u, v) from G's origin, turned by deg against the clock. Leg a: the walk's x part. Leg b: its height part.
+   A leg is lime while it lies along x and sky blue while it stands up; while it turns it is gray. */
+function flatTri(ctx,G,u,v,deg,o={}){
+  const A=rot2([u,0],deg),B=rot2([u,v],deg),H=G.P(0,0),pa=G.P(A[0],A[1]),pb=G.P(B[0],B[1]);
+  const legCol=(p,q)=>o.gray?'#94a3b8':Math.abs(q[1]-p[1])<0.5?(o.xc||COL.xP):Math.abs(q[0]-p[0])<0.5?COL.hP:'#64748b';
+  const lw=o.lw||3;ctx.save();ctx.globalAlpha=o.alpha??1;
+  if(Math.hypot(pa[0]-H[0],pa[1]-H[1])>0.5)line(ctx,H[0],H[1],pa[0],pa[1],legCol(H,pa),lw);
+  if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])>0.5)line(ctx,pa[0],pa[1],pb[0],pb[1],legCol(pa,pb),lw);
+  if(o.long!==false)arrow(ctx,H[0],H[1],pb[0],pb[1],o.gray?'#94a3b8':(o.longCol||COL.walk),lw+0.4,o.head||13);
+  ctx.restore();
+  if(o.tags){tag(ctx,'a',(H[0]+pa[0])/2,(H[1]+pa[1])/2);if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])>24)tag(ctx,'b',(pa[0]+pb[0])/2,(pa[1]+pb[1])/2)}
+  return{H,pa,pb}}
+/* a curved arrow around (cx, cy), drawn against the clock on screen from screen angle a0 to a1 (degrees, a1 < a0) */
+function turnArc(ctx,cx,cy,r,a0,a1){if(a0-a1<2)return;ctx.lineWidth=2;ctx.strokeStyle='#111827';ctx.beginPath();ctx.arc(cx,cy,r,a0*DEG,a1*DEG,true);ctx.stroke();
+  const t=a1*DEG,ex=cx+r*Math.cos(t),ey=cy+r*Math.sin(t),tx=Math.sin(t),ty=-Math.cos(t),nx=Math.cos(t),ny=Math.sin(t);
+  ctx.beginPath();ctx.moveTo(ex+tx*7,ey+ty*7);ctx.lineTo(ex-tx*6+nx*6,ey-ty*6+ny*6);ctx.lineTo(ex-tx*6-nx*6,ey-ty*6-ny*6);ctx.closePath();ctx.fillStyle='#111827';ctx.fill()}
+/* the line of the tilted board that holds a walk, in a flat view: slope m through the unit origin, the part under the board tinted */
+function boardLine(ctx,G,m,x0,x1){const y=x=>G.oy-(x-G.ox)*m,ch=ctx.canvas.height;ctx.save();
+  ctx.beginPath();ctx.moveTo(x0,y(x0));ctx.lineTo(x1,y(x1));ctx.lineTo(x1,ch+1e4);ctx.lineTo(x0,ch+1e4);ctx.closePath();ctx.fillStyle='rgba(219,234,254,0.55)';ctx.fill();
+  ctx.strokeStyle='#1e40af';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,y(x0));ctx.lineTo(x1,y(x1));ctx.stroke();ctx.restore()}
+
+/* the test surface: a flat tilted board, in board units from its middle P */
+const BOARD={sx:-0.45,sy:-0.60,zp:1.15,E:1};
+const bZ=(x,y)=>BOARD.zp+BOARD.sx*x+BOARD.sy*y;
+const PB=[0,0,BOARD.zp];
+const RAWC=[0.45,0.6,1],NC=[0.36,0.48,0.8];
+const add3=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+const nrm3=v=>{const L=Math.hypot(...v);return v.map(q=>q/L)};
+const UV3=(u,v,h=0)=>[-1.5+3*u,-1.5+3*v,3*h];      /* the screen picture as the floor: 1 UV = 3 units of this 3D picture */
+const UVP=p=>UV3(p[0],p[1],p[2]);
+const XW=[1,0,BOARD.sx],YW=[0,1,BOARD.sy];
+/* the same drawing calls with every point passed through fn: a scene written in UV appears in this picture's units */
+function mapped(o,fn){return{poly:(ps,...r)=>o.poly(ps.map(fn),...r),path:(ps,...r)=>o.path(ps.map(fn),...r),seg:(a,b,...r)=>o.seg(fn(a),fn(b),...r),arrow:(a,b,...r)=>o.arrow(fn(a),fn(b),...r),grayArrow:(a,b,...r)=>o.grayArrow(fn(a),fn(b),...r),dot:(p,...r)=>o.dot(fn(p),...r),label:(t,p,...r)=>o.label(t,fn(p),...r),pt:(k,p,...r)=>o.pt(k,fn(p),...r),
+  corner:(p,u,v,s,color='#111827')=>{const a=add3(p,u,s),b=add3(a,v,s),c=add3(p,v,s);o.path([fn(a),fn(b),fn(c)],color,2,true,2.5)}}}
+/* camera per step: yaw, pitch, zoom, target. From Step 2 on the view angle is one and the same; only the learner turns it. */
+const BOARDCAM=[-20,30,1.35,[0.15,0.15,1.3]];
+const IDEA_CAM=[[0,90,0.95,[-1.05,0,0]],[-20,30,1.05,[-0.75,0.15,0.35]],...Array(9).fill(BOARDCAM),[-20,30,1.67,[0,0,0.09]],[-20,30,1.69,[0,0,-0.5]],[-20,30,1.30,[0,0,0.01]],[-20,30,2.0,[0,0,0.12]]];
+function floor3(o,opt={}){const F=1.5;o.poly([[-F,-F,0],[F,-F,0],[F,F,0],[-F,F,0]],opt.fill||'rgba(241,245,249,0.96)','#94a3b8',1.4,-3);
+  if(opt.uv)for(let i=1;i<10;i++){const t=-F+i*0.3;o.seg([t,-F,0],[t,F,0],'#e2e8f0',1,true,-2.5);o.seg([-F,t,0],[F,t,0],'#e2e8f0',1,true,-2.5)}
+  if(opt.top!==false)o.label('top of the picture',[0,-F,0],0,-13,'center','#4b5563',12);if(opt.title)opt.uv?o.label(opt.title,[0,F,0],0,18,'center','#475569',12):o.label(opt.title,[F,F*0.2,0],8,10,'left','#475569',12)}
+function board3(o,opt={}){const E=BOARD.E,g=(x,y)=>[x,y,bZ(x,y)],cuts=[-E,-1,0,1,E];
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x0=cuts[i],x1=cuts[i+1],y0=cuts[j],y1=cuts[j+1];o.poly([g(x0,y0),g(x1,y0),g(x1,y1),g(x0,y1)],opt.fill||'rgba(219,234,254,0.82)','rgba(30,64,175,0.40)',1)}
+  o.path([g(-E,-E),g(E,-E),g(E,E),g(-E,E),g(-E,-E)],'#1e40af',1.8,true,0.5);
+  if(opt.posts)for(const [x,y] of [[-E,-E],[E,-E],[E,E],[-E,E]])o.seg([x,y,0],g(x,y),'#64748b',1.8,true,0);
+  o.pt('P',PB,'#fff','<b>P</b>: the middle of the tilted board. The arrows of Section 1, Steps 3–11 and of the challenge start here.<br>Coordinates: board units (not UV), origin P. 1 unit = 1 board grid square in x and in y; heights use the same unit.','P');
+  return g}
+/* a walk on the board from start: an arrow, plus (stairs) its floor part at the start height and its height change */
+function walk3(o,start,w,opt={}){const end=add3(start,w),lvl=[end[0],end[1],start[2]];
+  if(opt.stairs){o.seg(start,lvl,opt.ghost?(w[0]?'#d9f99d':'#fed7aa'):(w[0]?COL.xP:COL.yP),opt.ghost?2:2.8,false,1.8);o.seg(lvl,end,opt.ghost?'#bae6fd':COL.hP,opt.ghost?2:2.8,false,1.8)}
+  o.arrow(start,end,opt.ghost?'#99f6e4':(opt.color||COL.walk),opt.ghost?2.2:3.2,2);return end}
+/* an arrow from P with its three parts drawn as a staircase: x part, then y part (both at P's height), then the height part */
+function stairs3(o,v,col){const a=add3(PB,[v[0],0,0]),b=add3(a,[0,v[1],0]),c=add3(b,[0,0,v[2]]);
+  if(v[0])o.seg(PB,a,COL.xP,2.8,false,1.8);if(v[1])o.seg(a,b,COL.yP,2.8,false,1.8);o.seg(b,c,COL.hP,2.8,false,1.8);o.arrow(PB,c,col,3.4,2.4);return{a,b,c}}
+function glassMesh3(o){const P=TP,rf=Math.max(0,RAD-P.bev),R=[];for(let i=0;i<=3;i++)R.push(rf*i/3);for(let i=1;i<=12;i++){const a=(90-i*7.5)*DEG;R.push(rf+P.bev*Math.cos(a))}
+  const hr=r=>{const ins=clamp(RAD-r,0,P.bev),leg=P.bev-ins;return Math.sqrt(Math.max(0,P.bev*P.bev-leg*leg))},NS=40,q=(r,t)=>UV3(P.c[0]+r*Math.cos(t),P.c[1]+r*Math.sin(t),hr(r));
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<NS;j++){const t0=j/NS*2*Math.PI,t1=(j+1)/NS*2*Math.PI;o.poly([q(R[i],t0),q(R[i+1],t0),q(R[i+1],t1),q(R[i],t1)],'rgba(233,213,255,0.42)','rgba(168,85,247,0.28)',0.7)}}
+/* Step 12: the glass with its front half removed, the lime line and the cut face (points in UV) */
+function sliceScene(o){
+  for(let i=0;i<=8;i++){const g=0.1+i*0.1;o.seg([g,0.1,0],[g,0.9,0],'#e5e7eb',1,true,-1);o.seg([0.1,g,0],[0.9,g,0],'#e5e7eb',1,true,-1)}
+  o.path([[0.1,0.1,0],[0.9,0.1,0],[0.9,0.9,0],[0.1,0.9,0],[0.1,0.1,0]],'#94a3b8',1.5,true,-1);o.label('top of the picture',[0.5,0.1,0],0,-12,'center','#4b5563',12);
+  const P=TP,rf=Math.max(0,RAD-P.bev),R=[];for(let i=0;i<=3;i++)R.push(rf*i/3);for(let i=1;i<=12;i++){const a=(90-i*7.5)*DEG;R.push(rf+P.bev*Math.cos(a))}
+  const hr=r=>{const ins=clamp(RAD-r,0,P.bev),leg=P.bev-ins;return Math.sqrt(Math.max(0,P.bev*P.bev-leg*leg))},NS=24,q=(r,t)=>[P.c[0]+r*Math.cos(t),P.c[1]+r*Math.sin(t),hr(r)];
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<NS;j++){const t0=Math.PI+j/NS*Math.PI,t1=Math.PI+(j+1)/NS*Math.PI;o.poly([q(R[i],t0),q(R[i+1],t0),q(R[i+1],t1),q(R[i],t1)],'rgba(233,213,255,0.80)','rgba(168,85,247,0.45)',0.8)}
+  const back=[],front=[];for(let j=0;j<=48;j++){const t=Math.PI+j/48*Math.PI;back.push([P.c[0]+RAD*Math.cos(t),P.c[1]+RAD*Math.sin(t),0]);front.push([P.c[0]+RAD*Math.cos(t-Math.PI),P.c[1]+RAD*Math.sin(t-Math.PI),0])}
+  o.path(back,COL.glass,2.2,false,1);o.path(front,'#94a3b8',1.6,true,1);o.label('front half removed (outline only)',[0.5,0.75,0],0,18,'center','#64748b',12);
+  const face=[];for(let i=0;i<=80;i++){const x=0.25+i*0.5/80;face.push([x,0.5,heightAt(x,0.5,TP)])}
+  o.poly(face.concat([[0.75,0.5,0],[0.25,0.5,0]]),'rgba(196,181,253,0.92)',null,1,0.5);o.path(face,COL.glass,3.2,false,1.5);
+  o.seg([0.1,0.5,0],[0.9,0.5,0],COL.row,3,false,1.6);o.label('the line y = 0.50',[0.9,0.5,0],8,0,'left','#3f6212',13);o.label('the cut face',[0.4,0.5,0.05],0,4,'center','#6d28d9',12);
+  const hW=heightAt(0.71,0.5,TP);o.seg([0.71,0.5,0],[0.71,0.5,hW],'#64748b',1.6,true,1.7);o.dot([0.71,0.5,0],'#fff',5);o.dot([0.71,0.5,hW],'#fff',5);o.dot([0.5,0.5,0],COL.glass,4.5);
+  o.label('W',[0.71,0.5,0],8,14,'left');o.label('H',[0.71,0.5,hW],10,-10,'left');o.label('C',[0.5,0.5,0],-8,14,'right');
+  o.pt('W',[0.71,0.5,0],'#fff','<b>W = (0.71, 0.50)</b> in UV, on the screen (height 0).','W');o.pt('H',[0.71,0.5,hW],'#fff',`<b>H</b>: the glass surface above W. (0.71, 0.50, ${f(hW)}) in UV.`,'H');o.pt('C',[0.5,0.5,0],COL.glass,'<b>C = (0.50, 0.50)</b> in UV: the glass center.','C')}
+/* Step 13: the same small piece of glass as Section 2's cards, with a small tilted board at H */
+function nearScene(o){const hW=heightAt(0.71,0.5,TP),K=18,m=mapped(o,p=>[(p[0]-0.71)*K,(p[1]-0.5)*K,(p[2]-hW)*K]),r=cardScene(m,{surfLabels:false,floorLabels:false,wOff:[8,-14]}),H=r.H,S=0.028,Z=(x,y)=>[x,y,hW-(x-0.71)*WC.rx];
+  m.poly([Z(0.71-S,0.5-S),Z(0.71+S,0.5-S),Z(0.71+S,0.5+S),Z(0.71-S,0.5+S)],'rgba(147,197,253,0.72)','#1e40af',1.6,0.9);
+  for(const [n,u,v,c,dx,dy] of [['A',0.70,0.5,COL.A,-12,4],['B',0.72,0.5,COL.B,12,4],['D',0.71,0.49,COL.D,-10,-6],['E',0.71,0.51,COL.E,-8,14]]){const top=[u,v,heightAt(u,v,TP)];m.seg([u,v,0],top,c,1.6,true,1.5);m.dot([u,v,0],c,5);m.dot(top,c,4);m.pt(n,[u,v,0],c,`<b>${n} = ${pt(u,v)}</b> in UV: one step (0.01) from W<br>the glass above it has height ${f(top[2])} (Lesson 10.1)`,n);m.label(n,[u,v,0],dx,dy,dx<0?'right':'left',COL.ink,12)}
+  const n=normalAt(0.71,0.5,TP),tip=add3(H,n.N,0.03);m.arrow(H,tip,COL.N,3.2,2.4);m.corner(H,nrm3([1,0,-WC.rx]),n.N,0.006);
+  m.label('N at H: a square corner to the small board',tip,10,-8,'left','#be185d',12);m.label('a small tilted board at H',Z(0.71+S,0.5+S),10,14,'left','#1e40af',12);
+  m.label('glass surface along y = 0.50',[0.665,0.5,heightAt(0.665,0.5,TP)],-8,-4,'right','#3f6212',11);m.label('glass surface along x = 0.71',[0.71,0.54,heightAt(0.71,0.54,TP)],-10,6,'right','#9a3412',11);
+  m.label('floor: the screen, x 0.66–0.76, y 0.45–0.55 (grid every 0.01)',[0.76,0.55,0],10,0,'left','#64748b',10.5);m.label('C lies further along this line, 0.21 from W',[0.66,0.5,0],-8,-12,'right','#7e22ce',10.5)}
+/* Step 15: the whole glass with its normals (points in UV) */
+function everyScene(o){const m=mapped(o,UVP),r=glassScene(m,TP,{w:[0.71,0.5],cuts:true,arrows:true});
+  m.label('W',[0.71,0.5,0],10,14,'left');m.label('H',r.H,-12,-6,'right');m.label('N',[r.H[0]+r.n.N[0]*0.06,r.H[1],r.H[2]+r.n.N[2]*0.06],10,-8,'left',COL.N);m.label('C',[0.5,0.5,0],0,22,'center');
+  m.pt('W',[0.71,0.5,0],'#fff','<b>W = (0.71, 0.50)</b> in UV: the traced pixel, on the screen (height 0).','W');m.pt('H',r.H,'#fff',`<b>H</b>: the glass surface above W. Height ${f(r.n.h)} in UV (Lesson 10.1).`,'H');m.pt('C',[0.5,0.5,0],COL.glass,'<b>C = (0.50, 0.50)</b> in UV: the glass center.','C')}
+/* Steps 6 and 7: the faint arrow of Step 3 and the parts found so far. In the learner's own front or side view: what that view shows. */
+function viewScene(o,isY){const wv=isY?YW:XW,T=add3(PB,RAWC),seen=isY?[0,0.6,1]:[0.45,0,1],we=walk3(o,PB,wv),inView=Math.abs(o.pitch)<5&&Math.abs(o.yaw-(isY?-90:0))<5,a=add3(PB,[0.45,0,0]),b=add3(a,[0,0.6,0]);o.label('P',PB,-12,14,'right');
+  o.pt('we',we,COL.walk,isY?'<b>The end of the y walk</b> (0, 1, −0.60) in board units.<br>The side view shows its y part 1 and its height part −0.60.':'<b>The end of the x walk</b> (1, 0, −0.45) in board units.<br>The front view shows its x part 1 and its height part −0.45.','walk end');
+  if(inView){o.arrow(PB,T,COL.raw,3.4,2.4);o.corner(PB,nrm3(wv),nrm3(seen),0.16);o.label(isY?'y walk, seen from the side: (1, −0.60)':'x walk, seen from the front: (1, −0.45)',we,10,14,'left',COL.walk,13);o.label(isY?'rawNormal, seen from the side: (0.60, 1)':'rawNormal, seen from the front: (0.45, 1)',T,10,-10,'left',COL.raw,13);o.label(isY?'rawNormal\'s x part: not shown in the side view':'rawNormal\'s y part: not shown in the front view',PB,-12,34,'right','#475569',12);
+    o.pt('raw',T,COL.raw,isY?'<b>The tip of rawNormal</b>, seen from the side: y part 0.60, height part 1, board units from P.':'<b>The tip of rawNormal</b>, seen from the front: x part 0.45, height part 1, board units from P.','rawNormal tip');return}
+  o.arrow(PB,T,'#c7d2fe',3,2.4);o.label(isY?'y walk (0, 1, −0.60)':'x walk (1, 0, −0.45)',we,10,14,'left',COL.walk,13);o.label(isY?'rawNormal: all three parts found':'? rawNormal: x part found',T,12,-8,'left','#4338ca',13);
+  o.seg(PB,a,COL.xP,3.2,false,2.2);o.label('x part 0.45',[0.225,0,BOARD.zp],-8,-12,'right',COL.xT,12);
+  if(isY){o.seg(a,b,COL.yP,3.2,false,2.2);o.seg(b,T,COL.hP,3.2,false,2.2);o.label('y part 0.60',[0.45,0.3,BOARD.zp],-6,20,'right',COL.yT,12);o.label('height part 1',[0.45,0.6,BOARD.zp+0.5],12,0,'left',COL.hT,12)}
+  o.pt('raw',T,'#c7d2fe',isY?'<b>The tip of rawNormal</b>: x part 0.45, y part 0.60, height part 1, board units from P.':'<b>The tip of rawNormal</b>: its x part is found here. The picture below shows how.','rawNormal tip')}
+/* Step 14: the same turn on the glass, at K (the glass falls) and at M (it climbs).
+   3D: Step 13's view at the pixel (exPatch), arrows 1 = TR3 UV, only the result of the turn (Step 8).
+   Flat: the slice along the pixel's line y = …, the x walk turned by the slider, arrows 1 = TRF UV. */
+const TK=[0.62,0.66],TM=[0.38,0.34],TCK=chainOf(TK,TP,5),TCM=chainOf(TM,TP,5),TR3=0.05,TRF=0.10;
+let tCase=0;   /* 0: K, 1: M */
+const tNow=()=>tCase?{w:TM,c:TCM,nm:'M',climb:true}:{w:TK,c:TCK,nm:'K',climb:false};
+function turnGlass3D(o){const T=tNow(),w=T.w,c=T.c,cl=T.climb,R=TR3,
+    P=exPatch(o,w,{wn:T.nm,hn:'S',posts:true,own:true,hx:-12,hy:16,R}),m=P.m,H=P.H,fr=Math.abs(o.yaw)<5&&Math.abs(o.pitch)<5,sd=Math.abs(o.yaw+90)<5&&Math.abs(o.pitch)<5,ab=Math.abs(o.pitch-90)<5,
+    xw=[1,0,c.sx],yw=[0,1,c.sy],raw=[c.rx,c.ry,1],xe=add3(H,xw,R),ye=add3(H,yw,R),tip=add3(H,raw,R);
+  /* the glass curves, the posts and the pixel, placed by view: in the front view D, the pixel and E are one place; in the side view A, the pixel and B are */
+  {const r=0.05,gx=cl?0.0425:-0.0425,gy=cl?-0.04:-0.0375,hY=x=>[x,w[1],heightAt(x,w[1],TP)],hX=y=>[w[0],y,heightAt(w[0],y,TP)];
+    if(sd)m.label(`glass surface along y = ${f(w[1])}`,hY(w[0]-r),12,cl?10:-12,'left','#3f6212',12);else m.label(`glass surface along y = ${f(w[1])}`,hY(w[0]+(cl&&!fr&&!ab?gx:-0.0425)),-8,ab?-24:-8,'right','#3f6212',12);
+    if(fr)m.label(`glass surface along x = ${f(w[0])}`,hX(w[1]+(cl?-r:r)),-12,0,'right','#9a3412',12);else m.label(`glass surface along x = ${f(w[0])}`,hX(w[1]+gy),-8,-14,'right','#9a3412',12)}
+  {const p=(du,dv)=>[w[0]+du,w[1]+dv,0];
+    if(fr){m.label('A',p(-0.01,0),-12,4,'right',COL.ink,12);m.label('B',p(0.01,0),12,4,'left',COL.ink,12);m.label(`D, ${T.nm}, E`,p(0,0),0,22,'center',COL.ink,12)}
+    else if(sd){m.label('D',p(0,-0.01),-10,4,'right',COL.ink,12);m.label('E',p(0,0.01),10,4,'left',COL.ink,12);m.label(`A, ${T.nm}, B`,p(0,0),0,22,'center',COL.ink,12)}
+    else{for(const [n,du,dv,dx,dy] of [['A',-0.01,0,-12,4],['B',0.01,0,12,4],['D',0,-0.01,-10,-6],['E',0,0.01,-8,14]])m.label(n,p(du,dv),dx,dy,dx<0?'right':'left',COL.ink,12);m.label(T.nm,p(0,0),16,-14,'left',COL.ink,12.5)}}
+  if(!fr&&!sd){const A=[w[0]+0.045,w[1]+0.03,0],B=[w[0]+0.045,w[1]-0.01,0];m.arrow(A,B,'#475569',1.8,1.6);m.label('toward the top of the picture',B,8,-8,'left','#334155',11.5)}
+  o.labels.push(cx=>plate(cx,cl?'C lies outside this picture, to the right and toward the bottom':'C lies outside this picture, to the left and toward the top',cx.canvas.width-8,42,11,'right','#7e22ce'));
+  m.arrow(H,xe,COL.walk,3,2);m.arrow(H,ye,COL.walk,3,2);m.arrow(H,tip,COL.raw,3.4,2.4);m.corner(H,nrm3(xw),nrm3(raw),0.011);m.corner(H,nrm3(yw),nrm3(raw),0.011);
+  if(sd)m.label(`x walk (1, 0, ${f(c.sx)})`,xe,-12,cl?-12:6,'right',COL.walk,12.5);else m.label(`x walk (1, 0, ${f(c.sx)})`,xe,10,cl?-10:14,'left',COL.walk,12.5);if(fr&&cl)m.label(`y walk (0, 1, ${f(c.sy)})`,ye,-12,-10,'right',COL.walk,12.5);else m.label(`y walk (0, 1, ${f(c.sy)})`,ye,cl?10:-10,14,cl?'left':'right',COL.walk,12.5);m.label(`rawNormal (${f(c.rx)}, ${f(c.ry)}, 1)`,tip,10,-8,'left',COL.raw,13);
+  m.pt('xe',xe,COL.walk,`<b>The end of the x walk</b>: (1, 0, ${f(c.sx)}), counted from S, drawn with 1 = ${R} UV.`,'x walk end');
+  m.pt('ye',ye,COL.walk,`<b>The end of the y walk</b>: (0, 1, ${f(c.sy)}), counted from S, drawn with 1 = ${R} UV.`,'y walk end');
+  m.pt('raw',tip,COL.raw,`<b>The tip of rawNormal</b>: (${f(c.rx)}, ${f(c.ry)}, 1), counted from S, drawn with 1 = ${R} UV. It meets both walks at a square corner (black marks).`,'rawNormal tip');
+  o.labels.push(cx=>plate(cx,'black marks: square corners at S',320,16,12,'left','#111827'))}
+/* a small map from above for a slice whose line misses C: the outline, the flat-top circle, the line and the pixel */
+function sliceMap(ctx,x,y,s,v,w,nm){const k=s/0.6,P=(a,b)=>[x+(a-0.2)*k,y+(b-0.2)*k],c=P(0.5,0.5),cir=(r,fill,stroke,lw)=>{ctx.beginPath();ctx.arc(c[0],c[1],r*k,0,7);if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()};
+  ctx.fillStyle='#fff';ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,s,s,5);ctx.fill();ctx.stroke();cir(RAD,COL.fill,COL.glass,1.6);cir(RAD-TP.bev,null,COL.glass,1);
+  const a=P(0.2,v),b=P(0.8,v);thin(ctx,a[0],a[1],b[0],b[1],COL.row,2.6);const q=P(w[0],w[1]);for(const [p,col] of [[c,COL.glass],[q,'#fff']]){ctx.beginPath();ctx.arc(p[0],p[1],3.4,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#111827';ctx.stroke()}
+  ctx.font='700 11px -apple-system,"Segoe UI",Roboto,sans-serif';ctx.fillStyle='#111827';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText('C',c[0],c[1]-9);ctx.fillText(nm,q[0]+9*(q[0]>c[0]?1:-1),q[1]+9)}
+/* the front view at the pixel: the slice along its line y = …, with the x walk turned by d degrees around S */
+function turnGlassFlat(cv,st,pt2,d){const T=tNow(),w=T.w,c=T.c,cl=T.climb,nm=T.nm,sl=c.sx,a=f(Math.abs(sl)),k=1000,x0=300,s0=w[0]-x0/k,F=frame(cv,'row',w[1],s0,s0+cv.width/k,262),H=heightAt(w[0],w[1],TP),ctx=drawCut(F,TP,{title:false}),U=TRF*k,ox=F.X(w[0]),oy=F.Y(H),G={ox,oy,S:U,P:(u,v)=>[ox+u*U,oy-v*U]},view='from the front';
+  plate(ctx,`coordinates: UV · front view: the slice along the line y = ${f(w[1])} · x →, height ↑`,8,14,12,'left','#3f6212');
+  const out=Math.sqrt(RAD*RAD-(w[1]-0.5)*(w[1]-0.5)),tick=(x,t,al)=>{const X=F.X(x);if(X<0||X>cv.width)return;thin(ctx,X,F.base,X,F.base+6,'#111827',1.6);plate(ctx,t,X+(al==='right'?6:al==='left'?-6:0),F.base+19,11,al,'#334155')};
+  tick(0.5-out,`x ${f(0.5-out)}: outline`,cl?'right':'left');tick(0.5+out,`x ${f(0.5+out)}: outline`,cl?'right':'left');tick(w[0],`${nm}: x ${f(w[0])}`,'center');
+  for(const [n,u,hh,col] of [['A',c.ax,c.hl,COL.A],['B',c.bx,c.hr,COL.B]]){const X=F.X(u);line(ctx,X,F.base,X,F.Y(hh),col,2.4);plate(ctx,n,X+(n==='A'?-7:7),F.base-14,11,n==='A'?'right':'left');pt2(X,F.base,col,`<b>${n} = ${pt(u,w[1])}</b> in UV: one step (0.01) from ${nm}. The glass above it has height ${n5(hh)} (Lesson 10.1).`,n)}
+  thin(ctx,ox,F.base,ox,oy,'#64748b',1.6);sliceMap(ctx,cv.width-92,26,84,w[1],w,nm);plate(ctx,'this line cuts only the rim',cl?cv.width-98:cv.width-8,cl?68:122,11,'right','#475569');
+  plate(ctx,`the glass along the line y = ${f(w[1])}`,cl?F.X(0.31)-8:F.X(0.43),cl?236:F.Y(heightAt(0.43,w[1],TP))+22,11.5,cl?'right':'center','#6d28d9');plate(ctx,`arrows drawn with 1 = ${f(TRF)} UV`,cl?10:cv.width-10,cl?165:146,11.5,cl?'left':'right','#334155');
+  const t0=flatTri(ctx,G,1,sl,0,{tags:true,head:11});if(d<90)for(const q of [30,60])if(q<d){const r=rot2([1,sl],q),e=G.P(r[0],r[1]);ctx.save();ctx.globalAlpha=0.5;arrow(ctx,ox,oy,e[0],e[1],'#94a3b8',1.8,9);ctx.restore()}
+  {const ang=Math.atan2(-sl,1)/DEG;turnArc(ctx,ox,oy,34,ang,ang-d)}
+  if(d===0||d===90){plate(ctx,"a · right 1: x walk's x part 1",cl?ox+22:t0.pa[0]+8,cl?oy+26:t0.pa[1]-14,12,'left',COL.xT);plate(ctx,cl?`b · up ${a}: x walk's height part +${a}`:`b · down ${a}: x walk's height part −${a}`,t0.pa[0]+12,(t0.pa[1]+t0.pb[1])/2+2,12,'left',COL.hT)}
+  plate(ctx,`x walk, seen ${view}: (1, ${f(sl)})`,t0.pb[0]+10,cl?t0.pb[1]-16:t0.pb[1]+14,12,'left',COL.walk);
+  pt2(ox,F.base,'#fff',`<b>${nm} = ${pt(w[0],w[1])}</b> in UV, on the screen line.`,nm);pt2(t0.pb[0],t0.pb[1],COL.walk,`<b>The end of the x walk</b>, seen ${view}: (1, ${f(sl)}), counted from S, drawn with 1 = ${f(TRF)} UV.`,'x walk end');
+  if(d>0){const t=flatTri(ctx,G,1,sl,d,{tags:true,longCol:d===90?COL.raw:COL.walk,head:11});
+    if(d===90){square(ctx,ox,oy,unit2(1,-sl),unit2(-sl,-1),12);plate(ctx,"a · up 1: rawNormal's height part 1",cl?t.pa[0]-12:t.pa[0]-12,cl?(t.H[1]+t.pa[1])/2+10:(t.H[1]+t.pa[1])/2,12,'right',COL.hT);plate(ctx,`b · ${cl?'left':'right'} ${a}: rawNormal's x part ${cl?'−':'+'}${a}`,cl?t.pb[0]-10:t.pb[0]+10,t.pb[1]-10,12,cl?'right':'left',COL.xT);plate(ctx,`rawNormal, seen ${view}: (${f(-sl)}, 1)`,cl?t.pb[0]-10:t.pb[0]+10,t.pb[1]+16,13,cl?'right':'left','#4338ca');pt2(t.pb[0],t.pb[1],COL.raw,`<b>The tip of rawNormal</b>, seen ${view}: (${f(-sl)}, 1), counted from S, drawn with 1 = ${f(TRF)} UV.`,'rawNormal tip')}
+    else plate(ctx,`the x walk, turned ${d}° of 90°`,ox-10,oy-U-4,13,'right')}
+  plate(ctx,'S',ox-10,oy+14,12,'right');pt2(ox,oy,'#fff',`<b>S</b>, the glass above ${nm}, seen ${view}: x ${f(w[0])}, height ${n5(R12(Math.round(H*1e5)/1e5))} in UV. The walk and rawNormal start here.`,'S')}
+/* Step 14's caption: K (falls) or M (climbs); one operation per line, 5 decimals as the posts print them */
+const STEP14=()=>{const T=tNow(),c=T.c,cl=T.climb,h=v=>KN(n5(v)),dX=n5(R12(c.hr-c.hl)),dY=n5(R12(c.he-c.hd)),two=KN('0.02'),
+    subs=`<ul><li>from A to B: ${h(c.hr)} − ${h(c.hl)} = ${dX}, so slopeX = ${dX} ÷ ${two} = ${f(c.sx)};</li><li>from D to E: ${h(c.he)} − ${h(c.hd)} = ${dY}, so slopeY = ${dY} ÷ ${two} = ${f(c.sy)}.</li></ul>`;
+  return{cap:`<b>Step 14 · The same turn on the glass, where it falls and where it climbs.</b><ul class="capl">`+(cl
+    ?`<li><b>M = (0.38, 0.34)</b> in UV is on the rim, on the other side of C from K, the same distance from C. S is the glass above M.</li><li>The posts above M's neighbors A, B, D and E give the slopes, both plus: the glass climbs as x grows and as y grows.${subs}</li><li>Turn the x walk below. Up becomes left, so plus becomes minus: see the two b labels.</li><li>The y walk's leg b turns the same way in the side view (Step 7): up becomes left, toward the top of the picture, where y gets smaller: −0.4655.</li><li>So Step 8's recipe (−slopeX, −slopeY, 1) holds here too: rawNormal = (${f(c.rx)}, ${f(c.ry)}, 1). It leans downhill again.</li>`
+    :`<li><b>K = (0.62, 0.66)</b> in UV is on the rim, where neither slope is 0. S is the glass above K: the walks start there and follow the glass only near S (Step 13).</li><li>The posts above K's neighbors A, B, D and E give the slopes, as at W in Step 13:${subs}</li><li>−0.349 is not a height on the glass: from A to B, over 0.02 UV, the glass falls 0.00698 UV. The pictures draw a walk's 1 as 0.05 UV (3D) or 0.10 UV (below); both parts shrink alike, so the slope stays.</li><li>Turn the x walk below: down becomes right, as in Step 6. In the y walk, down becomes toward the bottom of the picture (Step 7).</li><li>So, by Step 8's recipe (−slopeX, −slopeY, 1): rawNormal = (${f(c.rx)}, ${f(c.ry)}, 1).</li>`)+`</ul>`}};
+function drawIdea3D(o){
+  const st=idea;
+  if(st<=1){floor3(o,{uv:true,title:'the screen picture (UV)',top:st===0});
+    const ring3=[];for(let j=0;j<=96;j++){const t=j/96*2*Math.PI;ring3.push(UV3(0.5+0.25*Math.cos(t),0.5+0.25*Math.sin(t)))}o.path(ring3,COL.glass,2.2,false,-1);
+    const O=UV3(0,0);o.pt('O',O,'#fff','<b>UV (0, 0)</b>: the top-left corner of the picture (Lesson 8.6).','UV origin');
+    for(const [t,p,dx,dy,al] of [['(0, 0)',O,-8,-10,'right'],['(1, 0)',UV3(1,0),8,-10,'left'],['(0, 1)',UV3(0,1),-8,12,'right'],['(1, 1)',UV3(1,1),8,12,'left']])o.label(t,p,dx,dy,al,'#334155',12);
+    if(st===0){o.pt('W',UV3(0.71,0.5),'#fff','<b>W = (0.71, 0.50)</b>, UV: the traced pixel, on the screen (height 0).','W');o.pt('C',UV3(0.5,0.5),COL.glass,'<b>C = (0.50, 0.50)</b>, UV: the glass center.','C');o.arrow(O,UV3(0.42,0),COL.xP,3.2,1.6);o.arrow(O,UV3(0,0.42),COL.yP,3.2,1.6);o.label('x grows: to the right',UV3(0.42,0),8,16,'left',COL.xT,13);o.label('y grows: toward the bottom of the picture',UV3(0,0.42),8,16,'left',COL.yT,13);
+      o.label('W',UV3(0.71,0.5),10,14,'left');o.label('C',UV3(0.5,0.5),0,20,'center');o.label('the glass outline',UV3(0.5,0.75),0,16,'center','#7e22ce',12)}
+    else{glassMesh3(o);const Q=UV3(0.90,0.90,0.35),a=UV3(0.90,0),b=UV3(0.90,0.90);o.arrow(O,[O[0],O[1],1.2],COL.hP,3.2,1.6);o.label('height grows: up, out of the screen',[O[0],O[1],1.2],8,-10,'left',COL.hT,13);
+      o.seg(O,a,COL.xP,3.2,false,1.7);o.seg(a,b,COL.yP,3.2,false,1.7);o.seg(b,Q,COL.hP,3.4,false,3);o.arrow(O,Q,'#334155',2.6,2);
+      o.label('x part 0.90',UV3(0.55,0),0,-14,'center',COL.xT,13);o.label('y part 0.90',UV3(0.90,0.45),12,4,'left',COL.yT,13);o.label('height part 0.35',UV3(0.90,0.90,0.175),12,0,'left',COL.hT,13);o.label('Q = (0.90, 0.90, 0.35)',Q,10,-14,'left',COL.ink,13);o.label('the arrow from (0, 0) to Q',UV3(0.55,0.55,0.21),0,18,'center','#334155',12);
+      o.pt('Q',Q,'#fff','<b>Q = (0.90, 0.90, 0.35)</b>: a point above the screen. x 0.90 and y 0.90 in UV; height 0.35 in UV.','Q');o.pt('Qb',b,COL.yP,'<b>(0.90, 0.90) on the screen</b>, straight under Q (height 0).','under Q')}
+    return}
+  if(st===11){sliceScene(mapped(o,UVP));return}
+  if(st===12){nearScene(o);return}
+  if(st===13){turnGlass3D(o);return}
+  if(st===14){everyScene(o);return}
+  floor3(o,{title:st<=3?'a level floor, only for depth (not the UV picture)':'',top:false});
+  const g=board3(o,{posts:st<=4});
+  if(st===2){o.label('the tilted board',g(-1,-1),-8,-14,'right','#1e40af',13);o.label('lower toward the right',g(1,0),12,0,'left','#1e40af',12);o.label('lower toward the bottom of the picture',g(0,1),-10,22,'right','#1e40af',12);
+    o.label('tallest post',[-1,-1,bZ(-1,-1)/2],-10,0,'right','#475569',12);o.label('shortest post',[1,1,bZ(1,1)/2],10,6,'left','#475569',12);o.label('P',PB,-10,10,'right');
+    const T=add3(PB,RAWC),U=add3(PB,[0,0,1.1]);o.arrow(PB,U,'#9ca3af',2.4,2.1);o.arrow(PB,T,'#c7d2fe',3,2.4);o.corner(PB,nrm3(XW),nrm3(RAWC),0.12);o.corner(PB,nrm3(YW),nrm3(RAWC),0.12);
+    o.label('? rawNormal: the arrow we want',T,12,-8,'left','#4338ca',13);o.label('✕ straight up: not at a square corner',U,-10,-8,'right','#4b5563',12);
+    o.pt('goal',T,'#c7d2fe','<b>rawNormal, the arrow we want</b> (drawn faint)<br>It starts at P and stands at a square corner to the board. Its numbers are not known yet: Steps 6–8 find them.','rawNormal tip')}
+  if(st===3){const xe=walk3(o,PB,XW,{stairs:true}),ye=walk3(o,PB,YW,{stairs:true});walk3(o,g(-1,-0.5),XW,{stairs:true,ghost:true});walk3(o,g(-0.6,0),YW,{stairs:true,ghost:true});
+    o.label('x walk (1, 0, −0.45)',xe,10,12,'left',COL.walk,13);o.label('y walk (0, 1, −0.60)',ye,-8,18,'right',COL.walk,13);o.label('x part 1 (level, in the air)',[0.5,0,BOARD.zp],0,-14,'center',COL.xT,12);o.label('y part 1 (level, in the air)',[0,0.5,BOARD.zp],-10,-6,'right',COL.yT,12);
+    o.label('from P₂: height part −0.45',[0,-0.5,bZ(0,-0.5)],8,-12,'left','#0f766e',12);o.label('from P₃: height part −0.60',[-0.6,1,bZ(-0.6,1)],-10,10,'right','#0f766e',12);o.label('height part −0.45',[1,0,BOARD.zp-0.225],10,0,'left',COL.hT,12);o.label('height part −0.60',[0,1,BOARD.zp-0.3],-10,0,'right',COL.hT,12);o.label('P',PB,-10,-10,'right');o.label('P₂',g(-1,-0.5),-10,-8,'right','#0f766e',13);o.label('P₃',g(-0.6,0),-10,-8,'right','#0f766e',13);
+    o.pt('P2',g(-1,-0.5),'#99f6e4','<b>P₂ = (−1, −0.50, 0.75)</b> in board units, counted from P: x, y, height.<br>The x walk from P₂ ends at (0, −0.50, 0.30): the height changes by <span class="kn">0.30</span> − <span class="kn">0.75</span> = −0.45.','P2');o.pt('P3',g(-0.6,0),'#99f6e4','<b>P₃ = (−0.60, 0, 0.27)</b> in board units, counted from P: x, y, height.<br>The y walk from P₃ ends at (−0.60, 1, −0.33): the height changes by <span class="kn">−0.33</span> − <span class="kn">0.27</span> = −0.60.','P3');
+    o.pt('xe',xe,COL.walk,'<b>The end of the x walk</b>: x part 1, y part 0, height part −0.45, in board units, counted from P.','x walk end');o.pt('ye',ye,COL.walk,'<b>The end of the y walk</b>: x part 0, y part 1 (toward the bottom of the picture), height part −0.60, in board units, counted from P.','y walk end')}
+  if(st===4){const xe=walk3(o,PB,XW,{stairs:true});o.label('x part 1: level, at P\'s height',[0.5,0,BOARD.zp],0,-14,'center',COL.xT,12);o.label('height part −0.45',[1,0,BOARD.zp-0.225],10,0,'left',COL.hT,12);
+    o.label('x walk: from (0, 0, 0) to (1, 0, −0.45)',xe,10,14,'left',COL.walk,13);o.label('P = (0, 0, 0)',PB,-10,-12,'right');
+    o.pt('xe',xe,COL.walk,'<b>The end of the x walk</b>: (1, 0, −0.45) in board units, counted from P.<br>x grew by 1, y stayed 0, the height fell by 0.45.','x walk end')}
+  if(st===5)viewScene(o,false);
+  if(st===6)viewScene(o,true);
+  if(st===7){walk3(o,PB,XW);walk3(o,PB,YW);const s=stairs3(o,RAWC,COL.raw);o.corner(PB,nrm3(XW),nrm3(RAWC),0.12);o.corner(PB,nrm3(YW),nrm3(RAWC),0.12);
+    o.label('rawNormal (0.45, 0.60, 1)',s.c,10,-10,'left',COL.raw,14);o.label('x part 0.45',[0.225,0,BOARD.zp],-8,-10,'right',COL.xT,12);o.label('y part 0.60',[0.45,0.3,BOARD.zp],-6,20,'right',COL.yT,12);o.label('height part 1',[0.45,0.6,BOARD.zp+0.5],12,0,'left',COL.hT,12);
+    o.label('x walk',add3(PB,XW),10,-8,'left',COL.walk,12);o.label('y walk',add3(PB,YW),10,10,'left',COL.walk,12);o.label('P',PB,-12,14,'right');
+    o.pt('raw',s.c,COL.raw,'<b>The tip of rawNormal</b> = (0.45, 0.60, 1) in board units, counted from P.','rawNormal tip')}
+  if(st===8){const S=[0.45,0.6,BOARD.zp],a=[0.45,0,BOARD.zp],T=add3(PB,RAWC);o.seg(PB,a,COL.xP,3,false,2);o.seg(a,S,COL.yP,3,false,2);o.seg(PB,S,'#0f172a',3.4,false,2.2);o.seg(S,T,COL.hP,2.6,false,2.1);o.arrow(PB,T,COL.raw,3.2,2.4);o.corner(a,[-1,0,0],[0,1,0],0.08);
+    o.label('x part 0.45',[0.225,0,BOARD.zp],0,-14,'center',COL.xT,12);o.label('y part 0.60',[0.45,0.3,BOARD.zp],12,0,'left',COL.yT,12);o.label('shadow 0.75',[0.225,0.3,BOARD.zp],-12,14,'right','#0f172a',13);o.label('rawNormal',T,10,-6,'left',COL.raw,13);o.label('light from straight above',[0.45,0.6,BOARD.zp+0.55],12,0,'left',COL.hT,12);o.label('P',PB,-10,-10,'right');
+    o.pt('st',S,'#334155','<b>The tip of the shadow</b>: 0.45 in x and 0.60 in y from P, at the height of P.','shadow tip');o.pt('raw',T,COL.raw,'<b>The tip of rawNormal</b> = (0.45, 0.60, 1) from P.','rawNormal tip')}
+  if(st===9){const S=[0.45,0.6,BOARD.zp],T=add3(PB,RAWC);o.seg(PB,S,'#0f172a',3.4,false,2.2);o.seg(S,T,COL.hP,3,false,2.1);o.arrow(PB,T,COL.raw,3.4,2.4);o.corner(S,nrm3([-0.45,-0.6,0]),[0,0,1],0.09);
+    o.label('shadow: 0.75 long',[0.225,0.3,BOARD.zp],-16,20,'right','#0f172a',13);o.label('height part 1',[0.45,0.6,BOARD.zp+0.5],12,0,'left',COL.hT,13);o.label('rawNormal: 1.25 long',[0.225,0.3,BOARD.zp+0.5],-12,-6,'right',COL.raw,13);o.label('P',PB,-10,-10,'right');
+    o.pt('st',S,'#334155','<b>The tip of the shadow</b>: 0.75 from P, at the height of P.','shadow tip');o.pt('raw',T,COL.raw,'<b>The tip of rawNormal</b>: 1 above P (the height part) and 1.25 from P (the length of rawNormal), in board units.','rawNormal tip')}
+  if(st===10){for(const pl of [0,1,2]){const ps=[];for(let i=0;i<=72;i++){const t=i/72*2*Math.PI,c=Math.cos(t),s=Math.sin(t);ps.push(add3(PB,pl===0?[c,s,0]:pl===1?[c,0,s]:[0,c,s]))}o.path(ps,'#f9a8d4',1.6,true,1)}
+    const T=add3(PB,RAWC),Nt=add3(PB,NC);o.arrow(PB,T,'#c7d2fe',2.4,2.1);o.arrow(PB,Nt,COL.N,3.6,2.6);
+    o.label('N (0.36, 0.48, 0.80): 1 long',Nt,12,12,'left','#be185d',14);o.label('rawNormal: 1.25 long',T,10,-10,'left',COL.raw,12);o.label('ball of radius 1 around P',add3(PB,[0,0,1]),0,-14,'center','#be185d',12);o.label('P',PB,-10,-10,'right');
+    o.pt('N',Nt,COL.N,'<b>The tip of N</b> = (0.36, 0.48, 0.80) from P: on the ball of radius 1 around P.','N tip');o.pt('raw',T,'#c7d2fe','<b>The tip of rawNormal</b> = (0.45, 0.60, 1): 1.25 from P, outside the ball.','rawNormal tip')}
+}
+const ideaOrb=new Orbit3D($('ideaStage'),$('ideaCv'),{yaw:0,pitch:90,zoom:0.95,scale:112,target:[-1.05,0,0],dy:-46,coord:()=>idea<=1||idea===11||idea===14?'UV (x, y and height)':idea===12?'UV, zoomed in':idea===13?'UV, zoomed in at '+tNow().nm:'board units (not UV)',draw:drawIdea3D});
+viewBar($('ideaBar'),ideaOrb,[['At an angle',-20,30],['Front view',0,0],['Side view',-90,0],['From above',0,90]]);
+/* rawNormal with each walk and its square corner, in the front view and the side view: Step 8 */
+function bothViews(ctx,pt2){const S=96;[[0,378,false],[382,760,true]].forEach(([x0,x1,isY])=>{const sl=isY?BOARD.sy:BOARD.sx,ox=x0+66,G=flatGrid(ctx,ox,160,S,[x0,0,x1,300]),a=f(-sl),wn=isY?'y walk':'x walk',view=isY?'from the side':'from the front';ctx.save();ctx.beginPath();ctx.rect(x0,0,x1-x0,300);ctx.clip();boardLine(ctx,G,sl,x0,x1);ctx.restore();
+      const we=G.P(1,sl),tp=G.P(-sl,1);arrow(ctx,G.ox,G.oy,we[0],we[1],COL.walk,3,11);arrow(ctx,G.ox,G.oy,tp[0],tp[1],COL.raw,3.4,12);square(ctx,G.ox,G.oy,unit2(1,-sl),unit2(-sl,-1),12);
+      plate(ctx,`board units, ${isY?'side':'front'} view · ${isY?'y':'x'} →, height ↑`,x0+6,14,11.5,'left');plate(ctx,`rawNormal, seen ${view}: (${a}, 1)`,tp[0]+8,tp[1]-6,12,'left','#4338ca');plate(ctx,`${wn} looks like (1, ${f(sl)})`,we[0]+8,we[1]+10,12,'left',COL.walk);plate(ctx,isY?'its x part 0.45: not shown':'its y part 0.60: not shown',x0+6,284,11.5,'left','#9a3412');
+      pt2(G.ox,G.oy,'#fff',`<b>P</b>, seen ${view}.`,'P');pt2(tp[0],tp[1],COL.raw,`<b>The tip of rawNormal</b>, seen ${view}: (${a}, 1). rawNormal itself is (0.45, 0.60, 1) in board units from P.`,'rawNormal tip');pt2(we[0],we[1],COL.walk,`<b>The end of the ${wn}</b>, seen ${view}: (1, ${f(sl)}).`,wn+' end')});
+    thin(ctx,380,0,380,300,'#64748b',2);}
+/* the front view (x walk) or side view (y walk), turned by d degrees: Steps 6 and 7 */
+function turnFlat(ctx,pt2,isY,d){const Wc=ctx.canvas.width,sl=isY?BOARD.sy:BOARD.sx,xc=isY?COL.yP:COL.xP,tc=isY?COL.yT:COL.xT,wn=isY?'y walk':'x walk',ax=isY?'y':'x',a=f(Math.abs(sl)),view=isY?'from the side':'from the front',G=flatGrid(ctx,250,160,120);
+    boardLine(ctx,G,sl,0,Wc);plate(ctx,`coordinates: board units, ${isY?'side':'front'} view · ${ax} →, height ↑ · 1 grid square = 1 unit`,8,14,12,'left');axes2D(ctx,650,130,isY?{xl:'y',xc:COL.yP,xt:COL.yT}:{});
+    {const e=G.P(1.6,1.6*sl);plate(ctx,`the board, along the ${wn}`,e[0]+8,e[1]+14,12,'left','#1e40af')}
+    const w=flatTri(ctx,G,1,sl,0,{tags:true,xc,head:11});
+    if(d<90)for(const q of [30,60])if(q<d){const r=rot2([1,sl],q),e=G.P(r[0],r[1]);ctx.save();ctx.globalAlpha=0.5;arrow(ctx,G.ox,G.oy,e[0],e[1],'#94a3b8',1.8,9);ctx.restore()}
+    {const ang=Math.atan2(-sl,1)/DEG;turnArc(ctx,G.ox,G.oy,40,ang,ang-d)}
+    if(d===0||d===90)plate(ctx,`a · ${isY?'toward the bottom':'right'} 1: ${wn}'s ${ax} part 1`,w.H[0]+22,w.H[1]-26,12,'left',tc);plate(ctx,`b · down ${a}: ${wn}'s height part −${a}`,w.pa[0]+12,(w.pa[1]+w.pb[1])/2,12,'left',COL.hT);plate(ctx,`${wn}, seen ${view}: (1, ${f(sl)})`,w.pb[0]+10,w.pb[1]+16,13,'left',COL.walk);
+    pt2(w.pb[0],w.pb[1],COL.walk,`<b>The end of the ${wn}</b>, seen ${view}: (1, ${f(sl)}) in board units from P.`,wn+' end');
+    if(d>0){const t=flatTri(ctx,G,1,sl,d,{tags:true,xc,longCol:d===90?COL.raw:COL.walk,head:11});
+      if(d===90){square(ctx,G.ox,G.oy,unit2(1,-sl),unit2(-sl,-1),12);
+        plate(ctx,"a · up 1: rawNormal's height part 1",t.pa[0]-12,(t.H[1]+t.pa[1])/2,12,'right',COL.hT);plate(ctx,`b · ${isY?'toward the bottom':'right'} ${a}: rawNormal's ${ax} part +${a}`,t.pb[0]+10,t.pb[1]-8,12,'left',tc);plate(ctx,`rawNormal, seen ${view}: (${f(-sl)}, 1)`,t.pb[0]+10,t.pb[1]+18,13,'left','#4338ca');
+        const o=G.P(sl,-1);ctx.save();ctx.globalAlpha=0.6;arrow(ctx,G.ox,G.oy,o[0],o[1],'#6b7280',2.4,10);ctx.restore();plate(ctx,'✕ the other turn: under the board',o[0]+12,o[1]-6,12,'left','#4b5563');
+        pt2(t.pb[0],t.pb[1],COL.raw,`<b>The tip of rawNormal</b>, seen ${view}: (${f(-sl)}, 1) in board units from P.`,'rawNormal tip')}
+      else plate(ctx,`the ${wn}, turned ${d}° of 90°`,G.P(-0.2,1)[0],G.P(0,1)[1],13,'right')}
+    plate(ctx,'P',G.ox-10,G.oy-14,12,'right');pt2(G.ox,G.oy,'#fff',`<b>P</b>, seen ${view}. The walk and rawNormal start here.`,'P')}
+/* the flat picture under the caption: the step's 3D fact in a flat view */
+function drawIdeaFlat(){const stage=$('ideaFlatStage'),cv=$('ideaFlat'),ctx=cv.getContext('2d'),Wc=cv.width;clearPts(stage);ctx.fillStyle='#fff';ctx.fillRect(0,0,Wc,cv.height);const show=idea>=4;stage.hidden=!show;if(!show)return;
+  const pt2=(x,y,c,h,l)=>addPt(stage,x,y,c,h,l,{small:true});
+  if(idea===4){const views=[['View from above',0,90,'x and y','height','(1, 0)'],['Front view',0,0,'x and height','y','(1, −0.45)'],['Side view',-90,0,'y and height','x','(0, −0.45)']],pw=Wc/3,K=62;
+    plate(ctx,'coordinates: board units, counted from P · the same x walk (1, 0, −0.45) in three flat views',6,12,11.5,'left');
+    views.forEach(([title,yaw,pitch,see,hid,looks],k)=>{const x0=k*pw,cx=x0+pw*0.42,cy=128,A=yaw*DEG,B=pitch*DEG,
+      pr=q=>{const X1=q[0]*Math.cos(A)-q[1]*Math.sin(A),Y1=q[0]*Math.sin(A)+q[1]*Math.cos(A),up=q[2]*Math.cos(B)-Y1*Math.sin(B);return[cx+X1*K,cy-up*K]};
+      if(k)thin(ctx,x0,24,x0,300,'#cbd5e1',1.5);
+      const bz=(x,y)=>BOARD.sx*x+BOARD.sy*y,E=1,cs=[[-E,-E],[E,-E],[E,E],[-E,E]].map(([x,y])=>pr([x,y,bz(x,y)]));
+      ctx.beginPath();cs.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle='rgba(219,234,254,0.85)';ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle='#1e40af';ctx.stroke();
+      const P0=pr([0,0,0]),P1=pr([1,0,0]),P2=pr([1,0,-0.45]);
+      if(Math.hypot(P1[0]-P0[0],P1[1]-P0[1])>1)line(ctx,P0[0],P0[1],P1[0],P1[1],COL.xP,3);if(Math.hypot(P2[0]-P1[0],P2[1]-P1[1])>1)line(ctx,P1[0],P1[1],P2[0],P2[1],COL.hP,3);
+      arrow(ctx,P0[0],P0[1],P2[0],P2[1],COL.walk,3,11);ctx.beginPath();ctx.arc(P0[0],P0[1],4.5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle='#111827';ctx.stroke();
+      plate(ctx,title,x0+8,36,12,'left');
+      /* the three directions as drawn in this view */
+      const gx=x0+pw-46,gy=96,L=22;
+      for(const [v,col,tc,name] of [[[1,0,0],COL.xP,COL.xT,'x'],[[0,1,0],COL.yP,COL.yT,'y'],[[0,0,1],COL.hP,COL.hT,'h']]){const q=pr(v),dx=q[0]-cx,dy=q[1]-cy,len=Math.hypot(dx,dy)/K;
+        if(len>0.2){arrow(ctx,gx,gy,gx+dx/K*L,gy+dy/K*L,col,2,7);ctx.font='700 11px -apple-system,"Segoe UI",Roboto,sans-serif';ctx.fillStyle=tc;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name==='h'?'height':name,gx+dx/K*(L+10),gy+dy/K*(L+10))}
+        else{ctx.beginPath();ctx.arc(gx,gy,4.5,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#111827';ctx.stroke()}}
+      plate(ctx,'shows: '+see,x0+8,224,12,'left');plate(ctx,'not shown: '+hid,x0+8,250,11,'left','#9a3412');plate(ctx,'the walk looks like '+looks,x0+8,276,12.5,'left',COL.walk);
+      pt2(P2[0],P2[1],COL.walk,`<b>The end of the x walk</b> in this view: the walk is (1, 0, −0.45) in board units; this view shows ${see}, so it looks like ${looks}.`,'walk end '+(k+1))});
+    return}
+  if(idea===5||idea===6){turnFlat(ctx,pt2,idea===6,turnDeg);return}
+  if(idea===7){bothViews(ctx,pt2);return}
+  if(idea===8){const S=300,G=flatGrid(ctx,220,60,45);plate(ctx,'coordinates: board units, from above · x →, y ↓ · grid lines every 0.15',Wc-8,14,12,'right');
+    const a=[220+0.45*S,60],b=[220+0.45*S,60+0.6*S];line(ctx,220,60,a[0],a[1],COL.xP,3.2);line(ctx,a[0],a[1],b[0],b[1],COL.yP,3.2);line(ctx,220,60,b[0],b[1],'#0f172a',3.6);square(ctx,a[0],a[1],[-1,0],[0,1],13);
+    plate(ctx,'x part 0.45 (3 squares)',(220+a[0])/2,46,12,'center',COL.xT);plate(ctx,'y part 0.60 (4 squares)',a[0]+12,(a[1]+b[1])/2,12,'left',COL.yT);plate(ctx,'shadow 0.75 (5 squares)',(220+b[0])/2-14,(60+b[1])/2+8,13,'right','#0f172a');
+    arrow(ctx,40,214,90,214,COL.xP,2.4,9);plate(ctx,'x',96,214,12,'left',COL.xT);arrow(ctx,40,214,40,264,COL.yP,2.4,9);plate(ctx,'y: down in a view from above',50,276,12,'left',COL.yT);
+    pt2(b[0],b[1],'#334155','<b>The tip of the shadow</b>: 0.45 in x and 0.60 in y from P (as in the 3D picture).','shadow tip');return}
+  if(idea===9){const FT='-apple-system,"Segoe UI",Roboto,sans-serif';plate(ctx,'coordinates: board units · left: the standing triangle · right: one bar per squared number',8,12,11.5,'left');
+    /* left: the standing triangle, 1 = 150 px */
+    const ox=70,oy=262,U=150,sx=ox+0.75*U,ty=oy-U;line(ctx,ox,oy,sx,oy,'#0f172a',3.4);line(ctx,sx,oy,sx,ty,COL.hP,3.2);arrow(ctx,ox,oy,sx,ty,COL.raw,3.4,12);square(ctx,sx,oy,[-1,0],[0,-1],12);
+    plate(ctx,'shadow: 0.75 long',ox+0.375*U,oy+16,12,'center','#0f172a');plate(ctx,'height part 1',sx+8,oy-U/2,12,'left',COL.hT);plate(ctx,'rawNormal: 1.25 long',ox+0.54*U-10,oy-0.72*U,12,'right',COL.raw);
+    plate(ctx,'P',ox-10,oy-2,12,'right');pt2(ox,oy,'#fff','<b>P</b>, seen in this view.','P');pt2(sx,ty,COL.raw,'<b>The tip of rawNormal</b>: shadow 0.75, height part 1; its length is 1.25 (board units).','rawNormal tip');
+    /* right: bars, 1 = 190 px */
+    const bx=330,K=190,rowH=40,top=40,seg=(x,y,v,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,v*K,22);ctx.lineWidth=1;ctx.strokeStyle='#111827';ctx.strokeRect(x,y,v*K,22);return x+v*K};
+    const rows=[['1 · x part² = 0.45² = 0.2025',[[0.2025,COL.xP]]],['2 · y part² = 0.60² = 0.36',[[0.36,COL.yP]]],['3 · shadow² = 0.5625',[[0.2025,COL.xP],[0.36,COL.yP]]],['4 · height part² = 1² = 1',[[1,COL.hP]]],['5 · length² = 1.5625',[[0.2025,COL.xP],[0.36,COL.yP],[1,COL.hP]]]];
+    rows.forEach(([t,parts],i)=>{const y=top+i*rowH;let x=bx;for(const [v,c] of parts)x=seg(x,y,v,c);ctx.font='600 12px '+FT;ctx.fillStyle='#111827';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,x+8,y+11);
+      if(i===2){ctx.lineWidth=2;ctx.strokeStyle='#0f172a';ctx.strokeRect(bx-2,y-2,0.5625*K+4,26)}});
+    ctx.font='600 12px '+FT;ctx.fillStyle='#4338ca';ctx.textAlign='left';ctx.fillText('length of rawNormal = √1.5625 = 1.25: one √, at the end',bx,top+5*rowH+10);
+    return}
+  if(idea===10){flatGrid(ctx,200,268,50);const G={ox:200,oy:268,S:200,P:(u,v)=>[200+u*200,268-v*200]};plate(ctx,'coordinates: board units · along the shadow →, height ↑ · grid every 0.25',Wc-8,14,12,'right');
+    const s=G.P(0.75,0),T=G.P(0.75,1);line(ctx,G.ox,G.oy,s[0],s[1],'#0f172a',3.4);line(ctx,s[0],s[1],T[0],T[1],COL.hP,3.2);square(ctx,s[0],s[1],[-1,0],[0,-1],14);
+    ctx.save();ctx.globalAlpha=0.35;arrow(ctx,G.ox,G.oy,T[0],T[1],COL.raw,3,12);ctx.restore();ctx.strokeStyle='#f9a8d4';ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(G.ox,G.oy,200,Math.PI,0);ctx.stroke();const Np=G.P(0.6,0.8);arrow(ctx,G.ox,G.oy,Np[0],Np[1],COL.N,3.6,13);
+    plate(ctx,'N: shadow 0.60, height part 0.80, 1 long',Np[0]-16,Np[1]-8,13,'right','#be185d');plate(ctx,'circle of radius 1 around P',G.ox+214,G.oy-40,12,'left','#be185d');
+    pt2(Np[0],Np[1],COL.N,'<b>The tip of N</b>: 1 from P, on the circle of radius 1.','N tip');pt2(G.ox,G.oy,'#fff','<b>P</b>, where rawNormal starts.','P');return}
+  if(idea===11){const F=frame(cv,'row',0.5,0.15,0.85,226),c2=drawCut(F,TP),hW=heightAt(0.71,0.5,TP);thin(c2,F.X(0.71),F.base,F.X(0.71),F.Y(hW),'#94a3b8',1.5);
+    plate(c2,'the cut face, seen straight on',10,44,12,'left');plate(c2,'W',F.X(0.71),F.base+18,13,'center');plate(c2,'H',F.X(0.71)+12,F.Y(hW)-14,13,'left');plate(c2,'C (x 0.50)',F.X(0.5),F.base+18,12,'center');plate(c2,'x 0.25',F.X(0.25),F.base+18,11,'center');plate(c2,'x 0.75',F.X(0.75),F.base+44,11,'center');axes2D(c2,28,160);
+    pt2(F.X(0.71),F.base,'#fff','<b>W = (0.71, 0.50)</b> in UV, on the screen line (height 0).','W');pt2(F.X(0.71),F.Y(hW),'#fff',`<b>H</b>: the glass surface above W. Slice in UV: x 0.71, height ${f(hW)}.`,'H');return}
+  if(idea===12){const F=frame(cv,'row',0.5,0.54,0.82,266),c2=drawCut(F,TP,{title:false}),n=normalAt(0.71,0.5,TP),hx=F.X(0.71),hy=F.Y(n.h);
+    const ax=F.X(WC.ax),ay=F.Y(WC.hl),bx=F.X(WC.bx),by=F.Y(WC.hr);thin(c2,ax-(bx-ax)*2.4,ay-(by-ay)*2.4,bx+(bx-ax)*2.4,by+(by-ay)*2.4,'#64748b',2.4);
+    plate(c2,'coordinates: UV · the slice along the line y = 0.50 (Step 12), zoomed in',8,14,12,'left','#3f6212');for(const [nm,x,hh,c] of [['A',WC.ax,WC.hl,COL.A],['B',WC.bx,WC.hr,COL.B]]){line(c2,F.X(x),F.base,F.X(x),F.Y(hh),c,2.4);plate(c2,nm,F.X(x)+(nm==='A'?-10:10),F.base-22,12,nm==='A'?'right':'left');pt2(F.X(x),F.base,c,`<b>${nm} = (${f(x)}, 0.50)</b> in UV; the glass above it has height ${n5(hh)}.`,nm)}c2.strokeStyle='#0f766e';c2.lineWidth=6;c2.lineCap='round';c2.beginPath();for(let i=0;i<=40;i++){const x=WC.ax+i*0.02/40,yy=F.Y(heightAt(x,0.5,TP));i?c2.lineTo(F.X(x),yy):c2.moveTo(F.X(x),yy)}c2.stroke();plate(c2,'the tiny patch: from above A to above B',hx+44,hy-30,12,'left','#0f766e');plate(c2,'straight gray line through the patch ends',hx+44,hy-4,12,'left','#334155');plate(c2,'H',hx-12,hy-14,13,'right');plate(c2,'W',hx,F.base+16,12,'center');
+    pt2(hx,hy,'#fff',`<b>H</b>: the surface above W = (0.71, 0.50); height ${f(n.h)} (UV).`,'H');pt2(hx,F.base,'#fff','<b>W = (0.71, 0.50)</b> in UV, on the screen line (height 0).','W');return}
+  if(idea===13){turnGlassFlat(cv,stage,pt2,turnDeg);return}
+  if(idea===14){const F=frame(cv,'row',0.5,0.10,0.90,232),c2=drawCut(F,TP),U=0.04*F.k;ruler(c2,48,U,'arrow ruler: 1 = 0.04 UV');
+    ROWPX.forEach((x,i)=>{const n=normalAt(x,0.5,TP),c5=chainOf([x,0.5],TP,5),hx=F.X(x),hy=F.Y(n.h);c2.save();c2.globalAlpha=0.32;arrow(c2,hx,hy,hx+n.raw[0]*U,hy-U,COL.raw,2.2,9);c2.restore();arrow(c2,hx,hy,hx+n.N[0]*U,hy-n.N[2]*U,COL.N,i===6?3.6:3,i===6?12:10);
+      tag(c2,String(i+1),hx,F.base+(i%2?44:20),i===6?'#fbcfe8':'#fff');
+      pt2(hx,hy,'#fff',`<b>${i+1}: the surface above (${f(x)}, 0.50)</b> in UV<br>height ${f(n.h)}, slopeX ${f(c5.sx)}, slopeY 0<br>rawNormal (${f(c5.rx)}, 0, 1), length ${f(c5.len)}<br>N = (${f(snap3(c5.nx))}, 0, ${f(snap3(c5.nz))})`,'point '+(i+1))});
+    plate(c2,'flat top: N straight up',F.X(0.5),F.Y(0.1)-56,12,'center');plate(c2,'outside: straight up',F.X(0.86)-8,F.base-20,12,'right');plate(c2,'right rim: N leans right',F.X(0.80),F.Y(0.05)-70,12,'center');plate(c2,'left rim: N leans left',F.X(0.20),F.Y(0.05)-70,12,'center');return}}
+/* one pixel on the line y = 0.50: its slope, rawNormal, length and N, one operation per line, 3 decimals */
+function ideaPanel(){
+  const S=[
+  ()=>({cap:`<b>Step 1 · The flat picture.</b><ul class="capl"><li>This is the usual flat picture.</li><li>The coordinates are <b>UV</b>. (0, 0) is the top-left corner.</li><li>x grows to the right.</li><li>y grows toward the bottom of the picture (Lesson 8.6).</li><li>The violet circle is the glass outline.</li><li>W = (0.71, 0.50) in UV is the traced pixel.</li></ul>`}),
+  ()=>({cap:`<b>Step 2 · A third direction: height.</b><ul class="capl"><li>The 3D view now shows the picture lying flat, at an angle.</li><li>A third direction appears: <b>height</b>, up out of the screen.</li><li>x, y and height are <b>fixed directions</b>:<ul><li>x: toward the right edge of the picture;</li><li>y: toward the bottom edge of the picture;</li><li>height: up.</li></ul></li><li>Q = (0.90, 0.90, 0.35) in UV: straight above the pixel (0.90, 0.90), 0.35 high.</li><li>A point's three numbers say where it is, counted from the screen's corner (0, 0).</li><li>A 3D arrow has three <b>parts</b> (x part, y part, height part): how far it goes in x, in y and in height, from its own start (Step 4).</li><li>The arrow from (0, 0) to Q starts at the corner, so its parts are Q's numbers.</li></ul>`}),
+  ()=>({cap:`<b>Step 3 · A test surface, and the goal.</b><ul class="capl"><li>The blue <b>tilted board</b> is a test surface. It is flat, like a book lying on a slope.</li><li>The board gets lower toward the right and toward the bottom of the picture.</li><li>P is the middle of the board.</li><li><b>The coordinates change here: board units, not UV.</b> 1 board grid square = 1 unit, counted from P.</li><li>The floor and the posts only help you see depth.</li><li><b>Goal:</b> an arrow from P at a square corner (90°) to the board. We call it <b>rawNormal</b>. It is drawn faint, with “?”.</li><li>Straight up (✕) is not at a square corner to a tilted board.</li><li>Why a board? The glass rim is curved, so its steepness changes from point to point.</li><li>The board has one steepness as x grows and one as y grows, everywhere.</li><li>Steps 12–15 go back to the glass.</li></ul>`}),
+  ()=>({cap:`<b>Step 4 · Two walks on the board.</b><ul class="capl"><li>A walk uses the same x, y and height. It says how much each one changes, from the walk's start to its end.</li><li>The x direction is always level, parallel to the floor. The board is not.</li><li>So the x walk is tilted: x part 1, height part −0.45 (minus: down). Its name only says that x grows by 1.</li><li>From P, walk 1 in x on the board. The height falls by 0.45.</li><li>So slopeX = ${KN('−0.45')} ÷ ${KN('1')} = −0.45. The x walk is (1, 0, −0.45): 1 to the right, 0 toward the bottom, 0.45 down.</li><li>From P, walk 1 in y on the board. The height falls by 0.60.</li><li>So slopeY = ${KN('−0.60')} ÷ ${KN('1')} = −0.60. The y walk is (0, 1, −0.60): 0 to the right, 1 toward the bottom, 0.60 down.</li><li>Each walk is drawn as a staircase of its parts:<ul><li>x part (lime) or y part (orange): level, at P's height, in the air above the board;</li><li>height part (sky blue): straight down to the board.</li></ul></li><li>From P₂ the x walk also falls 0.45. From P₃ the y walk also falls 0.60.</li><li>So the board has these two slopes at every point.</li></ul>`}),
+  ()=>({cap:`<b>Step 5 · One walk, three views.</b><ul class="capl"><li>The x walk is (1, 0, −0.45) in board units:<ul><li>x grows by 1;</li><li>y stays 0;</li><li>height falls by 0.45.</li></ul></li><li>The small pictures below show the same walk in three flat views.</li><li>Each flat view shows two of the three directions:<ul><li>view from above: x and y;</li><li>front view: x and height;</li><li>side view: y and height.</li></ul></li><li>So each view shows two of the walk's three parts.</li><li>Steps 6–8 use the front view and the side view.</li></ul>`}),
+  ()=>({cap:`<b>Step 6 · Front view: find the x part of rawNormal.</b><ul class="capl"><li>The picture below is the front view: x and height (Step 5). The x walk looks like (1, −0.45).</li><li>rawNormal must stand at a square corner to the x walk.</li><li>So turn the x walk by 90° around P, against the clock. Move the <b>turn</b> slider.</li><li>Only the flat picture below shows the turn. The 3D picture shows its result.</li><li>A turn changes directions. A turn does not change lengths.</li><li>The x walk is the long side of a right triangle. Its two shorter sides, a and b, are its legs.</li><li>Leg a: right 1 becomes up 1. That is rawNormal's height part: <b>1</b>.</li><li>Leg b: down 0.45 becomes right 0.45. That is rawNormal's x part: <b>0.45</b>.</li><li>Why did the sign change?<ul><li>Before the turn, leg b is the x walk's height part. Down is minus: −0.45.</li><li>After the turn, leg b is rawNormal's x part. Right is plus: +0.45.</li></ul></li><li>So <b>rawNormal's x part = −slopeX</b> = −(${KN('−0.45')}) = 0.45. rawNormal, seen from the front: <b>(0.45, 1)</b>.</li><li>Check: the board falls toward the right, and rawNormal leans right. It leans downhill.</li></ul>`}),
+  ()=>({cap:`<b>Step 7 · Side view: find the y part of rawNormal.</b><ul class="capl"><li>The picture below is the side view: y and height (Step 5). The y walk looks like (1, −0.60).</li><li>rawNormal must also stand at a square corner to the y walk.</li><li>So turn the y walk by 90° around P, against the clock. Move the <b>turn</b> slider.</li><li>Only the flat picture below shows the turn. The 3D picture shows its result.</li><li>Leg a: 1 toward the bottom of the picture becomes up 1. rawNormal's height part is <b>1</b> again.</li><li>Leg b: down 0.60 becomes 0.60 toward the bottom of the picture. That is rawNormal's y part: <b>0.60</b>.</li><li>The sign changes for the same reason:<ul><li>before the turn, leg b is the y walk's height part. Down is minus: −0.60;</li><li>after the turn, leg b is rawNormal's y part. Toward the bottom of the picture is plus: +0.60.</li></ul></li><li>So <b>rawNormal's y part = −slopeY</b> = −(${KN('−0.60')}) = 0.60. rawNormal, seen from the side: <b>(0.60, 1)</b>.</li><li>Check: the board falls toward the bottom of the picture, and rawNormal leans that way. Downhill again.</li></ul>`}),
+  ()=>({cap:`<b>Step 8 · All three parts: rawNormal.</b><ul class="capl"><li>Step 6 gave the x part 0.45. Step 7 gave the y part 0.60. Both gave the height part 1.</li><li>The turns are finished. From here on, every 3D picture shows only their result.</li><li>So <b>rawNormal = (0.45, 0.60, 1)</b>. The three colored lines are its parts.</li><li>Below: rawNormal in both views, each with its walk and its square corner.</li><li>The hidden part does not change the corner: y is at a square corner to the x walk.</li><li>Likewise, x is at a square corner to the y walk.</li><li>So rawNormal stands at a square corner to two walks on the board, in two directions.</li><li>Then rawNormal stands at a square corner to the whole board: the goal of Step 3.</li><li>In general: <b>rawNormal = (−slopeX, −slopeY, 1)</b>. “Raw” means: its length is not fixed yet.</li><li>Why the height part? Without it, rawNormal would lie flat: (0.45, 0.60, 0). Steps 10 and 11 use the 1.</li><li>The height part 1 comes from a <b>chosen</b> number: each walk goes 1 in x or in y (leg a, Steps 6–7). <button class="info" data-tip="chosen1" aria-label="What another choice gives">ⓘ</button></li></ul>`}),
+  ()=>({cap:`<b>Step 9 · Its length, part 1: the shadow.</b><ul class="capl"><li>Light comes from straight above.</li><li>rawNormal throws a <b>shadow</b> (dark line) on the level plane through P.</li><li>The shadow keeps the x part 0.45 and the y part 0.60.</li><li>The shadow has no height part. Step 10 uses the height part.</li><li>0.45 and 0.60 are the legs of a flat right triangle (below).</li><li>Lesson 9.1 gives the long side of that triangle, the shadow: <b>0.75</b>. <button class="info" data-tip="shadowCalc" aria-label="The calculation of the shadow">ⓘ</button></li></ul>`}),
+  ()=>({cap:`<b>Step 10 · Its length, part 2: stand it up.</b><ul class="capl"><li>A second right triangle stands on the shadow. Its legs: the shadow and the height part 1.</li><li>Its long side is rawNormal. Lesson 9.1: length² = shadow² + height part².</li><li>Step 9 found the shadow: shadow² = 0.5625 (bar 3 below).</li><li>The height part is used here: height part² = ${KN('1')} × ${KN('1')} = 1.</li><li>So put 0.5625 and 1 in directly: length² = ${KN('0.5625')} + 1 = 1.5625.</li><li>length = √1.5625 = <b>1.25</b>.</li><li>rawNormal did not change: it is still (0.45, 0.60, 1). Compare two lines of the triangle:<ul><li>height part 1, the straight-up line: the tip of rawNormal is 1 board unit above P.</li><li>length 1.25, the slanted arrow: the tip of rawNormal is 1.25 board units from P.</li></ul></li><li>The bars below show the same sums. Bar 5 has three pieces: x part², y part² and height part².</li><li>So: length = <b>√(x part² + y part² + height part²)</b>: add three squares, then take one √.</li></ul>`}),
+  ()=>({cap:`<b>Step 11 · Make it 1 long: N.</b><ul class="capl"><li>Only the direction of rawNormal matters. The direction says which way the board faces.</li><li>So we make the arrow 1 long: divide each part of rawNormal by the length of rawNormal, 1.25:<ul><li>x part: ${KN('0.45')} ÷ ${KN('1.25')} = 0.36;</li><li>y part: ${KN('0.60')} ÷ ${KN('1.25')} = 0.48;</li><li>height part: ${KN('1')} ÷ ${KN('1.25')} = 0.80.</li></ul></li><li>Lesson 9.10 divided the same way: <code>dir = p / length(p)</code>.</li><li><b>N = (0.36, 0.48, 0.80)</b>. N points the same way as rawNormal.</li><li>N is the <b>unit normal</b>. “Unit” means 1 long.</li><li>The tip of N lies on the ball of radius 1 around P (three pink circles).</li><li>Why length 1? Lessons 10.4–10.40 compare two directions. A longer arrow would count as “more”.</li></ul>`}),
+  ()=>({cap:`<b>Step 12 · Back to the glass: slice it along one line.</b><ul class="capl"><li><b>The coordinates change here: from board units to UV.</b></li><li>The lime line on the screen is the <b>line y = 0.50</b>. It runs through C and through W.</li><li>Cut the glass straight down along the lime line, like a cake.</li><li>Take away the front half: the half toward the bottom of the picture.</li><li>The <b>cut face</b> stays. It is the violet face in the 3D picture.</li><li>The picture below shows the cut face straight on: the <b>slice</b> along the line y = 0.50.</li><li>A slice shows x (right) and height (up), both in UV. So a slice is a front view (Step 5).</li><li>W = (0.71, 0.50) lies on the line. H is the glass surface above W.</li></ul>`}),
+  ()=>({cap:`<b>Step 13 · Near H, the glass is almost a small board.</b><ul class="capl"><li>Coordinates: UV, zoomed in around H.</li><li>The rim is curved. So its slopes change from pixel to pixel.</li><li>Look only near H. From above A to above B the rim is almost straight (below).</li><li>From above D to above E it is almost straight too.</li><li>So near H the glass is almost a small tilted board (blue, in the 3D picture).</li><li>That small board has W's own two slopes:<ul><li>slopeX, from A to B (Lesson 10.2);</li><li>slopeY, from D to E.</li></ul></li><li>So Steps 4–11 work at H, with W's slopes in place of −0.45 and −0.60.</li><li>Section 2 does this with every number.</li></ul>`}),
+  STEP14,
+  ()=>({cap:`<b>Step 15 · Every pixel has its own small board.</b><ul class="capl"><li>So every pixel has its own two slopes and its own N.</li><li>3D picture: N at many pixels (gray arrows, 0.06 UV long); pink: N at W.</li><li>Below: the nine pixels 1 to 9 on the line y = 0.50. On this line D and E are mirror images, so slopeY = 0.</li><li>Flat top and screen outside: both slopes are 0. N = (0, 0, 1), straight up.</li><li>Right rim: the surface falls toward the right, so N leans right. <button class="info" data-tip="rimPush" aria-label="N on the rim, seen from above">ⓘ</button></li><li>Left rim: the surface rises toward the right, so N leans left, downhill (Step 14, M).</li><li>Faint arrows: rawNormal. A steeper rim gives a longer rawNormal.</li><li>Pink arrows: N, always 1 long. Where the rim is steeper, N leans further from straight up:<ul><li>more x part (or y part), sideways;</li><li>less height part, up. <button class="info" data-tip="steepParts" aria-label="Why a steeper rim gives more x part and less height part">ⓘ</button></li></ul></li></ul>`}),
+  ][idea]();
+  $('turnCtl').hidden=$('turnHint').hidden=!(idea===5||idea===6||idea===13);$('caseCtl').hidden=idea!==13;
+  $('turnHint').textContent=idea===13?'Drag from 0° to 90° and watch the x walk turn around S, in the picture below.':'Drag from 0° to 90° and watch the walk turn around P, in the picture below.';
+  $('ideaCap').innerHTML=S.cap+`<div style="margin-top:8px;color:#6b7280;font-size:13.5px">Step ${idea+1} of ${IDEA_N}</div>`;bindTips($('ideaCap'));
+  [...$('ideaDots').children].forEach((b,i)=>b.classList.toggle('on',i===idea));$('ideaPrev').disabled=idea===0;$('ideaNext').disabled=idea===IDEA_N-1;
+  drawIdeaFlat();
+}
+function goIdea(i){const was=idea;idea=i;turnDeg=90;$('turnRange').value=90;$('turnV').textContent='90°';ideaPanel();const c=IDEA_CAM[i];ideaOrb.home={yaw:c[0],pitch:c[1],zoom:c[2],target:[...c[3]]};
+  /* the page turns the view only between Step 1 (from above) and Step 2 (the tilt that Step 2 explains); after that a turned view stays as the learner left it */
+  if(i===0||was===0)ideaOrb.setView(c[0],c[1],c[2],c[3]);else{if(ideaOrb.anim){ideaOrb.yaw=c[0];ideaOrb.pitch=c[1]}ideaOrb.anim=null;ideaOrb.zoom=c[2];ideaOrb.target=[...c[3]];ideaOrb.render()}}
+
+function drawSlopeDef(){const cv=$('slopeDef'),ctx=cv.getContext('2d'),x0=0.61,y0=0.40,k=300/0.2,img=ctx.createImageData(300,300),D=img.data;
+  for(let j=0;j<300;j++)for(let i=0;i<300;i++){const g=heightAt(x0+(i+0.5)/k,y0+(j+0.5)/k,TP)/TP.bev,o=(j*300+i)*4;D[o]=D[o+1]=D[o+2]=Math.round(g*255);D[o+3]=255}ctx.putImageData(img,0,0);
+  const X=u=>(u-x0)*k,Y=v=>(v-y0)*k;ctx.save();ctx.beginPath();ctx.rect(0,0,300,300);ctx.clip();ring(ctx,X(0.5),Y(0.5),RAD*k,COL.glass,2);ctx.restore();line(ctx,0,Y(0.5),300,Y(0.5),COL.row,2.2);line(ctx,X(0.71),0,X(0.71),300,COL.col,2.2);
+  const stage=$('slopeDefStage');clearPts(stage);
+  for(const [n,u,v,c,dx,dy] of [['A',0.70,0.5,COL.A,-10,-14],['B',0.72,0.5,COL.B,10,-14],['D',0.71,0.49,COL.D,12,-22],['E',0.71,0.51,COL.E,12,8],['W',0.71,0.5,'#fff',-14,18]]){addPt(stage,X(u),Y(v),c,`<b>${n} = ${pt(u,v)}</b>, UV from the top-left, y down<br>height ${f(heightAt(u,v,TP))} (Lesson 10.1)`,n,{small:true});plate(ctx,n,X(u)+dx,Y(v)+dy,13,dx<0?'right':'left')}
+  plate(ctx,'top of the picture ↑',150,14,12,'center');plate(ctx,'coordinates: UV, from above',8,286,12,'left')}
+
+
+/* ================= Section 2 card pictures in 3D (coordinates UV) ================= */
+const CARD3D={};
+function cardScene(o,opt){const P=TP,w=WP,hW=heightAt(w[0],w[1],P),X0=0.66,X1=0.76,Y0=0.45,Y1=0.55;
+  /* a small piece of the screen around W, and the glass surface along the two lines through W (coordinates UV) */
+  o.poly([[X0,Y0,0],[X1,Y0,0],[X1,Y1,0],[X0,Y1,0]],'rgba(241,245,249,0.95)','#94a3b8',1.2,-3);
+  for(let i=1;i<10;i++){const g=X0+i*0.01;o.seg([g,Y0,0],[g,Y1,0],'#e2e8f0',1,true,-2.5);const h=Y0+i*0.01;o.seg([X0,h,0],[X1,h,0],'#e2e8f0',1,true,-2.5)}
+  o.seg([X0,0.5,0],[X1,0.5,0],COL.row,2,false,-1);o.seg([0.71,Y0,0],[0.71,Y1,0],COL.col,2,false,-1);
+  const rs=[],cs=[];for(let i=0;i<=80;i++){const x=X0+i*(X1-X0)/80;rs.push([x,0.5,heightAt(x,0.5,P)]);const y=Y0+i*(Y1-Y0)/80;cs.push([0.71,y,heightAt(0.71,y,P)])}
+  o.path(rs,COL.row,3,false,1.2);o.path(cs,COL.col,3,false,1.2);
+  if(opt.surfLabels!==false){o.label('glass surface along y = 0.50',rs[4],-8,-4,'right','#3f6212',11);o.label('glass surface along x = 0.71',cs[2],-8,-14,'right','#9a3412',11)}
+  if(opt.floorLabels!==false){o.label('floor: the screen, x 0.66–0.76, y 0.45–0.55 (grid every 0.01)',[X1,Y1,0],-4,16,'right','#64748b',10.5);
+  o.label('← C is 0.21 to the left (outside this picture)',[X0,Y0,0],0,-12,'left','#7e22ce',10.5)}
+  const H=[w[0],w[1],hW];o.seg([w[0],w[1],0],H,'#94a3b8',1.4,true,1.4);o.dot([w[0],w[1],0],'#fff',4.5);o.dot(H,'#fff',4.5);o.label('W',[w[0],w[1],0],opt.wOff?opt.wOff[0]:10,opt.wOff?opt.wOff[1]:10,'left',COL.ink,11);o.label('H',H,-10,-8,'right',COL.ink,11);
+  o.pt('W',[w[0],w[1],0],'#fff','<b>W = (0.71, 0.50)</b> in UV, on the screen (height 0).','W');o.pt('H',H,'#fff',`<b>H = (0.71, 0.50, ${f(hW)})</b> in UV: the glass surface above W.`,'H');
+  return{w,H,hW}}
+function post(o,u,v,col,name){const h=heightAt(u,v,TP),top=[u,v,h];o.seg([u,v,0],top,col,3,false,2);o.dot([u,v,0],col,4);o.dot(top,col,4);
+  o.pt(name,[u,v,0],col,`<b>${name} = ${pt(u,v)}</b> in UV, on the screen<br>the glass above it has height ${f(h)} (Lesson 10.1)`,name);return top}
+function mkCard(id,o){if(CARD3D[id])return CARD3D[id];const orb=new Orbit3D($(id+'Stage'),$(id),Object.assign({yaw:-30,pitch:30,scale:3400,target:[0.71,0.5,0.04],dx:110,dy:-4,coord:'UV (x, y and height)'},o));CARD3D[id]=orb;return orb}
+function cardViews(){
+  mkCard('c1',{draw:o=>{cardScene(o,{});
+    for(const [n,u,v,c,dx,dy] of [['A',0.70,0.5,COL.A,-12,4],['B',0.72,0.5,COL.B,12,4],['D',0.71,0.49,COL.D,8,-10],['E',0.71,0.51,COL.E,-8,14]]){const h=heightAt(u,v,TP);o.seg([u,v,0],[u,v,h],c,1.6,true,1.5);o.dot([u,v,h],c,4);o.dot([u,v,0],c,5);o.pt(n,[u,v,0],c,`<b>${n} = ${pt(u,v)}</b> in UV: one step (0.01) from W`,n);o.label(n,[u,v,0],dx,dy,dx<0?'right':'left',COL.ink,12)}o.label('drag to turn',[0.76,0.45,0],0,-10,'right','#64748b',10)}}).render();
+  mkCard('c2',{draw:o=>{cardScene(o,{});const a=post(o,0.70,0.5,COL.A,'A'),b=post(o,0.72,0.5,COL.B,'B');o.seg(a,b,'#334155',2.6,false,2.5);
+    o.label(`hLeft ${n5(WC.hl)} above A`,a,-12,26,'right',COL.A,12);o.label(`hRight ${n5(WC.hr)} above B`,b,10,-4,'left','#92400e',12);o.label('from above A to above B: x grows 0.02, height falls 0.01519',b,14,26,'left','#334155',11)}}).render();
+  mkCard('c3',{draw:o=>{cardScene(o,{});const d=post(o,0.71,0.49,COL.D,'D'),e=post(o,0.71,0.51,COL.E,'E');o.seg(d,e,'#334155',2.6,false,2.5);
+    o.label(`hD ${n5(WC.hd)} above D`,d,10,-12,'left','#0f766e',12);o.label(`hE ${n5(WC.he)} above E`,e,-26,10,'right','#be123c',12);o.label('from above D to above E: level (same heights)',e,16,30,'left','#334155',11);
+    o.label('near W this line stays on the rim',[0.71,0.55,0],8,14,'left','#7e22ce',11)}}).render();
+  mkCard('c4',{yaw:25,pitch:25,dy:46,draw:o=>{const front=Math.abs(o.yaw)<5&&Math.abs(o.pitch)<5,side=Math.abs(o.yaw+90)<5&&Math.abs(o.pitch)<5,flat=front||side;
+    const r=cardScene(o,{surfLabels:false,floorLabels:!flat,wOff:[10,-12]}),H=r.H,L=0.03,rn=add3(H,[L*WC.rx,0,L]),xp=add3(H,[L*WC.rx,0,0]),up=nrm3([WC.rx,0,1]),G='#15803d',OR='#c2410c';
+    o.seg(H,xp,COL.xP,3,false,2);o.seg(xp,rn,COL.hP,3,false,2);o.arrow(H,rn,COL.raw,3.4,2.4);
+    if(!side)o.corner(H,nrm3([1,0,-WC.rx]),up,0.007,G);if(!front)o.corner(H,[0,1,0],up,0.007,OR);
+    o.label(front?`rawNormal ${RNW}, seen from the front: (${n5(WC.rx)}, 1)`:side?`rawNormal ${RNW}, seen from the side: (0, 1)`:`rawNormal ${RNW}`,rn,10,-8,'left','#4338ca',12);
+    if(!side)o.label(`x part ${n5(WC.rx)}`,add3(H,[L*WC.rx/2,0,0]),0,14,'center',COL.xT,11);o.label('height part 1',add3(H,[L*WC.rx,0,L/2]),10,0,'left',COL.hT,11);
+    if(!flat)o.label('y part 0: it does not go toward the bottom',H,-14,-26,'right','#475569',11);
+    if(front){o.label('square corner with the green curve',H,16,40,'left',G,11.5);o.label('green: the glass along the line y = 0.50',[0.735,0.5,heightAt(0.735,0.5,TP)],12,0,'left',G,11)}
+    else if(side){o.label('square corner with the orange curve',H,-16,-26,'right',OR,11.5);o.label('orange: the glass along the line x = 0.71, level at H',[0.71,0.545,heightAt(0.71,0.545,TP)],0,28,'right',OR,11)}
+    else{o.label('glass surface along y = 0.50',[0.665,0.5,heightAt(0.665,0.5,TP)],-8,-4,'right','#3f6212',11);o.label('glass surface along x = 0.71',[0.71,0.545,heightAt(0.71,0.545,TP)],-10,0,'right','#9a3412',11);o.label('square corner with the green curve',add3(H,[0.004,0,-0.004]),14,36,'left',G,11);o.label('square corner with the orange curve',add3(H,[0,0.004,0]),-16,30,'right',OR,11)}
+    o.label('arrow ruler: 1 = 0.03 UV',flat?H:[0.76,0.45,0],flat?-70:0,flat?-60:-10,'right','#334155',11);
+    o.pt('rn',rn,COL.raw,`<b>The tip of rawNormal</b> ${RNW}, drawn from H with 1 = 0.03 UV: ${n5(WC.rx)} to the right, 0 toward the bottom of the picture, 1 up.`,'rawNormal tip')}}).render();
+  mkCard('c5',{dy:46,draw:o=>{const r=cardScene(o,{surfLabels:false}),H=r.H,L=0.03,rn=add3(H,[L*WC.rx,0,L]),N=add3(H,[L*WN[0],0,L*WN[2]]);
+    const ps=[];for(let i=0;i<=96;i++){const t=i/96*2*Math.PI;ps.push(add3(H,[L*Math.cos(t),0,L*Math.sin(t)]))}o.path(ps,'#f472b6',1.8,true,1.8);
+    o.seg(H,add3(H,[L*WC.rx,0,0]),'#0f172a',3.4,false,2);o.seg(add3(H,[L*WC.rx,0,0]),rn,COL.hP,3,false,2);o.arrow(H,rn,COL.raw,3,2.3);o.arrow(H,N,COL.N,3.6,2.5);
+    o.label(`rawNormal ${RNW}: ${f(WC.len)} long`,rn,10,-10,'left','#4338ca',12);o.label(`N = ${NW}: 1 long, on the circle`,N,-30,8,'right','#be185d',12);o.label('circle of radius 1 around H, in the plane y = 0.50',add3(H,[-L,0,0]),-4,34,'right','#be185d',11);
+    o.label(`shadow ${n5(WC.rx)} = the x part`,add3(H,[L*WC.rx,0,0]),12,14,'left','#0f172a',11);o.label('height part 1',add3(H,[L*WC.rx,0,L/2]),10,0,'left',COL.hT,11);o.label('arrow ruler: 1 = 0.03 UV',[0.76,0.45,0],0,-10,'right','#334155',11);
+    o.pt('N',N,COL.N,`<b>The tip of N</b> ${NW}, drawn from H with 1 = 0.03 UV: on the circle of radius 1.`,'N tip');o.pt('rn',rn,COL.raw,`<b>The tip of rawNormal</b> ${RNW}: ${f(WC.len)} from H.`,'rawNormal tip')}}).render();
+}
+/* ================= Section 2: the traced cards ================= */
+function cardCanvas(id){return`<div class="stage" id="${id}Stage"><canvas id="${id}" width="700" height="400"></canvas></div>`}
+function buildCards(){
+  const ch=WC,G=ch.G,Tx=new Trace(5);
+  const pairHtml=g=>`<div class="lines twocol">${g.pair.map(([n,L,out,h])=>`<div class="col"><div><b>${n} = ${n==='A'?'(0.70, 0.50)':n==='B'?'(0.72, 0.50)':n==='D'?'(0.71, 0.49)':'(0.71, 0.51)'}</b></div>${L.map(s=>`<div>${s}</div>`).join('')}<div><b>${out} = ${n5(h)}</b></div></div>`).join('')}</div>`;
+  const cards=[
+    {id:'c1',t:'1 · The four neighbors',why:'Two neighbors on the line y = 0.50 (Lesson 10.2) and two on the line x = 0.71 (new), each one step from W.',html:`<div class="lines">${G[0].lines.join('\n')}</div>`,out:'Used by the four height calculations.'},
+    {id:'c2',t:'2 · slopeX, as in Lesson 10.2',why:'The posts above A and B are their heights, from the recipe of Lesson 10.1; open ⓘ for the chains.',html:`<div class="lines">hLeft = ${n5(ch.hl)} <button class="info" data-tipfn="h:0.70">ⓘ</button>   hRight = ${n5(ch.hr)} <button class="info" data-tipfn="h:0.72">ⓘ</button>\n${G[3].lines.join('\n')}</div>`,out:'slopeX = −0.7595: the height falls to the right. Used by the x part of rawNormal.'},
+    {id:'c3',t:'3 · slopeY, new',why:'D and E lie on the orange line x = 0.71, one step above and below W. That line passes 0.21 from C, so near W it stays on the rim. D and E have the same p.x and opposite p.y: the same distance from C, so the same height.',html:pairHtml(G[2])+`<div class="lines">${G[4].lines.join('\n')}</div>`,out:'slopeY = 0: along the line x = 0.71 the surface is level at W. Used by the y part of rawNormal.',isNew:true},
+    {id:'c4',t:'4 · rawNormal, new',why:'<ul class="capl"><li>Coordinates: UV (x, y and height). rawNormal starts at H, the glass above W.</li><li>The recipe comes from Section 1, Step 8, after the turns: rawNormal = (−slopeX, −slopeY, 1). This picture shows only the result. Here we only put in the numbers:<ul><li>x part = −slopeX = −(<span class="kn">−0.7595</span>) = 0.7595.</li><li>y part = −slopeY = −(<span class="kn">0</span>) = 0.</li><li>height part = 1: chosen, always 1 (Section 1, Step 8).</li></ul></li><li>The picture checks the result. Use the buttons under it:<ul><li><b>Front view</b> (x and height): rawNormal makes a square corner with the green glass curve, along the line y = 0.50.</li><li><b>Side view</b> (y and height): rawNormal points straight up, because its y part is 0. The orange glass curve, along the line x = 0.71, is level at H. Again a square corner.</li></ul></li><li>A square corner with the glass in both directions: that is what a normal is.</li></ul>',html:`<div class="lines">${G[5].lines.join('\n')}</div>`,out:'rawNormal = (0.7595, 0, 1): x part 0.7595, y part 0, height part 1. Used by normalLength.',isNew:true,bar:true},
+    {id:'c5',t:'5 · normalLength and N, new',why:'<ul class="capl"><li>Coordinates: UV (x, y and height). The arrows start at H. 1 = 0.03 UV (the arrow ruler).</li><li>The length of rawNormal, as in Section 1, Steps 9–10:<ul><li>First the shadow: the part of rawNormal flat on the floor, made of its x part and y part. Here the y part is 0, so the shadow is just the x part: 0.7595 long.</li><li>Then the length: the shadow and the height part meet at a square corner. length² = shadow² + height part² = <span class="kn">0.57684025</span> + <span class="kn">1</span> = 1.57684025, so the length is 1.25572.</li></ul></li><li>Then N, as in Section 1, Step 11: each part ÷ the length.</li><li>N is 1 long: its tip lies on the pink circle of radius 1 around H.</li></ul>',html:`<div class="lines">${G[6].lines.join('\n')}\n${G[7].lines.join('\n')}\nRounded to 3 decimals: N = ${NW}</div>`,out:'N = (0.605, 0, 0.796): 1 long, leaning up more than right. Lessons 10.4–10.47 use N.',isNew:true},
+  ];
+  $('traceCards').innerHTML=cards.map(c=>`<div class="card${c.isNew?' new':''}"><h3>${c.t}</h3>${cardCanvas(c.id)}${c.bar?`<div class="viewbar" id="${c.id}Bar"></div>`:''}${c.why.startsWith('<ul')?c.why:`<p class="why">${c.why}</p>`}${c.html}<p class="out"><b>Result:</b> ${c.out}</p></div>`).join('');
+  bindTips($('traceCards'));
+  // card pictures: cards 1-5 are turnable 3D views around W, coordinates UV
+  cardViews();
+  viewBar($('c4Bar'),CARD3D.c4,[['At an angle',25,25],['Front view',0,0],['Side view',-90,0]]);
+}
+
+
+/* the number lines of × 0.5 + 0.5, drawn once, shown inside a tooltip */
+let rangeImg=null;
+function rangePicture(){if(rangeImg)return rangeImg;
+const cv=document.createElement('canvas');cv.width=700;cv.height=472;const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,700,472);const X=v=>40+(v+1)*200,DR='#7f1d1d';
+    const dotM=(x,y,k)=>{const r=6.5;if(k===3){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.6;ctx.strokeStyle=DR;ctx.stroke();return}
+      const cols=[['#dc2626'],['#2563eb'],['#16a34a']][k];cols.forEach((c,q)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,Math.PI/2+q*2*Math.PI/cols.length,Math.PI/2+(q+1)*2*Math.PI/cols.length);ctx.closePath();ctx.fillStyle=c;ctx.fill()});ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='#111827';ctx.stroke()};
+    plate(ctx,'number lines: values, not places on the screen (not UV)',8,16,12,'left');
+    plate(ctx,'values on line 1 → line 2 → line 3:',8,42,11.5,'left');
+    const MK=[['W x part: 0.605 → 0.3025 → 0.8025',[0.605,0.3025,0.8025],['0.605','0.3025','0.8025'],'#991b1b'],['W height part: 0.796 → 0.398 → 0.898',[0.796,0.398,0.898],['0.796','0.398','0.898'],'#1d4ed8'],['W y part: 0 → 0 → 0.50',[0,0,0.5],['0','0','0.50'],'#15803d'],['left rim (0.29, 0.50) in UV, x part: −0.605 → −0.3025 → 0.1975',[-0.605,-0.3025,0.1975],['−0.605','−0.3025','0.1975'],DR]];
+    MK.forEach(([t],k)=>{dotM(18,64+22*k,k);plate(ctx,t,30,64+22*k,11.5,'left',MK[k][3])});
+    const LY=[177,252,327],RG=[[-1,1],[-0.5,0.5],[0,1]],HD=['1 · a part of N: −1 to 1','2 · × 0.5: −0.5 to 0.5','3 · + 0.5: 0 to 1, fits a channel'];
+    ctx.fillStyle='rgba(254,240,138,0.55)';ctx.fillRect(X(0),150,X(1)-X(0),197);ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='#ca8a04';ctx.lineWidth=1.5;ctx.strokeRect(X(0),150,X(1)-X(0),197);ctx.restore();
+    ctx.save();ctx.setLineDash([2,4]);for(const v of [-1,-0.5,0,0.5,1])thin(ctx,X(v),154,X(v),344,'#cbd5e1',1.2);ctx.restore();
+    ctx.save();ctx.setLineDash([5,5]);for(const e of [0,1])for(let k=0;k<2;k++)thin(ctx,X(RG[k][e]),LY[k],X(RG[k+1][e]),LY[k+1],'#64748b',1.6);ctx.restore();
+    LY.forEach((y,k)=>{thin(ctx,X(-1),y,X(1),y,'#d1d5db',1.5);thin(ctx,X(RG[k][0]),y,X(RG[k][1]),y,'#334155',5);for(const e of RG[k])thin(ctx,X(e),y-9,X(e),y+9,'#334155',2.4);plate(ctx,HD[k],470,y,12,'left')});
+    MK.forEach(([t,vals,labs,c],m)=>vals.forEach((v,k)=>{dotM(X(v),LY[k],m);plate(ctx,labs[k],X(v),LY[k]+(((k===2)!==(m===1))?17:-17),11,'center',c)}));
+    for(const [v,l] of [[-1,'−1'],[-0.5,'−0.5'],[0,'0'],[0.5,'0.5'],[1,'1']])plate(ctx,l,X(v),364,11,'center');
+    plate(ctx,'yellow zone: what a color channel holds, 0 (none) to 1 (full)',X(0.5),388,11.5,'center','#854d0e');plate(ctx,'dashed: where −1 and 1 go',470,364,11.5,'left','#475569');
+    [['W stores','(0.8025, 0.50, 0.898)',[0.8025,0.5,0.898]],['left rim stores','(0.1975, 0.50, 0.898)',[0.1975,0.5,0.898]],['the flat top stores','(0.50, 0.50, 1)',[0.5,0.5,1]]].forEach(([a,b,c],k)=>{const x0=10+k*232;ctx.fillStyle=css(c);ctx.fillRect(x0,414,56,48);ctx.strokeStyle='#111827';ctx.lineWidth=1.2;ctx.strokeRect(x0,414,56,48);plate(ctx,a,x0+64,426,11.5,'left');plate(ctx,b,x0+64,450,11.5,'left')})
+  rangeImg=cv.toDataURL();return rangeImg}
+
+/* ================= Section 2: how to read the normal colors ================= */
+const CGPTS=[['1',0.71,0.50],['2',0.6485,0.6485],['3',0.50,0.71],['4',0.3515,0.6485],['5',0.29,0.50],['6',0.3515,0.3515],['7',0.50,0.29],['8',0.6485,0.3515],['9',0.50,0.50],['10',0.85,0.50]];
+const CG={w:[0.71,0.5]},CGM=440,cgR3=v=>Math.round(v*1000)/1000;
+let cgImg=null;
+const cgCh=n=>{const m=R12(n*0.5),c=R12(m+0.5);return[`${KN(n<0?'('+f(n)+')':f(n))} × ${KN('0.5')} = ${f(m)}<br>${f(m)} + ${KN('0.5')} = ${f(c)}`,c]};
+const cgN=(u,v)=>{const ch=chainOf([u,v],TP,5);return[ch.nx,ch.ny,ch.nz].map(cgR3)};
+const cgRegion=(u,v,N)=>{const d=Math.hypot(u-0.5,v-0.5);return !N[0]&&!N[1]?(d<RAD?'flat top':'outside'):(d<RAD?'rim':'at the outline')};
+/* what a clicked point says */
+function cgSays(name,u,v){const N=cgN(u,v),c=N.map(n=>cgCh(n)[1]),flat=!N[0]&&!N[1],out=Math.hypot(u-0.5,v-0.5)>=RAD,dirs=[];
+  if(N[0]>0)dirs.push('to the right');if(N[0]<0)dirs.push('to the left');if(N[1]>0)dirs.push('toward the bottom of the picture');if(N[1]<0)dirs.push('toward the top of the picture');
+  const head=flat?'Flat surface: N points straight up.':dirs.length===1?`N leans ${dirs[0]} only.`:`N leans ${dirs[0]} and ${dirs[1]}.`;
+  const col=(s,k)=>`<span style="color:${['#fca5a5','#86efac','#93c5fd'][k]};font-weight:700">${s}</span>`;
+  const part=(k,nm,ch)=>N[k]>0?`N's ${nm} part ${f(N[k])} is above 0, so ${col(ch,k)} is higher than neutral: ${f(c[k])}.`:N[k]<0?`N's ${nm} part ${f(N[k])} is below 0, so ${col(ch,k)} is lower than neutral: ${f(c[k])}.`:`N's ${nm} part is 0, so ${col(ch,k)} stays neutral: ${f(c[k])}.`;
+  const lines=[part(0,'x','red'),part(1,'y','green'),flat?`N's height part is 1, so ${col('blue',2)} goes to its maximum: 1.`:part(2,'height','blue')];
+  if(!flat)lines.push(`Blue stays below the flat top's 1: part of N's length goes into the lean.`);
+  if(flat&&out)lines.push(`The surface height here is 0. On the flat top it is ${f(TP.bev)}. Blue is 1 on both: blue follows N's height part, not how high the surface is.`);
+  return`<b>${name} = ${pt(u,v)}</b> in UV · ${cgRegion(u,v,N)} · N = (${f(N[0])}, ${f(N[1])}, ${f(N[2])})<br><b>${head}</b><ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul>`}
+function cgSetW(u,v){CG.w=[snap3(clamp(u,0.01,0.99)),snap3(clamp(v,0.01,0.99))];drawCgMap();cgReadout()}
+function cgReadout(){const [u,v]=CG.w,N=cgN(u,v),c=N.map(n=>cgCh(n)[1]);
+  $('cgW').innerHTML=`<b>W = ${pt(u,v)}</b> in UV · N = (${f(N[0])}, ${f(N[1])}, ${f(N[2])}) <button class="info" id="cgInfo" aria-label="How N and the color are calculated at W">ⓘ</button> · stored color (${f(c[0])}, ${f(c[1])}, ${f(c[2])}) <span style="display:inline-block;width:34px;height:15px;border:1px solid #111827;border-radius:3px;vertical-align:-3px;background:${css(c)}"></span>`;
+  setTip($('cgInfo'),nTip('W',u,v))}
+function drawCgMap(){const cv=$('cgMap'),ctx=cv.getContext('2d'),M=CGM,stage=$('cgMapStage');
+  if(!cgImg){cgImg=ctx.createImageData(M,M);const D=cgImg.data;for(let j=0;j<M;j++)for(let i=0;i<M;i++){const c=normalAt((i+0.5)/M,(j+0.5)/M,TP).rgb,o=(j*M+i)*4;D[o]=Math.round(c[0]*255);D[o+1]=Math.round(c[1]*255);D[o+2]=Math.round(c[2]*255);D[o+3]=255}}
+  ctx.putImageData(cgImg,0,0);ring(ctx,0.5*M,0.5*M,RAD*M,COL.glass,1.8);ctx.save();ctx.strokeStyle='rgba(17,24,39,0.55)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0.5*M,0.5*M,(RAD-TP.bev)*M,0,7);ctx.stroke();ctx.restore();
+  plate(ctx,'coordinates: UV, from above · x →, y ↓',8,14,12,'left');plate(ctx,'flat top: light blue',0.5*M,0.5*M-62,11.5,'center');plate(ctx,'outside: the same light blue',8,M-16,11.5,'left');plate(ctx,'rim: the ring between the two circles',M-8,40,11.5,'right');
+  clearPts(stage);
+  for(const [n,u,v] of CGPTS){const x=u*M,y=v*M,dx=u-0.5,dy=v-0.5,dl=Math.hypot(dx,dy)||1,off=n==='9'||n==='10'?[0,-26]:[dx/dl*28,dy/dl*28],says=()=>cgSays('Point '+n,u,v);tag(ctx,n,x+off[0],y+off[1],'#fff');
+    addPt(stage,x,y,css(cgN(u,v).map(q=>q*0.5+0.5)),says,'point '+n,{small:true});
+    const num=addPt(stage,x+off[0],y+off[1],'transparent',says,'number of point '+n);num.style.borderColor='transparent';num.style.width=num.style.height='24px';num.setAttribute('tabindex','-1')}
+  const [wu,wv]=CG.w,x=wu*M,y=wv*M,dx=wu-0.5,dy=wv-0.5,dl=Math.hypot(dx,dy);
+  if(dl>1e-9){const s=dl>RAD?1:-1;plate(ctx,'W',x+s*dx/dl*22,y+s*dy/dl*22+4,12,'center')}else plate(ctx,'W',x+18,y+22,12,'center');
+  addPt(stage,x,y,'#fff',()=>cgSays('W',wu,wv),'W',{key:'W',move:(cx,cy)=>{const [px,py]=canvasPos(cv,cx,cy);cgSetW(px/M,py/M)},keys:d=>cgSetW(wu+d[0]*0.001,wv+d[1]*0.001)})}
+function drawColorGuide(){drawCgMap();cgReadout();$('cgMap').addEventListener('click',e=>{const [x,y]=canvasPos($('cgMap'),e.clientX,e.clientY);cgSetW(x/CGM,y/CGM)});
+  const info=CGPTS.map(([n,u,v])=>{const q=normalAt(u,v,TP),N=q.N.map(cgR3);return{n,u,v,N,h:q.h}});
+  const reg=p=>{const d=Math.hypot(p.u-0.5,p.v-0.5);return d>RAD?'outside':d<RAD-TP.bev?'flat top':'rim'};
+  const lean=N=>{const a=[];if(N[0]>0.05)a.push('right');if(N[0]<-0.05)a.push('left');if(N[1]>0.05)a.push('toward the bottom');if(N[1]<-0.05)a.push('toward the top');return a.length?'leans '+a.join(' and '):'no lean: straight up'};
+  const tint=N=>{const a=[];if(N[0]>0.05)a.push('more red');if(N[0]<-0.05)a.push('less red');if(N[1]>0.05)a.push('more green');if(N[1]<-0.05)a.push('less green');return a.length?a.join(', '):'plain light blue'};
+  $('cgTable').innerHTML='<tr><th>Point</th><th>Position (UV)</th><th>Region</th><th>N = (x part, y part, height part)<br><span class="small">ⓘ: the complete calculation</span></th><th>red</th><th>green</th><th>blue</th><th>Color</th><th>What it shows</th></tr>'+info.map(p=>{const R=cgCh(p.N[0]),G=cgCh(p.N[1]),B=cgCh(p.N[2]);
+    return`<tr><td><b>${p.n}</b></td><td class="f">${pt(p.u,p.v)}</td><td>${reg(p)}</td><td class="f">(${f(p.N[0])}, ${f(p.N[1])}, ${f(p.N[2])}) <button class="info" data-n="${p.n}" data-u="${p.u}" data-v="${p.v}" aria-label="How N is calculated at point ${p.n}">ⓘ</button></td><td class="f">${R[0]}</td><td class="f">${G[0]}</td><td class="f">${B[0]}</td><td><span style="display:inline-block;width:46px;height:24px;border:1px solid #111827;border-radius:4px;background:${css([R[1],G[1],B[1]])}"></span></td><td>${lean(p.N)}: ${tint(p.N)}</td></tr>`}).join('');
+  $('cgTable').querySelectorAll('.info[data-n]').forEach(b=>setTip(b,nTip(b.dataset.n,Number(b.dataset.u),Number(b.dataset.v))))}
+
+/* ================= Section 4: the challenge ================= */
+let chUser=null;
+const chOrb=new Orbit3D($('chStage'),$('chCv'),{yaw:-20,pitch:30,zoom:1.3,scale:104,target:[0.1,0.15,1.6],dx:-120,dy:-10,compassPos:'tr',coord:'board units (not UV)',draw:o=>{board3(o,{});walk3(o,PB,XW);walk3(o,PB,YW);const Nt=add3(PB,NC);o.arrow(PB,Nt,COL.N,3.4,2.4);o.label('correct N',Nt,10,-10,'left',COL.N);o.pt('cN',Nt,COL.N,'<b>The correct N</b> = (0.36, 0.48, 0.80) from P','correct N');o.label('x walk',add3(PB,XW),8,12,'left',COL.walk,12);o.label('y walk',add3(PB,YW),-6,16,'right',COL.walk,12);
+  if(chUser){const u=chUser,ut=add3(PB,u);o.arrow(PB,ut,COL.you,3.2,2.5);o.label('your arrow ÷ its length',ut,10,14,'left',COL.you);o.pt('cU',ut,COL.you,()=>`<b>Your arrow ÷ its length</b> = (${f(u[0])}, ${f(u[1])}, ${f(u[2])}) from P`,'your arrow')}}});
+viewBar($('chBar'),chOrb,[['At an angle',-20,30],['Front view',0,0],['Side view',-90,0]]);
+function parseVec(src){let s=src.replace(/^\s*(float3\s+)?rawNormal\s*=\s*/,'').replace(/;\s*$/,'').trim();if(!s)return{err:'empty'};
+  const toks=s.match(/\d*\.\d+|\d+\.?|[A-Za-z_]\w*|[-+*\/(),]|\S/g)||[];let i=0;const peek=()=>toks[i],next=()=>toks[i++];const vars=['slopeX','slopeY'];
+  function expr(){let a=term();while(peek()==='+'||peek()==='-'){const o=next(),b=term(),A=a;a=e=>o==='+'?A(e)+b(e):A(e)-b(e)}return a}
+  function term(){let a=un();while(peek()==='*'||peek()==='/'){const o=next(),b=un(),A=a;a=e=>o==='*'?A(e)*b(e):A(e)/b(e)}return a}
+  function un(){if(peek()==='-'){next();const a=un();return e=>-a(e)}if(peek()==='+'){next();return un()}return prim()}
+  function prim(){const t=next();if(t===undefined)throw Error('end');if(/^\d/.test(t)||/^\.\d/.test(t)){const v=Number(t);return()=>v}if(t==='('){const a=expr();if(next()!==')')throw Error('bracket');return a}if(vars.includes(t))return e=>e[t];if(['hLeft','hRight','hD','hE','step','h'].includes(t))throw Error('height:'+t);throw Error('name:'+t)}
+  try{if(next()!=='float3')return{err:'float3'};if(next()!=='(')return{err:'float3'};const parts=[expr()];while(peek()===','){next();parts.push(expr())}if(next()!==')')return{err:'bracket'};if(i<toks.length)return{err:'extra'};if(parts.length!==3)return{err:'count:'+parts.length};return{g:e=>parts.map(p=>p(e))}}catch(e){return{err:e.message}}}
+function chRun(){const p=parseVec($('chIn').value),out=$('chVerdict');
+  const say=(ok,t)=>{out.className='verdict '+(ok?'ok':'no');out.textContent=t};
+  if(p.err){chUser=null;chOrb.render();const m=p.err;say(false,m==='empty'?'No line yet. Write float3( , , ) with three numbers.':m==='float3'?'Start with float3( and give three numbers separated by commas.':m.startsWith('count:')?`float3 needs three numbers; you gave ${m.slice(6)}.`:m.startsWith('name:')?`Unknown name “${m.slice(5)}”. Use slopeX, slopeY and numbers.`:m.startsWith('height:')?`“${m.slice(7)}” is a height. The slopes already hold the height changes: use slopeX and slopeY.`:'The page could not read this line. Use numbers, slopeX, slopeY, brackets, +, −, *, / and commas.');return}
+  const samples=[[-0.45,-0.6],[-1,0],[0,1],[0.3,-0.8],[0,0],[2,0.5]],truth=([x,y])=>[-x,-y,1];let exact=true,dir=true,diag=null;
+  for(const sm of samples){let u;try{u=p.g({slopeX:sm[0],slopeY:sm[1]})}catch(_){u=[NaN,NaN,NaN]}const t=truth(sm);if(!u.every(isFinite)){exact=dir=false;diag=diag||'nan';continue}
+    if(u.some((q,j)=>Math.abs(q-t[j])>1e-9))exact=false;const Lu=Math.hypot(...u),Lt=Math.hypot(...t);if(Lu<1e-12||u.some((q,j)=>Math.abs(q/Lu-t[j]/Lt)>1e-9))dir=false}
+  const u0=p.g({slopeX:-0.45,slopeY:-0.6}),L0=Math.hypot(...u0);chUser=L0>1e-12&&u0.every(isFinite)?u0.map(q=>q/L0):null;chOrb.render();
+  if(exact)return say(true,'Correct. rawNormal = (−slopeX, −slopeY, 1). For the tilted board: (0.45, 0.60, 1); after the division your arrow lies on the pink one.');
+  if(dir)return say(true,'Correct direction. Your arrow is a longer or shorter copy of (−slopeX, −slopeY, 1), so after the division it is the same N. The course writes the height part as 1, so the flat top gives (0, 0, 1) before the division.');
+  const t=p.g({slopeX:-0.45,slopeY:-0.6});
+  if(!t.every(isFinite))return say(false,'This line gives no finite number for the tilted board. Divide only by numbers that cannot be 0.');
+  if(Math.abs(t[2])<1e-12)return say(false,'The height part is 0, so the arrow lies flat on the screen. The height part is always 1, a chosen number (Section 1, Step 8): write 1 there.');
+  if(t[2]<0)return say(false,'The height part is negative, so the arrow points into the glass: the turn with the clock. Use +1.');
+  if(Math.abs(t[0]+0.45)<1e-9&&Math.abs(t[1]+0.6)<1e-9)return say(false,'The x part and the y part both have the wrong sign: (slopeX, slopeY, …) leans into the slope, toward the center of the glass. rawNormal must lean downhill, so they are −slopeX and −slopeY (Section 1, Step 8).');
+  if(Math.abs(t[0]+0.45)<1e-9)return say(false,'The x part has the wrong sign. rawNormal must lean downhill: use −slopeX (Section 1, Step 6).');
+  if(Math.abs(t[1]+0.6)<1e-9)return say(false,'The y part has the wrong sign. rawNormal must lean downhill: use −slopeY (Section 1, Step 7).');
+  if(Math.abs(t[0]-0.6)<1e-9&&Math.abs(t[1]-0.45)<1e-9)return say(false,'x and y are swapped. The x part comes from slopeX, the y part from slopeY.');
+  say(false,`Not yet. For the tilted board your line gives (${f(t[0])}, ${f(t[1])}, ${f(t[2])}); the correct rawNormal is (0.45, 0.60, 1).`)}
+$('chBtn').onclick=chRun;$('chIn').addEventListener('keydown',e=>{if(e.key==='Enter')chRun()});
+
+/* ================= Section 5: exercises ================= */
+/* ================= Section 5: the exercises, drawn as in Section 1 (Step 13's 3D view zoomed in at the pixel, and its slice) ================= */
+const EXR=0.03;   /* the exercises' arrow ruler: 1 arrow unit = 0.03 UV, as in Step 13 */
+/* Step 13's picture at any pixel w: a small piece of the screen, the glass along the two lines through w, w and the surface point above it */
+function exPatch(o,w,op){const hW=heightAt(w[0],w[1],TP),K=18,m=mapped(o,p=>[(p[0]-w[0])*K,(p[1]-w[1])*K,(p[2]-hW)*K]),r=0.05,X0=w[0]-r,X1=w[0]+r,Y0=w[1]-r,Y1=w[1]+r;
+  m.poly([[X0,Y0,0],[X1,Y0,0],[X1,Y1,0],[X0,Y1,0]],'rgba(241,245,249,0.95)','#94a3b8',1.2,-3);
+  for(let i=1;i<10;i++){const g=X0+i*0.01,h=Y0+i*0.01;m.seg([g,Y0,0],[g,Y1,0],'#e2e8f0',1,true,-2.5);m.seg([X0,h,0],[X1,h,0],'#e2e8f0',1,true,-2.5)}
+  m.seg([X0,w[1],0],[X1,w[1],0],COL.row,2,false,-1);m.seg([w[0],Y0,0],[w[0],Y1,0],COL.col,2,false,-1);
+  const rs=[],cs=[];for(let i=0;i<=80;i++){const x=X0+i*(X1-X0)/80;rs.push([x,w[1],heightAt(x,w[1],TP)]);const y=Y0+i*(Y1-Y0)/80;cs.push([w[0],y,heightAt(w[0],y,TP)])}
+  m.path(rs,COL.row,3,false,1.2);m.path(cs,COL.col,3,false,1.2);
+  if(!op.own){m.label(`glass surface along y = ${f(w[1])}`,rs[op.rl??4],-8,-8,'right','#3f6212',12);m.label(`glass surface along x = ${f(w[0])}`,cs[op.cl??4],-8,-14,'right','#9a3412',12)}
+  /* the floor's two directions, drawn on the floor */
+  if(op.posts)for(const [n,u,v,c,dx,dy] of [['A',w[0]-0.01,w[1],COL.A,-12,4],['B',w[0]+0.01,w[1],COL.B,12,4],['D',w[0],w[1]-0.01,COL.D,-10,-6],['E',w[0],w[1]+0.01,COL.E,-8,14]]){const top=[u,v,heightAt(u,v,TP)];m.seg([u,v,0],top,c,1.8,false,1.5);m.dot([u,v,0],c,5);m.dot(top,c,4);
+    m.pt(n,[u,v,0],c,`<b>${n} = ${pt(u,v)}</b> in UV: one step (0.01) from ${op.wn}<br>the glass above it has height ${n5(R12(Math.round(top[2]*1e5)/1e5))} (Lesson 10.1)`,n);if(!op.own)m.label(n,[u,v,0],dx,dy,dx<0?'right':'left',COL.ink,12)}
+  if(op.posts)o.labels.push(c=>{plate(c,'posts: the glass height above each neighbor (UV)',8,16,12,'left','#334155');[['A',w[0]-0.01,w[1]],['B',w[0]+0.01,w[1]],['D',w[0],w[1]-0.01],['E',w[0],w[1]+0.01]].forEach(([n,u,v],i)=>plate(c,`${n}: ${h3(heightAt(u,v,TP))}`,8+i*96,42,12,'left',{A:COL.A,B:'#92400e',D:'#0f766e',E:'#be123c'}[n]))});
+  const H=[w[0],w[1],hW];m.seg([w[0],w[1],0],H,'#94a3b8',1.4,true,1.4);m.dot([w[0],w[1],0],'#fff',4.5);m.dot(H,'#fff',4.5);if(!op.own)m.label(op.wn,[w[0],w[1],0],op.wx??16,op.wy??-14,(op.wx??16)<0?'right':'left',COL.ink,12.5);m.label(op.hn,H,op.hx??-10,op.hy??-10,(op.hx??-10)<0?'right':'left',COL.ink,12.5);
+  m.pt('W',[w[0],w[1],0],'#fff',`<b>${op.wn} = ${pt(w[0],w[1])}</b> in UV, on the screen (height 0).`,op.wn);m.pt('H',H,'#fff',`<b>${op.hn}</b>: the glass surface above ${op.wn}, (${f(w[0])}, ${f(w[1])}, ${n5(R12(Math.round(hW*1e5)/1e5))}) in UV.`,op.hn);
+  o.labels.push(c=>{plate(c,`floor: the screen, x ${f(X0)}–${f(X1)}, y ${f(Y0)}–${f(Y1)} (grid every 0.01)`,c.canvas.width-8,c.canvas.height-16,11.5,'right','#475569');plate(c,op.own?`arrows drawn with 1 = ${f(op.R)} UV`:`arrow ruler: 1 = ${op.R??EXR} UV`,c.canvas.width-8,c.canvas.height-42,11.5,'right','#475569')});
+  return{m,H,hW}}
+/* the two tangent directions at H: along x the height changes by slopeX per step, along y by slopeY */
+const tanX=n=>nrm3([1,0,n.sx]),tanY=n=>nrm3([0,1,n.sy]);
+const exCam=(id,tg,dy)=>({yaw:-20,pitch:30,zoom:1,scale:172,target:tg,dy:dy+12,compassPos:'bl',coord:'UV, zoomed in at '+id});
+const exOrb=(id,cam,fn)=>{const o=new Orbit3D($(id+'Stage'),$(id),Object.assign({},cam,{draw:fn}));viewBar($(id+'Bar'),o,[['At an angle',-20,30],['Front view',0,0],['Side view',-90,0],['From above',0,90]]);return o};
+/* Exercise 1: the center */
+const W1=[0.5,0.5],h3=v=>{const t=n5(R12(Math.round(v*1e5)/1e5));return /^\d\.\d$/.test(t)?t+'0':t};
+function ex1Scene(o,ans){const P=exPatch(o,W1,{wn:'W₁',hn:'H₁',posts:true,cl:70}),m=P.m,H=P.H;
+  if(!ans)return;const n=normalAt(0.5,0.5,TP),tip=add3(H,[0,0,1],EXR);m.arrow(H,tip,COL.N,3.4,2.4);m.corner(H,tanX(n),[0,0,1],0.007);m.corner(H,tanY(n),[0,0,1],0.007);
+  m.label('N = (0, 0, 1): square to both curves',tip,10,-8,'left','#be185d',12.5);m.pt('N',tip,COL.N,'<b>The tip of N</b> = (0, 0, 1): straight up, 1 long.','N tip')}
+/* Exercise 2: the top of the rim */
+const W2=[0.5,0.29];
+function ex2Scene(o,ans){const P=exPatch(o,W2,{wn:'W₂',hn:'H₂',posts:true,rl:72,hx:-14,hy:18,wx:-14,wy:18}),m=P.m,H=P.H;
+  {const A=[W2[0]-0.06,W2[1]-0.01,0],B=[W2[0]-0.06,W2[1]-0.05,0];m.arrow(A,B,'#475569',1.8,1.6);m.label('toward the top of the picture',B,-8,-8,'right','#334155',11.5)}
+  if(!ans){m.dot(H,'#b91c1c',5.5);m.label('H₂: which way does N lean?',H,14,-58,'left','#b91c1c',13.5);return}const n=normalAt(W2[0],W2[1],TP),N=[0,cgR3(n.N[1]),cgR3(n.N[2])],tip=add3(H,N,EXR);m.arrow(H,tip,COL.N,3.4,2.4);m.corner(H,tanX(n),nrm3(N),0.007);m.corner(H,tanY(n),nrm3(N),0.007);
+  m.label('N = (0, −0.605, 0.796)',tip,-10,-10,'right','#be185d',12.5);m.label('leans toward the top of the picture',tip,-10,14,'right','#be185d',12);m.pt('N',tip,COL.N,'<b>The tip of N</b> = (0, −0.605, 0.796): y part minus, so it leans toward the top of the picture, out of the glass.','N tip')}
+/* Exercise 3: W and V on the rim */
+const R3=0.02;
+function ex3Scene(o,ans){const P=exPatch(o,[0.71,0.5],{wn:'W',hn:'H',rl:4,cl:72,R:R3}),m=P.m;
+  for(const [nm,x] of [['W',0.71],['V',0.74]]){const n=normalAt(x,0.5,TP),S=[x,0.5,n.h];if(nm==='V'){m.seg([x,0.5,0],S,'#94a3b8',1.4,true,1.4);m.dot([x,0.5,0],'#fff',4.5);m.dot(S,'#fff',4.5);m.label('V',[x,0.5,0],10,14,'left',COL.ink,12.5);m.label('above V',S,10,-10,'left',COL.ink,12);
+      m.pt('V',[x,0.5,0],'#fff','<b>V = (0.74, 0.50)</b> in UV, on the screen (height 0).','V');m.pt('HV',S,'#fff',`<b>The glass surface above V</b>: (0.74, 0.50, ${h3(n.h)}) in UV.`,'above V')}
+    const raw=add3(S,[n.raw[0],0,1],R3);m.arrow(S,raw,ans?'#c7d2fe':COL.raw,ans?2.4:3,2.2);m.label(`rawNormal at ${nm}: ${f(chainOf([x,0.5],TP,5).len)} long`,raw,8,nm==='V'?14:-8,'left',ans?'#6366f1':'#4338ca',12);
+    m.pt('raw'+nm,raw,COL.raw,`<b>rawNormal at ${nm}</b> = (${f(n.raw[0])}, 0, 1): ${f(chainOf([x,0.5],TP,5).len)} long.`,'rawNormal at '+nm);
+    if(ans){const N=[cgR3(n.N[0]),0,cgR3(n.N[2])],tip=add3(S,N,R3),c=[];for(let i=0;i<=48;i++){const a=i/48*2*Math.PI;c.push(add3(S,[Math.cos(a),0,Math.sin(a)],R3))}m.path(c,'#f9a8d4',1.6,false,1.3);
+      m.arrow(S,tip,COL.N,3.4,2.4);m.label(`N at ${nm}: 1 long`,tip,nm==='W'?-10:10,-10,nm==='W'?'right':'left','#be185d',12.5);m.pt('N'+nm,tip,COL.N,`<b>N at ${nm}</b> = (${f(N[0])}, 0, ${f(N[2])}): 1 long, on the pink circle of radius 1 around its start.`,'N at '+nm)}}
+  o.labels.push(c=>plate(c,ans?'pink circles: radius 1 (arrow units) around each start, in the plane of the slice':'indigo: rawNormal at W and at V',8,16,12,'left',ans?'#be185d':'#4338ca'))}
+/* Exercise 4: a rim pixel with both slopes, W₄ = (0.66, 0.62) */
+const W4=[0.66,0.62],N4=normalAt(W4[0],W4[1],TP),ARW=(()=>{const c4=chainOf(W4,TP,5),N=[snap3(c4.nx),snap3(c4.ny),snap3(c4.nz)],L=Math.hypot(c4.rx,1),c=[snap3(c4.rx/L),0,snap3(1/L)];return{a:[0,0,1],b:N,c}})();
+const R4=0.05;
+function ex4Scene(o,ans){const P=exPatch(o,W4,{wn:'W₄',hn:'H₄',rl:4,cl:4,hx:-12,hy:12,R:R4}),m=P.m,H=P.H;
+  for(const [k,lx,ly,al] of [['a',-10,-8,'right'],['b',12,16,'left'],['c',10,-12,'left']]){const tip=add3(H,ARW[k],R4),isN=ans&&k==='b',col=isN?COL.N:(ans?'#94a3b8':'#334155');m.arrow(H,tip,col,isN?3.4:2.8,2.3);
+    m.label(isN?'N = arrow b':'arrow '+k,tip,lx,ly,al,isN?'#be185d':'#334155',13);m.pt('t'+k,tip,col,`<b>Arrow ${k}</b>: it starts at H₄ and is drawn 1 long.${ans?` (${f(ARW[k][0])}, ${f(ARW[k][1])}, ${f(ARW[k][2])})`:''}`,'tip of arrow '+k)}
+  if(!ans)o.labels.push(c=>plate(c,'which arrow, a, b or c, is N at H₄?',8,16,13.5,'left','#b91c1c'));
+  if(ans){m.corner(H,tanX(N4),nrm3(ARW.b),0.009);m.corner(H,tanY(N4),nrm3(ARW.b),0.009);o.labels.push(c=>plate(c,'black square marks: arrow b meets both glass curves at a square corner',8,16,12,'left','#111827'))}}
+/* the flat drawings: Section 1's slice through the pixel, zoomed in; arrows drawn by their two parts in the slice */
+function exSlice(id,w,axis,op){const cv=$(id),st=$(id+'Stage'),s=axis==='row'?w[0]:w[1],sp=op.span??0.16,F=frame(cv,axis,axis==='row'?w[1]:w[0],s-sp,s+sp,op.base??290),ctx=drawCut(F,TP,{title:false,turnIcon:false}),n=normalAt(w[0],w[1],TP),hx=F.X(s),hy=F.Y(n.h),U=(op.R??EXR)*F.k;clearPts(st);
+  plate(ctx,axis==='row'?`coordinates: UV · the slice along the line y = ${f(w[1])}, zoomed in · x →, height ↑`:`coordinates: UV · the slice along the line x = ${f(w[0])}, zoomed in · y → (top of the picture on the left), height ↑`,8,16,12,'left',axis==='row'?'#3f6212':'#9a3412');
+  plate(ctx,`arrow ruler: 1 = ${op.R??EXR} UV · an arrow is drawn by its ${axis==='row'?'x part (→)':'y part (→)'} and its height part (↑)`,8,42,12,'left','#475569');
+  if(op.posts)for(const [nm,u,c] of axis==='row'?[['A',w[0]-0.01,COL.A],['B',w[0]+0.01,COL.B]]:[['D',w[1]-0.01,COL.D],['E',w[1]+0.01,COL.E]]){const hh=axis==='row'?heightAt(u,w[1],TP):heightAt(w[0],u,TP);line(ctx,F.X(u),F.base,F.X(u),F.Y(hh),c,2.4);plate(ctx,nm,F.X(u)+(nm==='A'||nm==='D'?-10:10),F.base+16,12,nm==='A'||nm==='D'?'right':'left');addPt(st,F.X(u),F.base,c,`<b>${nm}</b>: one step (0.01) from ${op.wn}; the glass above it has height ${h3(hh)}.`,nm,{small:true})}
+  thin(ctx,hx,F.base,hx,hy,'#94a3b8',1.4);plate(ctx,op.wn,hx,F.base+18,12.5,'center');plate(ctx,op.hn,hx-12,hy+14,12.5,'right');
+  addPt(st,hx,F.base,'#fff',`<b>${op.wn} = ${pt(w[0],w[1])}</b> in UV, on the screen line (height 0).`,op.wn,{small:true});addPt(st,hx,hy,'#fff',`<b>${op.hn}</b>: the glass surface above ${op.wn}, height ${h3(n.h)} (UV).`,op.hn,{small:true});
+  (op.arrows||[]).forEach(A=>{const sx=hx+(axis==='row'?A.v[0]:A.v[1])*U,sy=hy-A.v[2]*U;arrow(ctx,A.from?A.from[0]:hx,A.from?A.from[1]:hy,sx,sy,A.col,A.w||3,11);if(A.lab)plate(ctx,A.lab,sx+(A.dx??10),sy+(A.dy??-8),12.5,A.al||'left',A.tc||A.col);if(A.html)addPt(st,sx,sy,A.col,A.html,A.name,{small:true})});
+  if(op.sq){const S=axis==='row'?n.sx:n.sy;square(ctx,hx,hy,unit2(1,-S),unit2(-S,-1),13)}
+  return{ctx,F,hx,hy,U}}
+const EX3D=[
+  exOrb('ex2q3',exCam('W₂',[0,0,-0.5],-30),o=>ex2Scene(o,false)),exOrb('ex2a3',exCam('W₂',[0,0,-0.5],-30),o=>ex2Scene(o,true)),
+  exOrb('ex4q3',exCam('W₄',[0,0,-0.4],-30),o=>ex4Scene(o,false)),exOrb('ex4a3',exCam('W₄',[0,0,-0.4],-30),o=>ex4Scene(o,true))];
+function exercises(){
+  EX3D.forEach(o=>o.render());
+  // Exercise 1: the slice along the line y = 0.50 at W₁
+  // Exercise 2: the slice along the line x = 0.50 at W₂
+  {const n=normalAt(W2[0],W2[1],TP);exSlice('ex2a',W2,'col',{wn:'W₂',hn:'H₂',posts:true,span:0.2,base:292,sq:true,arrows:[{v:[0,n.raw[1],1],col:'#a5b4fc',w:2.4,lab:'rawNormal (0, −0.7595, 1)',dx:-10,dy:-10,al:'right',tc:'#4338ca'},{v:[0,cgR3(n.N[1]),cgR3(n.N[2])],col:COL.N,lab:'N (0, −0.605, 0.796)',dx:-10,dy:16,al:'right',tc:'#be185d',name:'N tip',html:'<b>The tip of N</b> = (0, −0.605, 0.796): y part minus, toward the top of the picture (left in this slice).'}]})}
+  $('ex2aText').innerHTML=['hD = 0.07141 (D, nearer the outline)','hE = 0.0866 (E, further inside)','ΔhY = <span class="kn">0.0866</span> − <span class="kn">0.07141</span> = 0.01519','slopeY = 0.01519 ÷ <span class="kn">0.02</span> = 0.7595','hLeft = hRight = 0.07982 (A and B are mirror images)','ΔhX = <span class="kn">0.07982</span> − <span class="kn">0.07982</span> = 0','slopeX = 0 ÷ <span class="kn">0.02</span> = 0','rawNormal\'s x part = −slopeX = −(0) = 0','rawNormal\'s y part = −slopeY = −(0.7595) = −0.7595','','Minus y = toward the top of the picture:','out of the glass.'].join('\n');
+  // Exercise 3: the slice along the line y = 0.50 at W and V (Section 1's slice)
+  const ex3=(id,unitN)=>{const cv=$(id),F=frame(cv,'row',0.5,0.60,0.90,300),ctx=drawCut(F,TP),U=R3*F.k,st=$(id+'Stage');clearPts(st);ruler(ctx,cv.height-14,U,`arrow ruler: 1 = ${R3} UV`);
+    for(const [nm,x] of [['W',0.71],['V',0.74]]){const n=normalAt(x,0.5,TP),c5=chainOf([x,0.5],TP,5),hx=F.X(x),hy=F.Y(n.h);if(unitN){ring(ctx,hx,hy,U,'#f9a8d4',1.4);ctx.save();ctx.globalAlpha=0.45;arrow(ctx,hx,hy,hx+n.raw[0]*U,hy-U,COL.raw,2.4,10);ctx.restore();line(ctx,hx,hy,hx+n.N[0]*U,hy,COL.xP,2.4);line(ctx,hx+n.N[0]*U,hy,hx+n.N[0]*U,hy-n.N[2]*U,COL.hP,2.4);arrow(ctx,hx,hy,hx+n.N[0]*U,hy-n.N[2]*U,COL.N,3.2,11);plate(ctx,`N at ${nm}: x part ${f(cgR3(n.N[0]))}, height part ${f(cgR3(n.N[2]))}`,cv.width-8,nm==='W'?44:68,12,'right',COL.N)}else arrow(ctx,hx,hy,hx+n.raw[0]*U,hy-U,COL.raw,3,11);
+      plate(ctx,nm,hx,F.base+18,13,'center');addPt(st,hx,hy,'#fff',`<b>The surface above ${nm} = (${f(x)}, 0.50)</b>: height ${f(n.h)}, slopeX ${f(c5.sx)}.`,nm,{small:true});
+      const tip=unitN?[hx+n.N[0]*U,hy-n.N[2]*U]:[hx+n.raw[0]*U,hy-U];addPt(st,tip[0],tip[1],unitN?COL.N:COL.raw,unitN?`<b>N at ${nm}</b> = (${f(snap3(c5.nx))}, 0, ${f(snap3(c5.nz))}): 1 long.`:`<b>rawNormal at ${nm}</b> = (${f(c5.rx)}, 0, 1): ${f(c5.len)} long.`,nm+' arrow tip',{small:true})}};
+  // Exercise 4: the two slices through W₄, each with the three arrows
+  const ex4f=(id,axis,ans)=>{const isRow=axis==='row',sq=isRow?[ARW.b,ARW.c]:[ARW.b],LO=isRow?{a:[-10,-8,'right'],b:[12,14,'left'],c:[10,-12,'left']}:{a:[-10,-10,'right'],b:[12,-8,'left'],c:[-10,16,'right']},L=(k)=>({v:ARW[k],col:ans&&k==='b'?COL.N:(ans?'#94a3b8':'#334155'),w:ans&&k==='b'?3.4:2.8,lab:ans&&k==='b'?'N = arrow b':'arrow '+k,dx:LO[k][0],dy:LO[k][1],al:LO[k][2],tc:ans&&k==='b'?'#be185d':'#334155',name:'arrow '+k,html:`<b>Arrow ${k}</b>, in this slice: ${isRow?'x part':'y part'} ${f(isRow?ARW[k][0]:ARW[k][1])} (→), height part ${f(ARW[k][2])} (↑). ${isRow?'Its y part':'Its x part'} is not shown in this slice.`});
+    const r=exSlice(id,W4,axis,{wn:'W₄',hn:'H₄',base:270,span:0.25,R:0.04,arrows:['a','b','c'].map(L)});
+    {const ctx=r.ctx,s=isRow?N4.sx:N4.sy,t=unit2(1,-s);thin(ctx,r.hx-90*t[0],r.hy-90*t[1],r.hx+90*t[0],r.hy+90*t[1],'#64748b',2);plate(ctx,'gray: the glass near H₄, almost straight (Step 13)',r.hx+90*t[0]+8,r.hy+90*t[1]+4,11.5,'left','#334155')}
+    if(ans){const ctx=r.ctx,s=isRow?N4.sx:N4.sy,t=unit2(1,-s);for(const v of sq){const d=unit2(isRow?v[0]:v[1],-v[2]);square(ctx,r.hx,r.hy,t,d,12)}
+      plate(ctx,isRow?'square marks: b and c meet this curve at 90°':'square mark: only b meets this curve at 90°',8,cv2(id).height-14,12,'left','#111827')}};
+  const cv2=id=>$(id);
+  ex4f('ex4af1','row',true);ex4f('ex4af2','col',true);
+  document.querySelectorAll('.choices').forEach(g=>{const out=g.nextElementSibling;g.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed','false');b.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));out.className='verdict '+(b.dataset.ok==='1'?'ok':'no');out.textContent=b.dataset.why}})});
+}
+
+/* ================= Section 6: Metal goal ================= */
+function rrHeight(u,v){const qx=Math.abs(u-0.5)-0.20,qy=Math.abs(v-0.5)-0.10,box=qx>0&&qy>0?Math.hypot(qx,qy):qx>0?qx:qy>0?qy:Math.max(qx,qy),sd=box-0.10,inside=clamp(-sd,0,0.1),leg=0.1-inside;return Math.sqrt(Math.max(0,0.01-leg*leg))}
+function rrNormal(u,v){const s=0.01,hl=rrHeight(u-s,v),hr=rrHeight(u+s,v),hd=rrHeight(u,v-s),he=rrHeight(u,v+s),sx=(hr-hl)/0.02,sy=(he-hd)/0.02,raw=[-sx,-sy,1],L=Math.hypot(...raw);return{hl,hr,hd,he,sx,sy,raw,L,N:raw.map(q=>q/L)}}
+function metalGoal(){const cv=$('metalGoal'),ctx=cv.getContext('2d'),N=440,img=ctx.createImageData(N,N),D=img.data;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const r=rrNormal((i+0.5)/N,(j+0.5)/N),o=(j*N+i)*4;D[o]=Math.round((r.N[0]*0.5+0.5)*255);D[o+1]=Math.round((r.N[1]*0.5+0.5)*255);D[o+2]=Math.round((r.N[2]*0.5+0.5)*255);D[o+3]=255}ctx.putImageData(img,0,0);
+  ctx.strokeStyle=COL.glass;ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(0.2*N,0.3*N,0.6*N,0.4*N,0.1*N);ctx.stroke();plate(ctx,'coordinates: UV, from above · x →, y ↓',8,N-14,12,'left');const stage=$('metalGoalStage');clearPts(stage);
+  for(const [n,u,v] of [['T1',0.5,0.5],['T2',0.76,0.5],['T3',0.5,0.34],['T4',0.73,0.64],['T5',0.85,0.5]]){const r=rrNormal(u,v);plate(ctx,n,u*N+10,v*N-14,13,'left');addPt(stage,u*N,v*N,'#fff',`<b>${n} = ${pt(u,v)}</b>, UV<br>slopeX ${f6(r.sx)}, slopeY ${f6(r.sy)}<br>target N = (${f6(r.N[0])}, ${f6(r.N[1])}, ${f6(r.N[2])})`,n,{small:true})}
+  const T=new Trace(6),L=[];
+  L.push('T3 = (0.50, 0.34): the top side (the top edge of the button is y = 0.30)');
+  L.push('  D = (0.50, 0.33): q = (−0.20, 0.07), so sdBox = q.y = 0.07');
+  L.push('    leg = sdBox = 0.07 (in this band leg equals sdBox: sd = sdBox − 0.10 and leg = 0.10 − (−sd))');
+  L.push('    hD = √(0.01 − 0.0049) = √0.0051 = 0.071414');
+  L.push('  E = (0.50, 0.35): q = (−0.20, 0.05), so sdBox = 0.05 = leg');
+  L.push('    hE = √(0.01 − 0.0025) = √0.0075 = 0.086603');
+  const dy3=T.sub('  ΔhY',0.086603,0.071414),sy3=T.div('  slopeY',dy3,0.02);L.push(...T.take());
+  L.push('  A = (0.49, 0.34) and B = (0.51, 0.34) are both 0.04 inside the top side: hLeft = hRight, so slopeX = 0');
+  const ry3=T.neg('  rawNormal.y = −slopeY',sy3);T.push(`  rawNormal = (0, ${T.t(ry3)}, 1)`);const q1=T.sq('  rawNormal.y²',ry3);T.push('  shadow² = rawNormal.y² (rawNormal.x is 0)');const q2=T.add('  length² = shadow² + rawNormal.z²',q1,1,true),l3=T.root('  normalLength = √length²',q2);const n3y=T.div('  N.y',ry3,l3),n3z=T.div('  N.z',1,l3);L.push(...T.take());
+  L.push(`  N = (0, ${T.t(n3y)}, ${T.t(n3z)})`,'  The GPU keeps every digit of the four heights and gets (0, −0.604787, 0.796387).','  The last digits differ because the lines above round each height to six decimals.','');
+  L.push('T4 = (0.73, 0.64): the bottom-right corner. Here both q parts are positive, so sdBox = length(q) and leg = sdBox.');
+  for(const [nm,P0,qq,sq,sum,h2,h] of [['hLeft','A = (0.72, 0.64)','(0.02, 0.04)','0.0004 + 0.0016','0.002','0.008','0.089443'],['hRight','B = (0.74, 0.64)','(0.04, 0.04)','0.0016 + 0.0016','0.0032','0.0068','0.082462'],['hD','D = (0.73, 0.63)','(0.03, 0.03)','0.0009 + 0.0009','0.0018','0.0082','0.090554'],['hE','E = (0.73, 0.65)','(0.03, 0.05)','0.0009 + 0.0025','0.0034','0.0066','0.08124']])
+    L.push(`  ${P0}: q = ${qq}, leg² = sdBox² = ${sq} = ${sum}`,`    ${nm} = √(0.01 − ${sum}) = √${h2} = ${h}`);
+  const hl=0.089443,hr=0.082462,hd=0.090554,he=0.08124;
+  const dx=T.sub('  ΔhX',hr,hl),sx=T.div('  slopeX',dx,0.02),dyy=T.sub('  ΔhY',he,hd),sy=T.div('  slopeY',dyy,0.02),rx=T.neg('  rawNormal.x = −slopeX',sx),ry=T.neg('  rawNormal.y = −slopeY',sy);T.push('  rawNormal.z = 1');
+  const x2=T.sq('  rawNormal.x²',rx),y2=T.sq('  rawNormal.y²',ry),s1=T.add('  shadow² = rawNormal.x² + rawNormal.y²',x2,y2,true),s2v=T.add('  length² = shadow² + rawNormal.z²',s1,1,true),len=T.root('  normalLength = √length²',s2v),nx=T.div('  N.x',rx,len),ny=T.div('  N.y',ry,len),nz=T.div('  N.z',1,len);L.push(...T.take());L.push(`  N = (${T.t(nx)}, ${T.t(ny)}, ${T.t(nz)})`);
+  L.push('  The GPU keeps every digit of the four heights and gets (0.301666, 0.402480, 0.864296).','  The last digits differ because the lines above round each height to six decimals.');
+  $('metalAnswer').textContent=L.join('\n')}
+
+/* ================= record ================= */
+function record(){const rec=$('record');rec.value=`# Lesson 10.3 — Surface normal
+
+date: ${new Date().toISOString().slice(0,10)}
+
+- Surface normal: an arrow that starts on the surface and stands at a square corner (90°) to it, pointing out of the glass.
+- Coordinates: UV (maps, 3D glass, every position and height; origin top-left, y down), slice in UV (the glass cut along a line y = … or x = …),
+  board units (Section 1 Steps 3–11, origin P, not UV); Section 1 Step 12 shows how a slice is made. No polar coordinates.
+- Arrows are written (x part, y part, height part) in 3D, and as two numbers in a front view or side view, counted from the arrow's start
+  in the unit of its picture. Minus = left / down / toward the top.
+- Why the formula: on a tilted board, the x walk is (1, 0, slopeX) and the y walk is (0, 1, slopeY).
+  Seen from the front, the x walk looks like (1, slopeX). A quarter turn against the clock (90°, around P) makes it stand at a square corner: (−slopeX, 1).
+  Seen from the side, the y walk gives (−slopeY, 1) in the same way. Down turns into right, up into left: that is the minus.
+  Both give height part 1, so one arrow fits both views: (−slopeX, −slopeY, 1). The 1 is the chosen walk of 1 (same unit as the heights), not a height.
+- New lines:
+    D = W − (0, step); E = W + (0, step)     (one step toward the top / bottom of the picture)
+    slopeY       = (hE − hD) ÷ (2 × step)
+    rawNormal    = (−slopeX, −slopeY, 1)
+    normalLength = √(x part² + y part² + height part²)   (Lesson 9.1 twice: the shadow, then the length)
+    N            = rawNormal ÷ normalLength   (Lesson 9.10's normalization; length 1)
+    RGB          = N × 0.5 + 0.5              (display only)
+- Tilted board (Section 1): slopes −0.45, −0.60 → front view gives x part 0.45, side view y part 0.60 → rawNormal (0.45, 0.60, 1),
+  shadow 0.75, length 1.25, N = (0.36, 0.48, 0.80).
+- Teaching W = (0.71, 0.50), C = (0.50, 0.50), radius 0.25, bevel 0.10, step 0.01:
+  hLeft 0.0866, hRight 0.07141 → slopeX = −0.7595, hD = hE = 0.07982 → slopeY = 0, rawNormal = (0.7595, 0, 1),
+  normalLength = 1.256, N = (0.605, 0, 0.796), stores (0.8025, 0.50, 0.898). The flat top stores (0.50, 0.50, 1).
+- N's length is always 1. A steeper rim gives N a bigger x part or y part and a smaller height part.
+- What N does in the end: N says which way each pixel faces, so the rim can get brighter where it faces a light (Lessons 10.4–10.47 build the brightness).
+- Metal: float3 holds three numbers (.x, .y, .z) = (x part, y part, height part); length(float3) = √(x² + y² + z²); normalize() does length + division.
+- Metal exercise: unitNormalFromSlopes and buttonNormal in chapter10/NormalExercise.metal.
+  Explorer: chapter10/NormalMap.metal + chapter10/NormalExplorer.swift.
+- Next: Lesson 10.4 — The rest of the walk stays on a wall (the dot product, Lessons 10.4–10.40).`;
+$('recBtn').onclick=async()=>{let ok=false;try{if(navigator.clipboard){await navigator.clipboard.writeText(rec.value);ok=true}}catch(_){}if(!ok){rec.select();try{ok=document.execCommand('copy')}catch(_){}}$('recMsg').textContent=ok?'Copied.':'Select the text and copy it by hand.'}}
+
+/* ================= reminders (ⓘ) ================= */
+const TIPS={
+  range:()=>{const T=new Trace(5),a=T.K(1,1).mul("N's x part × 0.5",WN[0],0.5);T.K(0,1).add('red',a,0.5);const b=T.K(1,1).mul("N's y part × 0.5",WN[1],0.5);T.K(0,1).add('green',b,0.5);const c=T.K(1,1).mul("N's height part × 0.5",WN[2],0.5);T.K(0,1).add('blue',c,0.5);return`<b>Why × 0.5 + 0.5</b> (display only)<br>A part of N runs from −1 to 1. A color channel holds only 0 (none) to 1 (full). So every part goes through two steps: × 0.5 (line 2), then + 0.5 (line 3).<div class="tgrid" style="grid-template-columns:1fr"><img src="${rangePicture()}" alt="Three number lines on one scale: −1 to 1, then −0.5 to 0.5, then 0 to 1"></div><pre>W = (0.71, 0.50) in UV\nN = ${NW}\n${T.take().join('\n')}</pre>`},
+  vs102:'Lesson 10.2 had the same rule: the color changes only where the surface slopes. Its plain color was dark gray; here it is light blue. Lesson 10.2 had one number per pixel, so only the left and right rims were colored. N has an x part and a y part, so every side of the rim is colored.',
+  chosen1:'Walks of 2 instead of 1 give the same direction, twice as long:<pre><span class="kn">2</span> × <span class="kn">0.45</span> = 0.90\n<span class="kn">2</span> × <span class="kn">0.60</span> = 1.20\nrawNormal = (0.90, 1.20, 2)</pre>Step 11 makes the length 1 anyway. So the 1 is a choice.',
+  shadowCalc:'Lesson 9.1: the long side of a right triangle is √(leg² + leg²).<pre>x part² = <span class="kn">0.45</span> × <span class="kn">0.45</span> = 0.2025\ny part² = <span class="kn">0.60</span> × <span class="kn">0.60</span> = 0.36\nshadow² = 0.2025 + 0.36 = 0.5625\nshadow = √0.5625 = 0.75</pre>Check: 0.75 × 0.75 = 0.5625.',
+  nAtW:nTip('W',0.71,0.5),
+  nAtW4:nTip('W₄',0.66,0.62),
+  rimPush:"Seen from above, N on the rim points outward, on any shape. Lesson 9.14's capsule needs such a direction for its push.",
+  steepParts:'<b>Why a steeper rim gives more x part and less height part</b><ul><li><b>From length 1:</b> N is always 1 long. When N leans further sideways, more of that length 1 goes into the x part (or y part), so less is left for the height part.</li><li><b>From the division:</b> in <code>rawNormal = (−slopeX, −slopeY, 1)</code>, the height part is always 1. A steeper slope makes the x part bigger, which makes <code>normalLength</code> bigger. Dividing the same 1 by a bigger <code>normalLength</code> gives a smaller height part.</li></ul><pre>Pixel 7, W = (0.71, 0.50): slopeX = −0.7595\nrawNormal = (0.7595, 0, 1), normalLength = 1.256\nN\'s x part = <span class="kn">0.7595</span> ÷ <span class="kn">1.256</span> = 0.605\nN\'s height part = <span class="kn">1</span> ÷ <span class="kn">1.256</span> = 0.796\n\nPixel 8, (0.74, 0.50), steeper: slopeX = −3\nrawNormal = (3, 0, 1), normalLength = 3.162\nN\'s x part = <span class="kn">3</span> ÷ <span class="kn">3.162</span> = 0.949 (more x part)\nN\'s height part = <span class="kn">1</span> ÷ <span class="kn">3.162</span> = 0.316 (less height part)</pre>',
+  step:'<b>step</b><br>From: Lesson 10.2 and the lab slider, in UV. The distance from W to each of its four neighbors. A and B are 2 × step apart, and so are D and E.<br>A chosen dial, not a property of glass: a smaller step measures a smaller part of the curved rim.<br>Used by: the four neighbor positions and both slope lines.',
+  bevel:'<b>bevel</b><br>From: Lesson 10.1 and the lab slider, in UV. The rim width, the rim-circle radius, and the height of the flat top. 0.10 is a chosen shape dial.<br>Used by: every height calculation.',
+  slopeX:'<b>slopeX</b> (Lesson 10.2)<pre>slopeX = (hRight − hLeft) ÷ (2 × step)\nat W = (0.71, 0.50), step 0.01:\nhLeft = 0.0866 above A = (0.70, 0.50)\nhRight = 0.07141 above B = (0.72, 0.50)\nΔh = <span class="kn">0.07141</span> − <span class="kn">0.0866</span> = −0.01519\n<span class="kn">2</span> × <span class="kn">0.01</span> = 0.02\nslopeX = −0.01519 ÷ 0.02 = −0.7595</pre>The average slope from A to B, used as the slope at W. Minus: the surface falls as x grows.',
+};
+function bindTips(root){root.querySelectorAll('.info[data-tip]').forEach(b=>setTip(b,TIPS[b.dataset.tip]));root.querySelectorAll('.info[data-tipfn]').forEach(b=>{const k=b.dataset.tipfn;if(k==='hW')setTip(b,hTip(0.71,0.5,5));else if(k.startsWith('h:'))setTip(b,hTip(Number(k.slice(2).replace('−','-')),0.5,5))})}
+
+/* ================= start ================= */
+(function(){
+  for(let i=0;i<IDEA_N;i++){const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label','Step '+(i+1));b.onclick=()=>goIdea(i);$('ideaDots').appendChild(b)}
+  $('ideaPrev').onclick=()=>{if(idea>0)goIdea(idea-1)};$('ideaNext').onclick=()=>{if(idea<IDEA_N-1)goIdea(idea+1)};
+  $('turnRange').addEventListener('input',e=>{turnDeg=Number(e.target.value);$('turnV').textContent=turnDeg+'°';ideaPanel();ideaOrb.render()});
+  for(const [id,v] of [['caseK',0],['caseM',1]])$(id).onclick=()=>{tCase=v;$('caseK').setAttribute('aria-pressed',String(v===0));$('caseM').setAttribute('aria-pressed',String(v===1));turnDeg=90;$('turnRange').value=90;$('turnV').textContent='90°';ideaPanel();ideaOrb.render()};
+  bindTips(document);hero3.render();drawHeroSide();goIdea(0);drawSlopeDef();buildCards();drawColorGuide();chOrb.render();exercises();metalGoal();record();
+})();
+</script>
+</body>
+</html>
