@@ -48,4 +48,6 @@ Near the opening stands a short **Where this is used**: the first later lesson t
 
 ## Lab
 
-Only `B` and `E` touch the lab. Wire the result into the chapter screen and build in the same session. SwiftUI layout containers, scrollable 402 × 874 pt previews in light, then dark. Build the glass with what the course teaches. `ultraThinMaterial` and `glassEffect` only for a comparison the learner asked for.
+Only `B` and `E` touch the lab. A build includes `MenuGlass.h` and calls the learner’s own functions from there. Wire the result into the chapter screen and run the lab’s `./check-lab.sh` in the same session. SwiftUI layout containers, scrollable 402 × 874 pt previews in light, then dark. Build the glass with what the course teaches. `ultraThinMaterial` and `glassEffect` only for a comparison the learner asked for.
+
+When the learner says that a build is finished, first compare it with the answer key at every pixel, also at the soft edge and at settings the lesson did not use. Name what differs. When it matches, move the functions unchanged into `MenuGlass.h`, delete the key, and take “Exercise” out of the file names and the links to them.

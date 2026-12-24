@@ -18,11 +18,11 @@ git show 3715feb:liquid-glass-learning-docs/CURRENT_STATE.md
 - **Open, the learner's call:** the old curriculum (`curriculum/liquid_glass_ios_curriculum.md`), the Chapter 10 hub, the course home and the count 323 still describe the old plan. The course home and hub still need links to part two. Lesson 10.45's “Where this is used” still names the old 10.46 and 10.47.
 - **Open, the learner’s call:** whether the restriction on lab build exercises also applies to short questions on concept pages. The current page format keeps the short questions, as in 10.46 and 10.47.
 - Frozen Chapter 7 frost stack (do not rebuild Chapter 7): blur 18 pt, tint 0.25, saturation 0.40, rim 3 pt, inner band 12 pt with band blur 6 pt, shadow blur 12 pt offset 4 pt; saturation weights 0.213 / 0.715 / 0.072. The menu uses its own values.
-- The sibling iOS lab opens Chapter 12 with the 12.2 moving-outline exercise. Chapters 10 and 11 remain available from the chapter picker.
+- The sibling iOS lab opens Chapter 12, the moving outline. The builds up to 12.2 are finished; their files lost “Exercise” from their names, and their answer keys are in the lab’s git history. Chapters 10 and 11 remain available from the chapter picker.
 
 ## Files
 
-- iOS lab: `/Users/rosen/Code/LiquidGlassLab-iOS` (the learner's Mac only). Explorers in `LiquidGlassLab/chapterNN/`; the side lesson's glass shader `LiquidGlassLab/shortcut/SafariMenuGlass.metal` (rim alpha 0.12, width 1.2 in dark mode). Build with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select points at the Command Line Tools); pass the simulator as `id=<udid>`.
+- iOS lab: `/Users/rosen/Code/LiquidGlassLab-iOS` (the learner's Mac only). Explorers in `LiquidGlassLab/chapterNN/`; the side lesson's glass shader `LiquidGlassLab/shortcut/SafariMenuGlass.metal` (rim alpha 0.12, width 1.2 in dark mode). The finished shader functions of the menu’s glass are together in `LiquidGlassLab/MenuGlass.h`. `./check-lab.sh 12` in the lab builds it and takes pictures of a chapter in light and dark.
 - Reference pages: `course/glossary.html`, `course/reference-number-forms.html`, `course/reference-3d-geometry-qa.html`.
 - Cheatsheet: `cheatsheet/index.html`, one page per chapter (`chapter-NN-<hub name>.html`) and `all-chapters-constants-and-conventions.html`. Open: the learner's “General” notes pass on the cards that came from the old topic sections 04–13.
 - Part-two cheatsheet by topic: `cheatsheet/part-two-by-topic.html`. Its topics and open points are in [state/cheatsheet.md](state/cheatsheet.md), its format in the [cheatsheet skill](../.claude/skills/cheatsheet/SKILL.md).

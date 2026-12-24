@@ -14,7 +14,7 @@ A few lines for each lesson: what a later lesson takes from it, and what the lea
 
 ## 10.48 — Build: the resting menu’s outline, rim line and shadow (`B`)
 
-- Gives `restingMenuColor` and the geometry functions in the lab’s `RestingMenuHelpers.h`, which measure positions from the middle of the menu.
+- Gives `restingMenuColor` and the geometry functions in the lab’s `MenuGlass.h`, which measure positions from the middle of the menu.
 - Starting gray 0.10, page gray 0.16. Shadow: 12 pt wide, shifted 4 pt down, strength 0.24. Coverage is worked out at 3 device px for each pt.
 - The page uses a rim fade of 2.00 and strength 0.25, the lab 1.20 and 0.125. The learner chose to leave the page as it is.
 
