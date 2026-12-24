@@ -22,7 +22,9 @@ only.
 1. When GitHub has commits that this checkout does not have, tell the learner
    before you build on either version. Lessons are also made in cloud sessions,
    and one lesson was once made twice.
-2. Read `AGENTS.md` (the rules) and `CURRENT_STATE.md` (values, files, paths).
+2. Read `AGENTS.md` (the six rules), [lesson-format.md](lesson-format.md) (types,
+   pictures, page parts) and `CURRENT_STATE.md` (values, files, paths). Read
+   [proofs.md](proofs.md) only when the lesson shows why something is true.
 3. In `curriculum/safari_spring_menu_plan.md`: the introduction to section 4,
    the entry of the lesson and the entries around it, its layer in section 1,
    the facts it needs from section 4.6, and the open items in section 5 that
@@ -39,17 +41,15 @@ only.
 
 ## 2. Write it
 
-Follow “Design the lesson before writing HTML” in `AGENTS.md`, then make the
-files that “Lesson types and scope” asks for.
+Follow “The main path” in [lesson-format.md](lesson-format.md): first the example
+in the reader’s order, then the HTML. Make the files that the lesson’s type asks
+for.
 
 ## 3. Check it
 
-1. `node tools/check-lesson.mjs <page>` goes through every step in light and
-   dark. Fix what it reports. Then look at its pictures yourself: it finds
-   labels that overlap or are cut and sums that do not add up. It cannot see
-   whether a picture explains anything. `tools/README.md` says how to use it.
-2. The rest of “Before delivery” in `AGENTS.md`: the first read, the worked
-   example, dragging, and the build in Xcode for `B` and `E`.
+Read `AGENTS.md` again now, before you check. By this point it is far back in the
+chat, and that is when rules get missed. Then do every point of its “Before
+delivery”, in order. `tools/README.md` says how to use the checker.
 
 ## 4. Record and hand over
 
@@ -58,8 +58,9 @@ files that “Lesson types and scope” asks for.
   what is open. No description of the page and no list of checks: the page shows
   the first, and the chat reports the second. Bring “Next” in `CURRENT_STATE.md`
   up to date. Add new helpers to `state/page-kit.md`.
-- In chat: the changed files, what was checked and what was not, any conflict
-  that is left, and the progress line of `CURRENT_STATE.md`.
+- In chat: the changed files, the two or three “before → after” sentences from the
+  check, what was not checked, any conflict that is left, and the progress line of
+  `CURRENT_STATE.md`.
 - Commit or push only when asked. In a cloud session without a shared checkout,
   deliver one patch, its base commit, and the `git apply` command to run from
   the root of the repository.

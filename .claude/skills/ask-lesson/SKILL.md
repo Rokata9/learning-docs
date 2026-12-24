@@ -19,12 +19,17 @@ All paths are inside `liquid-glass-learning-docs/`.
    sentences. Point at the exact sentence or picture, give the missing step, and
    trace the numbers in it. Say more only where the question needs it: a long
    comparison has confused more than it helped.
-   “When the learner asks a question” in `AGENTS.md` has the rest.
+   Read `AGENTS.md` before you write: its six rules hold for an answer too. When
+   the answer is a proof, read `.claude/skills/lesson/proofs.md` as well.
 3. When the question shows that the page is wrong or skips a step, say so, and
    fix the page where the reader first gets stuck, in that lesson only. Check it
    again with `node tools/check-lesson.mjs <page>`. When the lesson’s result,
    inputs or steps changed, change its lines in `state/lessons.md` too.
-4. When the learner only wants to understand something, change no files.
+   End the answer with one line: which of the six rules the page broke, and how.
+   Only when this mistake shows the rule better than its example in `AGENTS.md`
+   does, ask: “Use this as the new example for rule N?” Swap it only on a yes.
+4. When the page was fine, because the learner is curious or wants to go deeper,
+   change no files, and say nothing about rules. Record the question nowhere.
 5. Exercise answers: ✓, partly, or ✗ for each, and the step of the reasoning
    that needs attention.
 

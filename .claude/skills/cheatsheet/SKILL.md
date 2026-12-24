@@ -37,7 +37,8 @@ It refreshes a lesson that the learner knows. It is not the lesson again.
   is selected, make it stand out and fade the rest.
 - **Leave space.** Nothing touches the edge of its box.
 - **Numbers** can be repeated on a calculator: “=” when exact, “≈” when rounded.
-- A proof gets its own topic, and only when the learner asks for it.
+- A proof gets its own topic, and only when the learner asks for it. Then read
+  `.claude/skills/lesson/proofs.md`.
 
 ## Order
 
