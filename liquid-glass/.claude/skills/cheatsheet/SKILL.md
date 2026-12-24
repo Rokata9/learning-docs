@@ -8,7 +8,7 @@ argument-hint: "[lesson and what to add, for example 13.1 step 2]"
 
 Job: $ARGUMENTS
 
-All paths are inside `liquid-glass-learning-docs/`. The page is
+All paths are inside `liquid-glass/`. The page is
 `cheatsheet/part-two-by-topic.html`. `state/cheatsheet.md` lists its topics and
 open points. The learner often dictates one step at a time: do that step, no
 more, and wait for the next.

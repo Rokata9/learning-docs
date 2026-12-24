@@ -1,6 +1,6 @@
 ---
 name: lesson
-description: Generate a lesson of the Liquid Glass course in liquid-glass-learning-docs - one lesson page, with lab files for a build lesson, checked and recorded. Use when the user asks for the next lesson, names one to make ("generate lesson 13.3"), or asks to rework a whole lesson page.
+description: Generate a lesson of the Liquid Glass course in liquid-glass - one lesson page, with lab files for a build lesson, checked and recorded. Use when the user asks for the next lesson, names one to make ("generate lesson 13.3"), or asks to rework a whole lesson page.
 argument-hint: "[lesson, for example 13.3, or next]"
 allowed-tools: Bash("${CLAUDE_SKILL_DIR}/state.sh")
 ---
@@ -13,7 +13,7 @@ Where things stand now:
 
 Lesson asked for: $ARGUMENTS (empty or “next” means the next lesson named above)
 
-All paths below are inside `liquid-glass-learning-docs/`. Make this one lesson
+All paths below are inside `liquid-glass/`. Make this one lesson
 only.
 
 ## 1. Before you write

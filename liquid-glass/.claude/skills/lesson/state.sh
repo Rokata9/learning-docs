@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints where the course and the checkout stand. The lesson skill runs it when it starts.
-cd "$(dirname "$0")/../../.." || exit 0   # liquid-glass-learning-docs
+cd "$(dirname "$0")/../../.." || exit 0   # liquid-glass
 
 echo "Branch and uncommitted files:"
 git status --short --branch

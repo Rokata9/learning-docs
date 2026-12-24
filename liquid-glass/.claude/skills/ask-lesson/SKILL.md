@@ -8,7 +8,7 @@ argument-hint: "[lesson and question, for example 12.1 why is the share 0.5]"
 
 Question: $ARGUMENTS
 
-All paths are inside `liquid-glass-learning-docs/`.
+All paths are inside `liquid-glass/`.
 
 1. Find the page: `part-two/chapter-NN/` from 10.46 on, and
    `part-one/chapter-NN/` before that. Read the section the question is

@@ -1,6 +1,6 @@
 # The form of a lesson
 
-Read this when you make or change a lesson page. How to explain is in `AGENTS.md`. Paths start at the `liquid-glass-learning-docs` folder.
+Read this when you make or change a lesson page. How to explain is in `AGENTS.md`. Paths start at the `liquid-glass` folder.
 
 ## Types
 

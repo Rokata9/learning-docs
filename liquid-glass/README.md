@@ -11,6 +11,6 @@ Picture-first lessons that rebuild the menu of Safari’s “⋯” button with 
 | `state/` | notes for the next lesson: shared numbers, the page kit, the cheatsheet |
 | `tools/` | the checker for a page |
 
-Start a chat in this folder and type `/lesson`, `/ask-lesson 12.1 why …` or `/cheatsheet 13.1 step 2`. A chat that starts in the folder above does not find these skills. There, for example in a cloud session, write: “Read liquid-glass-learning-docs/.claude/skills/lesson/SKILL.md and follow it. Job: the next lesson.”
+Start a chat in this folder and type `/lesson`, `/ask-lesson 12.1 why …` or `/cheatsheet 13.1 step 2`. A chat that starts in the folder above does not find these skills. There, for example in a cloud session, write: “Read liquid-glass/.claude/skills/lesson/SKILL.md and follow it. Job: the next lesson.”
 
 The iOS lab is a repository of its own: `/Users/rosen/Code/LiquidGlassLab-iOS`.
