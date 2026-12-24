@@ -12,7 +12,7 @@ Everything else is in the page itself. Positions are in pt on the screen unless 
 
 ## The lab
 
-- `/Users/rosen/Code/LiquidGlassLab-iOS`, on the learner's Mac only. A chapter has its screen and files in `LiquidGlassLab/chapterNN/`. `./check-lab.sh 12` builds the lab and takes pictures of a chapter in light and dark.
+- `/Users/rosen/Code/LiquidGlassLab-iOS`, on the learner's Mac only. It holds part two only; the code of part one is in its git history, last at `417040b`. A chapter has its screen and files in `LiquidGlassLab/chapterNN/`, and its line in the list `chapters` of `LabHost.swift`. `shader/` has `ShaderRect` and the check that marks differences from an answer key red. `./check-lab.sh 12` builds the lab and takes pictures of a chapter in light and dark.
 - The learner's finished shader functions are together in `LiquidGlassLab/MenuGlass.h`. The builds up to 12.2 are finished.
 - `LiquidGlassLab/shortcut/` is a finished model of the whole menu, chapter 100 in the chapter picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds 13.5 and 14.2–14.5.
 
