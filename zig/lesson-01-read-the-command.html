@@ -73,7 +73,7 @@ label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
 <main>
 
 <h2>What you will build</h2>
-<pre class="out">$ fav
+<pre class="out" data-session>$ fav
 Usage:
   fav ls        pick an open project and save it
   fav &lt;alias&gt;   open a saved project
@@ -84,8 +84,13 @@ list: not built yet
 $ fav xc_liquid_glass
 run xc_liquid_glass: not built yet
 
-$ fav ls extra
-fav: too many arguments</pre>
+$ fav ls extra; echo $?
+fav: too many arguments
+Usage:
+  fav ls        pick an open project and save it
+  fav &lt;alias&gt;   open a saved project
+2</pre>
+<p><code>echo $?</code> prints the exit code of the last command. 2 means that the arguments were wrong.</p>
 <p>The program has two parts. <code>parse</code> turns the words into one value. <code>main</code> looks at that value and prints. Because <code>parse</code> does not print, you can test it without starting the program.</p>
 
 <h2>Step through a similar program</h2>
@@ -180,7 +185,7 @@ if (std.mem.eql(u8, word, "ls")) {
 const a: Command = .on; // the type is known, so the dot is enough
 const b: Command = .{ .dim = 40 }; // a case with data</pre>
 <p><code>switch</code> takes it apart. <code>|percent|</code> is a new name for the data inside the case.</p>
-<pre class="zig" data-check="lamp">switch (command) {
+<pre class="zig" data-check="example" data-before="const command = parse(args) catch return 2;">switch (command) {
     .on => std.debug.print("on\n", .{}),
     .off => std.debug.print("off\n", .{}),
     .dim => |percent| std.debug.print("{d}%\n", .{percent}),
@@ -199,7 +204,7 @@ const b: Command = .{ .dim = 40 }; // a case with data</pre>
   </tbody>
 </table></div>
 <p>To handle errors one by one, switch on them. The compiler then checks that you handled each error of <code>ParseError</code>.</p>
-<pre class="zig" data-check="lamp">const command = parse(args) catch |err| switch (err) {
+<pre class="zig" data-check="example" data-after="_ = command;">const command = parse(args) catch |err| switch (err) {
     error.UnknownCommand => {
         std.debug.print("lamp: I do not know this command\n", .{});
         return 2;
@@ -266,13 +271,13 @@ std.debug.print("{s}", .{text}); // the empty last line adds a line break at the
 <div id="quizzes">
 <section class="quiz" data-right="compile">
   <h3>1. Compare a word</h3>
-  <pre class="zig" data-check="main" data-error="cannot compare strings with ==">const word: []const u8 = args[1];
+  <pre class="zig" data-check="main" data-expect="error">const word: []const u8 = args[1];
 if (word == "ls") std.debug.print("list\n", .{});</pre>
   <div class="answer" hidden><pre class="out">error: cannot compare strings with ==</pre><p>A slice is an address and a length. <code>==</code> on it would not compare the text, so Zig refuses. Use <code>std.mem.eql(u8, word, "ls")</code>.</p></div>
 </section>
 <section class="quiz" data-right="nothing">
   <h3>2. Print a line</h3>
-  <pre class="zig" data-check="main" data-run="">var buffer: [1024]u8 = undefined;
+  <pre class="zig" data-check="main" data-expect="silent">var buffer: [1024]u8 = undefined;
 var stdout = std.Io.File.stdout().writerStreaming(init.io, &buffer);
 const out = &stdout.interface;
 try out.print("hello\n", .{});</pre>
@@ -280,7 +285,7 @@ try out.print("hello\n", .{});</pre>
 </section>
 <section class="quiz" data-right="compile">
   <h3>3. Flush the output</h3>
-  <pre class="zig" data-check="main" data-error="error union of type 'error{WriteFailed}!void' is ignored">var buffer: [1024]u8 = undefined;
+  <pre class="zig" data-check="main" data-expect="error">var buffer: [1024]u8 = undefined;
 var stdout = std.Io.File.stdout().writerStreaming(init.io, &buffer);
 const out = &stdout.interface;
 try out.print("hello\n", .{});
@@ -290,12 +295,12 @@ note: consider using 'try', 'catch', or 'if'</pre><p><code>flush</code> can fail
 </section>
 <section class="quiz" data-right="crash">
   <h3>4. Read the first word, started without words</h3>
-  <pre class="zig" data-check="main" data-crash="index out of bounds: index 1, len 1">std.debug.print("{s}\n", .{args[1]});</pre>
+  <pre class="zig" data-check="main" data-expect="panic">std.debug.print("{s}\n", .{args[1]});</pre>
   <div class="answer" hidden><pre class="out">panic: index out of bounds: index 1, len 1</pre><p><code>args.len</code> is 1: only the program itself is in it. So check <code>args.len</code> before you read <code>args[1]</code>.</p></div>
 </section>
 <section class="quiz" data-right="compile">
   <h3>5. Handle a command with the cases help, list and run</h3>
-  <pre class="zig" data-check="fav" data-error="switch must handle all possibilities">switch (command) {
+  <pre class="zig" data-check="solution" data-before="const command = parse(args) catch return 2;" data-expect="error">switch (command) {
     .help => std.debug.print("help\n", .{}),
     .list => std.debug.print("list\n", .{}),
 }</pre>
@@ -304,7 +309,7 @@ note: unhandled enumeration value: 'run'</pre><p>The compiler tells you which ca
 </section>
 <section class="quiz" data-right="works">
   <h3>6. Give args[0] to a function that wants []const u8</h3>
-  <pre class="zig" data-check="main" data-run="">const name: [:0]const u8 = args[0];
+  <pre class="zig" data-check="main" data-expect="silent">const name: [:0]const u8 = args[0];
 const same = std.mem.eql(u8, name, "fav");
 if (same) std.debug.print("called fav\n", .{});</pre>
   <div class="answer" hidden><p><code>[:0]const u8</code> is accepted as <code>[]const u8</code>. The other direction does not compile, because Zig cannot know that a 0 byte comes after the text.</p></div>
@@ -334,7 +339,7 @@ printf '.zig-cache/\nzig-out/\n' > .gitignore</pre>
 <h3>2. Write the logic in src/root.zig</h3>
 <label class="check"><input type="checkbox" id="l1-parse"><span>Delete everything in the file. Write <code>Command</code>, <code>ParseError</code> and <code>parse</code>, and start the file with <code>const std = @import("std");</code></span></label>
 <label class="check"><input type="checkbox" id="l1-tests"><span>Paste these tests at the end of the file.</span></label>
-<pre class="zig" data-copy data-check="tests">test "no words: help" {
+<pre class="zig" data-copy data-check="project" data-tests="src/root.zig">test "no words: help" {
     const command = try parse(&.{"fav"});
     try std.testing.expect(command == .help);
 }
@@ -356,7 +361,7 @@ test "two words: an error" {
 
 <h3>3. Use it in src/main.zig</h3>
 <label class="check"><input type="checkbox" id="l1-main"><span>Delete everything in the file. Write <code>main</code>: read the arguments, call <code>fav.parse</code>, handle the error, print, flush.</span></label>
-<label class="check"><input type="checkbox" id="l1-run"><span>Build, then compare these with the table. <code>echo $?</code> prints the exit code of the last command.</span></label>
+<label class="check"><input type="checkbox" id="l1-run"><span>Build, then compare these with the table.</span></label>
 <pre data-copy>zig build
 ./zig-out/bin/fav
 ./zig-out/bin/fav ls
@@ -385,7 +390,7 @@ test "two words: an error" {
 <p>In a <code>const usage</code> above <code>main</code>, with <code>\\</code> lines. You need it twice. Print it with <code>out.writeAll(usage)</code> for help, and with <code>{s}</code> after the error.</p></details>
 <details><summary>Full solution</summary>
 <p><code>src/root.zig</code>, without the tests:</p>
-<pre class="zig" data-check="root">//! What the user asked for. No printing here, so it is easy to test.
+<pre class="zig" data-check="project" data-file="src/root.zig">//! What the user asked for. No printing here, so it is easy to test.
 const std = @import("std");
 
 pub const Command = union(enum) {
@@ -405,7 +410,7 @@ pub fn parse(args: []const [:0]const u8) ParseError!Command {
     return .{ .run = word };
 }</pre>
 <p><code>src/main.zig</code>:</p>
-<pre class="zig" data-check="exe">const std = @import("std");
+<pre class="zig" data-check="project" data-file="src/main.zig">const std = @import("std");
 const fav = @import("fav");
 
 const usage =
@@ -477,6 +482,7 @@ for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
 /* ---------- lamp, step by step ---------- */
 const $ = id => document.getElementById(id);
 const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
 const lineOf = (start, from = 0) => {
   const at = source.findIndex((l, i) => i >= from && l.trim().startsWith(start));
   if (at < 0) throw new Error('line not found: ' + start);
@@ -485,7 +491,7 @@ const lineOf = (start, from = 0) => {
 const quote = t => `"${t}"`;
 
 /* The same decisions as the Zig code above. Returns the steps and the final output. */
-function runLamp(words) {
+function runExample(words) {
   const args = ['./lamp', ...words], steps = [];
   const now = { args:'', word:'', percent:'', command:'', buffer:'', stdout:'', stderr:'', exit:'' };
   const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
@@ -534,6 +540,7 @@ function runLamp(words) {
 }
 
 const commands = ['dim 40', 'on', 'blink', 'dim 101', 'dim 400', ''];
+/* example:end */
 let steps = [], at = 0;
 const rows = { args:'args', word:'word', percent:'percent', command:'command', buffer:'buffer', stdout:'stdout', stderr:'stderr', exit:'exit code' };
 $('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${zigHtml(l) || ' '}</span>`).join('');
@@ -554,7 +561,7 @@ function show() {
   $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
 }
 function choose(i) {
-  steps = runLamp(commands[i].split(' ').filter(Boolean)); at = 0;
+  steps = runExample(commands[i].split(' ').filter(Boolean)); at = 0;
   for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
   show();
 }
