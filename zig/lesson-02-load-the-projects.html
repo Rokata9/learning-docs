@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Load the saved projects</title>
+<style>
+/* Shared look of the Zig course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#f7a41d,#955a00);--bandInk:light-dark(#241a05,#fff6e4);
+  --link:light-dark(#8a4b00,#ffbf5c);--hot:light-dark(#ffe6b5,#4d3a14);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .trace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  #code{height:600px;overflow:auto;padding:12px 0;margin:0;position:relative}
+  #code .line{display:block;padding:0 14px 0 0;white-space:pre;min-width:max-content}
+  #code .line i{display:inline-block;width:44px;padding-right:12px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+  #code .now{background:var(--hot);box-shadow:inset 4px 0 0 var(--band)}
+  #say{min-height:105px;margin:10px 0;font-size:16px}
+  .state{border-top:1px solid var(--line);font-size:14.5px}
+  .state>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);min-height:40px;align-items:center}
+  .state .new{background:var(--hot)}.state .name{color:var(--muted)}
+  .cell{display:inline-block;border:1px solid var(--muted);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--code)}
+  .quiz{border-top:1px solid var(--line);padding:18px 0}.quiz h3{margin:0}.quiz pre{margin:10px 0}
+  .answer{margin:10px 0 0}.answer pre{margin:8px 0}
+  @media(max-width:860px){.trace{grid-template-columns:minmax(0,1fr);gap:0}.panel{display:contents}.panel .controls{order:-1}#code{height:330px}#say{min-height:80px}}
+  #json{white-space:pre;line-height:1.9}#json mark{background:var(--band);color:var(--bandInk);border-radius:3px;padding:1px 0}#json.freed{color:var(--muted);text-decoration:line-through}
+  .field{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="zig-course.html">All tasks</a>
+  <h1>Lesson 2: Load the saved projects</h1>
+  <p>After this task, fav finds your alias in a file. You write that file by hand for now.</p>
+</div></header>
+<main>
+
+<h2>First, finish task 1</h2>
+<p>The 4 tests check <code>parse</code>, but not <code>main</code>. So they can pass while <code>fav</code> prints nothing. Check these three points in your <code>main.zig</code>:</p>
+<label class="check"><input type="checkbox" id="l2-flush"><span>There is a <code>try out.flush();</code> before <code>return 0;</code>. Without it, the text stays in the buffer.</span></label>
+<label class="check"><input type="checkbox" id="l2-newline"><span>Each output ends with a line break: <code>\n</code>, or an empty last <code>\\</code> line in the usage text.</span></label>
+<label class="check"><input type="checkbox" id="l2-message"><span><code>fav ls extra</code> prints <code>fav: too many arguments</code> and the usage text, not the name of the error.</span></label>
+
+<h2>What you will build</h2>
+<p>With this in <code>~/.config/fav/projects.json</code>:</p>
+<pre data-put="home:.config/fav/projects.json">[
+  { "alias": "xc_liquid_glass", "app": "xcode", "path": "/Users/you/Code/LiquidGlass-iOS/LiquidGlass-iOS.xcodeproj" },
+  { "alias": "tool", "app": "emacs", "path": "/Users/you/Code/fav" }
+]</pre>
+<p>fav finds the alias and shows what it will open. Opening it is task 3.</p>
+<pre class="out" data-session>$ fav tool
+open /Users/you/Code/fav in emacs: not built yet
+
+$ fav nope; echo $?
+fav: there is no alias "nope"
+1</pre>
+
+<h2>Step through a similar program</h2>
+<p><code>bar 200</code> reads <code>drinks.json</code> and prints the first drink that costs 200 cents or less.</p>
+<pre data-put="example:drinks.json">[
+  { "name": "tea", "kind": "hot", "cents": 250 },
+  { "name": "water", "kind": "cold", "cents": 100 },
+  { "name": "coffee", "kind": "hot", "cents": 320 }
+]</pre>
+<div class="row" id="inputs" role="group" aria-label="Command to run"></div>
+<div class="trace">
+  <pre id="code" tabindex="0" aria-label="Source code of bar">const std = @import("std");
+
+const Kind = enum { hot, cold };
+
+const Drink = struct {
+    name: []const u8,
+    kind: Kind,
+    cents: u32,
+};
+
+fn load(arena: std.mem.Allocator, io: std.Io) ![]Drink {
+    const text = try std.Io.Dir.cwd().readFileAlloc(io, "drinks.json", arena, .limited(64 * 1024));
+    return std.json.parseFromSliceLeaky([]Drink, arena, text, .{});
+}
+
+fn firstUpTo(drinks: []const Drink, limit: u32) ?Drink {
+    for (drinks) |drink| {
+        if (drink.cents &lt;= limit) return drink;
+    }
+    return null;
+}
+
+pub fn main(init: std.process.Init) !u8 {
+    const arena = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(arena);
+    if (args.len != 2) return 2;
+    const limit = std.fmt.parseInt(u32, args[1], 10) catch return 2;
+
+    const drinks = load(arena, init.io) catch |err| {
+        std.debug.print("bar: cannot read drinks.json: {t}\n", .{err});
+        return 1;
+    };
+    const drink = firstUpTo(drinks, limit) orelse {
+        std.debug.print("bar: nothing for {d} cents\n", .{limit});
+        return 1;
+    };
+
+    var buffer: [256]u8 = undefined;
+    var stdout = std.Io.File.stdout().writerStreaming(init.io, &amp;buffer);
+    const out = &amp;stdout.interface;
+    try out.print("{s} ({t}): {d} cents\n", .{ drink.name, drink.kind, drink.cents });
+    try out.flush();
+    return 0;
+}
+</pre>
+  <div class="panel">
+    <div class="controls"><div class="row" style="margin-top:0">
+      <button class="main" id="next" type="button">Step</button>
+      <button id="back" type="button">Back</button>
+      <button id="again" type="button">Start again</button>
+      <span class="muted small" id="count"></span>
+    </div>
+    <p id="say" aria-live="polite"></p></div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+
+<h2>Structs and enums</h2>
+<p>A struct groups values. An enum is one of several names. Both are types that you give a name with <code>const</code>.</p>
+<pre class="zig" data-check="file">const Kind = enum { hot, cold };
+
+const Drink = struct {
+    name: []const u8,
+    kind: Kind,
+    cents: u32 = 0, // a default value, optional
+};
+
+const tea: Drink = .{ .name = "tea", .kind = .hot, .cents = 250 };</pre>
+<p>You read a field with a dot: <code>tea.name</code>. To print the name of an enum value or of an error, use <code>{t}</code>.</p>
+
+<h2>A value or nothing</h2>
+<p><code>?Drink</code> means: a <code>Drink</code>, or <code>null</code>. It is called an optional. Use it when “nothing” is a normal answer, like a search without a match. Use an error when something went wrong.</p>
+<p>Zig does not let you use the drink before you handle <code>null</code>. There are three common ways:</p>
+<pre class="zig" data-check="example" data-before="const drinks = try load(init.arena.allocator(), init.io);" data-after="_ = cheap; _ = drink;">// 1. Use another value
+const cheap = firstUpTo(drinks, 50) orelse drinks[0];
+
+// 2. Leave the function. This can also be a block: orelse { … }
+const drink = firstUpTo(drinks, 200) orelse return 1;
+
+// 3. Do something only if there is a value
+if (firstUpTo(drinks, 300)) |found| {
+    std.debug.print("{s}\n", .{found.name});
+}</pre>
+<p><code>orelse</code> is for optionals, and <code>catch</code> is for errors. They work the same way. In tests you also see <code>value.?</code>, which means: I am sure that it is not <code>null</code>. If it is, a debug build stops.</p>
+
+<h2>Go through a slice</h2>
+<pre class="zig" data-check="example" data-before="const drinks = try load(init.arena.allocator(), init.io);">for (drinks) |drink| {
+    if (drink.kind == .cold) continue;
+    std.debug.print("{s}\n", .{drink.name});
+}
+
+// With a number, here starting at 1
+for (drinks, 1..) |drink, number| {
+    std.debug.print("{d}. {s}\n", .{ number, drink.name });
+}</pre>
+<p><code>drink</code> is constant inside the loop. You can read it, but not change it.</p>
+
+<h2>Who owns the memory?</h2>
+<p>Zig has no garbage collector. A function that needs memory of unknown size takes an <b>allocator</b> as a parameter. So you always see which functions allocate.</p>
+<p>We use an <b>arena</b>. It collects everything you allocate and frees it all together. The one in <code>init.arena</code> is freed when the program ends. For a small tool that runs for a moment, that is all you need.</p>
+<p>There is one thing to know about the JSON function. The names in the structs are not copies. They are slices that point into the text of the file. Choose a drink:</p>
+<div class="two">
+  <div><div class="scroll"><pre id="json" style="margin-top:0"></pre></div></div>
+  <div>
+    <div class="row" id="pick" style="margin-top:0"></div>
+    <div id="fields" aria-live="polite"></div>
+    <div class="row"><button type="button" id="free" aria-pressed="false">Free the text</button></div>
+  </div>
+</div>
+<p>So the text must live as long as the structs. With one arena for both, this is always true. That is also why the function has <code>Leaky</code> in its name: it does not free anything itself and expects an arena.</p>
+<p>The same mistake is possible without any allocator. This compiles, but it is wrong:</p>
+<pre class="zig" data-check="file">fn label(cents: u32) []const u8 {
+    var buffer: [32]u8 = undefined;
+    const text = std.fmt.bufPrint(&buffer, "{d} cents", .{cents}) catch return "?";
+    return text; // text points into buffer, and buffer is gone after this line
+}</pre>
+<p>Zig finds only the simplest form: for <code>return &amp;buffer;</code> it reports “returning address of expired local variable”.</p>
+<p>Rule: when a function returns a slice, ask where the bytes are. Good answers are “in the arena” and “in memory that the caller gave me”.</p>
+
+<h2>Read a file</h2>
+<pre class="zig" data-check="file">fn read(arena: std.mem.Allocator, io: std.Io, path: []const u8) ![]const u8 {
+    return std.Io.Dir.cwd().readFileAlloc(io, path, arena, .limited(64 * 1024)) catch |err| switch (err) {
+        error.FileNotFound => "", // fine: use an empty text
+        else => return err, // any other problem goes to the caller
+    };
+}</pre>
+<ul>
+  <li><b><code>!</code> without a name before it</b> means that Zig finds the list of possible errors itself.</li>
+  <li><b><code>cwd()</code></b> is the current folder. A full path that starts with <code>/</code> works too.</li>
+  <li><b><code>.limited(64 * 1024)</code></b> is the largest size that you accept, here 64 × 1024 = 65,536 bytes. A bigger file gives <code>error.StreamTooLong</code>.</li>
+  <li><b>No separate check for the file.</b> Just read it and handle <code>FileNotFound</code>.</li>
+</ul>
+<p>Only the shell understands <code>~</code>. In a program you take the home folder from the environment and join the parts:</p>
+<pre class="zig" data-check="main">const home = init.environ_map.get("HOME") orelse return 1;
+const path = try std.fs.path.join(init.arena.allocator(), &.{ home, "notes", "today.txt" });
+std.debug.print("{s}\n", .{path});</pre>
+
+<h2>From JSON to structs</h2>
+<p><code>parseFromSliceLeaky</code> gets the type you want as its first argument. It then looks for the field names of the struct. Text becomes <code>[]const u8</code>, and <code>"hot"</code> becomes <code>Kind.hot</code>. If the text does not fit the type, you get an error:</p>
+<div class="scroll"><table>
+  <thead><tr><th>In the file</th><th>Error</th></tr></thead>
+  <tbody>
+    <tr><td>A missing comma, or a comma after the last item</td><td><code>SyntaxError</code></td></tr>
+    <tr><td><code>"kind": "warm"</code>, not in the enum</td><td><code>InvalidEnumTag</code></td></tr>
+    <tr><td>No <code>"cents"</code>, and the struct has no default for it</td><td><code>MissingField</code></td></tr>
+    <tr><td>A field that the struct does not have</td><td><code>UnknownField</code></td></tr>
+    <tr><td>An empty file</td><td><code>UnexpectedEndOfInput</code></td></tr>
+  </tbody>
+</table></div>
+<p>The last argument, <code>.{}</code>, holds options. With <code>.{ .ignore_unknown_fields = true }</code>, unknown fields are allowed. You need that in task 4, not now.</p>
+
+<h2>Add a file to the project</h2>
+<p>Each file is a struct. You import it and give it a name. In <code>root.zig</code>:</p>
+<pre class="zig" data-check="project" data-tests="src/root.zig">pub const projects = @import("projects.zig");
+
+test {
+    _ = projects; // also run the tests in projects.zig
+}</pre>
+<p>Because it is <code>pub</code>, <code>main.zig</code> can now write <code>fav.projects.load(…)</code>.</p>
+<p>Do not forget the <code>test</code> block. Zig looks only at code that is used. Without the block, <code>zig build test</code> does not run the tests in <code>projects.zig</code>, and it does not tell you.</p>
+
+<h2>What does Zig do here?</h2>
+<p>The examples use the <code>Drink</code> type and the functions from <code>bar</code>.</p>
+<div id="quizzes">
+<section class="quiz" data-right="compile">
+  <h3>1. Print the drink that was found</h3>
+  <pre class="zig" data-check="example" data-before="const drinks = try load(init.arena.allocator(), init.io);" data-expect="error">const drink = firstUpTo(drinks, 200);
+std.debug.print("{s}\n", .{drink.name});</pre>
+  <div class="answer" hidden><pre class="out">does not support field access
+note: consider using '.?', 'orelse', or 'if'</pre><p><code>drink</code> is a <code>?Drink</code>, and it could be <code>null</code>. Add <code>orelse return 1</code> to the first line.</p></div>
+</section>
+<section class="quiz" data-right="fail">
+  <h3>2. Read a file in the home folder</h3>
+  <pre class="zig" data-check="main" data-before="const arena = init.arena.allocator();" data-expect="panic">const text = try std.Io.Dir.cwd().readFileAlloc(init.io, "~/notes.txt", arena, .limited(1024));
+std.debug.print("{s}\n", .{text});</pre>
+  <div class="answer" hidden><pre class="out">error: FileNotFound</pre><p>This looks for a folder with the name <code>~</code> in the current folder. Also when <code>notes.txt</code> exists in your home folder. Use <code>HOME</code> from the environment.</p></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>3. Make all drinks free</h3>
+  <pre class="zig" data-check="example" data-before="const drinks = try load(init.arena.allocator(), init.io);" data-expect="error">for (drinks) |drink| {
+    drink.cents = 0;
+}</pre>
+  <div class="answer" hidden><pre class="out">error: cannot assign to constant</pre><p>To change the items, ask for their address with <code>&amp;</code> and <code>*</code>: <code>for (drinks) |*drink| drink.cents = 0;</code></p></div>
+</section>
+<section class="quiz" data-right="fail">
+  <h3>4. Read JSON with one more field</h3>
+  <pre class="zig" data-check="example" data-before="const arena = init.arena.allocator();" data-expect="panic">const text =
+    \\[{ "name": "tea", "kind": "hot", "cents": 250, "size": 3 }]
+;
+const drinks = try std.json.parseFromSliceLeaky([]Drink, arena, text, .{});
+std.debug.print("{d}\n", .{drinks.len});</pre>
+  <div class="answer" hidden><pre class="out">error: UnknownField</pre><p><code>Drink</code> has no field <code>size</code>. Zig is strict here unless you set <code>ignore_unknown_fields</code>.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>5. An optional number</h3>
+  <pre class="zig" data-check="main">const limit: ?u32 = null;
+const cents = limit orelse 500;
+std.debug.print("{d}\n", .{cents + 1});</pre>
+  <div class="answer" hidden><p>It prints 501. After <code>orelse</code>, <code>cents</code> is a normal <code>u32</code>, so you can calculate with it.</p></div>
+</section>
+</div>
+
+<h2 id="task">Your task</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Situation</th><th><code>fav tool</code> prints</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td>The alias is in the file</td><td><code>open /Users/you/Code/fav in emacs: not built yet</code>, on stdout</td><td>0</td></tr>
+    <tr><td>The alias is not in the file</td><td><code>fav: there is no alias "tool"</code>, on stderr</td><td>1</td></tr>
+    <tr><td>There is no file</td><td>the same: nothing is saved yet</td><td>1</td></tr>
+    <tr><td>The file has a mistake</td><td><code>fav: cannot read /Users/you/.config/fav/projects.json: SyntaxError</code>, on stderr</td><td>1</td></tr>
+  </tbody>
+</table></div>
+
+<h3>1. Write the file by hand</h3>
+<label class="check"><input type="checkbox" id="l2-folder"><span>Create the folder, then create <code>projects.json</code> in it with Emacs.</span></label>
+<pre data-copy>mkdir -p ~/.config/fav</pre>
+<label class="check"><input type="checkbox" id="l2-json"><span>Add one project for each of your three apps. Use the format from the top of this page, the names <code>xcode</code>, <code>vscode</code> and <code>emacs</code>, and full paths that start with <code>/Users/</code>. You need them in task 3.</span></label>
+
+<h3>2. Write src/projects.zig</h3>
+<label class="check"><input type="checkbox" id="l2-types"><span>Create the file with these types and functions. The tests use the names.</span></label>
+<div class="scroll"><table>
+  <thead><tr><th>Name</th><th>What it is</th></tr></thead>
+  <tbody>
+    <tr><td><code>App</code></td><td>an enum with <code>xcode</code>, <code>vscode</code> and <code>emacs</code></td></tr>
+    <tr><td><code>Project</code></td><td>a struct with <code>alias</code>, <code>app</code> and <code>path</code></td></tr>
+    <tr><td><code>fromJson(arena, text)</code></td><td>returns <code>![]Project</code></td></tr>
+    <tr><td><code>load(arena, io, path)</code></td><td>reads the file and returns <code>![]Project</code>. A missing file gives an empty list.</td></tr>
+    <tr><td><code>find(projects, alias)</code></td><td>returns <code>?Project</code></td></tr>
+  </tbody>
+</table></div>
+<p><code>fromJson</code> is separate from <code>load</code> so that the tests can use a text and need no file.</p>
+<label class="check"><input type="checkbox" id="l2-tests"><span>Paste these tests at the end of the file. Press <b>Ctrl+C Ctrl+T</b> until you see “All 4 tests passed.”</span></label>
+<pre class="zig" data-copy data-check="project" data-tests="src/projects.zig">const two_projects =
+    \\[
+    \\  { "alias": "glass", "app": "xcode", "path": "/code/Glass.xcodeproj" },
+    \\  { "alias": "site", "app": "vscode", "path": "/code/site" }
+    \\]
+;
+
+test "read two projects" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const list = try fromJson(arena.allocator(), two_projects);
+    try std.testing.expectEqual(2, list.len);
+    try std.testing.expectEqualStrings("glass", list[0].alias);
+    try std.testing.expectEqual(App.vscode, list[1].app);
+}
+
+test "an app that fav does not know is an error" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const text = "[{ \"alias\": \"a\", \"app\": \"word\", \"path\": \"/a\" }]";
+    try std.testing.expectError(error.InvalidEnumTag, fromJson(arena.allocator(), text));
+}
+
+test "find by alias" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const list = try fromJson(arena.allocator(), two_projects);
+    try std.testing.expectEqualStrings("/code/site", find(list, "site").?.path);
+    try std.testing.expect(find(list, "nope") == null);
+}
+
+test "no file: no projects" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const list = try load(arena.allocator(), std.testing.io, "/no/such/file.json");
+    try std.testing.expectEqual(0, list.len);
+}</pre>
+<p>In a test you make your own arena. <code>defer</code> runs a line when the block ends, also after an error. <code>std.testing.allocator</code> makes the test fail if memory is not freed.</p>
+
+<h3>3. Connect it</h3>
+<label class="check"><input type="checkbox" id="l2-root"><span>Add the <code>projects</code> line and the <code>test</code> block from “Add a file to the project” to <code>src/root.zig</code>.</span></label>
+<label class="check"><input type="checkbox" id="l2-count"><span>Run this. It must say “9/9 tests passed”: 4 from task 1, 4 new ones, and the <code>test</code> block itself.</span></label>
+<pre data-copy>zig build test --summary all</pre>
+<label class="check"><input type="checkbox" id="l2-main"><span>In <code>src/main.zig</code>, change the <code>.run</code> case: build the path, load the projects, find the alias, print.</span></label>
+
+<h3>4. Try it</h3>
+<label class="check"><input type="checkbox" id="l2-try"><span>Try one of your aliases and one that does not exist. Then remove a comma in the file, try again, and put the comma back.</span></label>
+<pre data-copy>zig build
+./zig-out/bin/fav tool; echo $?
+./zig-out/bin/fav nope; echo $?</pre>
+
+<h2>If something looks wrong</h2>
+<ul>
+  <li><b>The summary says “4/4 tests passed”.</b> The <code>test</code> block in <code>root.zig</code> is missing.</li>
+  <li><b>Your alias is not found, but it is in the file.</b> Print <code>path</code> to see which file fav reads. A missing file gives the same message as a missing alias.</li>
+  <li><b>“type '[]projects.Project' does not support array initialization syntax”.</b> An empty slice is written <code>&amp;.{}</code>, with <code>&amp;</code>.</li>
+</ul>
+
+<h2>Hints</h2>
+<p>Open one only when you are stuck.</p>
+<details><summary>How do I treat a missing file as an empty list?</summary>
+<p>In <code>load</code>, put <code>catch |err| switch (err)</code> after <code>readFileAlloc</code>. For <code>error.FileNotFound</code>, write <code>return &amp;.{}</code>. For <code>else</code>, write <code>return err</code>.</p></details>
+<details><summary>How do I compare the alias?</summary>
+<p>Like in task 1, with <code>std.mem.eql(u8, project.alias, alias)</code>, inside a <code>for</code> loop. After the loop, <code>return null</code>.</p></details>
+<details><summary>How does the .run case get several lines?</summary>
+<p>Give it a block: <code>.run =&gt; |alias| { … },</code>. You can use <code>return 1;</code> inside. The comma after the block belongs to the switch.</p></details>
+<details><summary>How do I print the quotes in the message?</summary>
+<p>Write <code>\"</code> inside the text: <code>"fav: there is no alias \"{s}\"\n"</code></p></details>
+<details><summary>Full solution</summary>
+<p><code>src/projects.zig</code>, without the tests:</p>
+<pre class="zig" data-check="project" data-file="src/projects.zig">//! The saved projects: read them from the file, find one by alias.
+const std = @import("std");
+
+pub const App = enum { xcode, vscode, emacs };
+
+pub const Project = struct {
+    alias: []const u8,
+    app: App,
+    path: []const u8,
+};
+
+/// The texts in the result point into `text`, so `text` must live as long as the result.
+pub fn fromJson(arena: std.mem.Allocator, text: []const u8) ![]Project {
+    return std.json.parseFromSliceLeaky([]Project, arena, text, .{});
+}
+
+/// If the file does not exist, nothing is saved yet: an empty list.
+pub fn load(arena: std.mem.Allocator, io: std.Io, path: []const u8) ![]Project {
+    const text = std.Io.Dir.cwd().readFileAlloc(io, path, arena, .limited(1024 * 1024)) catch |err| switch (err) {
+        error.FileNotFound =&gt; return &amp;.{},
+        else =&gt; return err,
+    };
+    return fromJson(arena, text);
+}
+
+pub fn find(projects: []const Project, alias: []const u8) ?Project {
+    for (projects) |project| {
+        if (std.mem.eql(u8, project.alias, alias)) return project;
+    }
+    return null;
+}</pre>
+<p><code>src/main.zig</code>:</p>
+<pre class="zig" data-check="project" data-file="src/main.zig">const std = @import("std");
+const fav = @import("fav");
+
+const usage =
+    \\Usage:
+    \\  fav ls        pick an open project and save it
+    \\  fav &lt;alias&gt;   open a saved project
+    \\
+;
+
+pub fn main(init: std.process.Init) !u8 {
+    const arena = init.arena.allocator();
+    const args = try init.minimal.args.toSlice(arena);
+
+    const command = fav.parse(args) catch |err| switch (err) {
+        error.TooManyArguments =&gt; {
+            std.debug.print("fav: too many arguments\n{s}", .{usage});
+            return 2;
+        },
+    };
+
+    var buffer: [1024]u8 = undefined;
+    var stdout = std.Io.File.stdout().writerStreaming(init.io, &amp;buffer);
+    const out = &amp;stdout.interface;
+
+    switch (command) {
+        .help =&gt; try out.writeAll(usage),
+        .list =&gt; try out.print("list: not built yet\n", .{}),
+        .run =&gt; |alias| {
+            const home = init.environ_map.get("HOME") orelse {
+                std.debug.print("fav: HOME is not set\n", .{});
+                return 1;
+            };
+            const path = try std.fs.path.join(arena, &amp;.{ home, ".config", "fav", "projects.json" });
+
+            const projects = fav.projects.load(arena, init.io, path) catch |err| {
+                std.debug.print("fav: cannot read {s}: {t}\n", .{ path, err });
+                return 1;
+            };
+            const project = fav.projects.find(projects, alias) orelse {
+                std.debug.print("fav: there is no alias \"{s}\"\n", .{alias});
+                return 1;
+            };
+            try out.print("open {s} in {t}: not built yet\n", .{ project.path, project.app });
+        },
+    }
+
+    try out.flush();
+    return 0;
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Zig course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const zigToken = /(\/\/[^\n]*)|(\\\\[^\n]*|"(?:\\.|[^"\\\n])*")|(@[A-Za-z]\w*)|\b(const|var|fn|pub|return|if|else|switch|try|catch|union|enum|struct|error|test|while|for|and|or|undefined|null|true|false|defer|errdefer|orelse)\b|\b(\d[\d_]*|[iu]\d+|usize|void|bool)\b/g;
+const zigHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(zigToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('zig-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('zig-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.zig')) pre.innerHTML = zigHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- bar, step by step ---------- */
+const $ = id => document.getElementById(id);
+const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
+const lineOf = (start, from = 0) => {
+  const at = source.findIndex((l, i) => i >= from && l.trim().startsWith(start));
+  if (at < 0) throw new Error('line not found: ' + start);
+  return at;
+};
+const menu = [{ name:'tea', kind:'hot', cents:250 }, { name:'water', kind:'cold', cents:100 }, { name:'coffee', kind:'hot', cents:320 }];
+
+/* The same decisions as the Zig code above. Returns the steps and the final output. */
+function runExample(words) {
+  const args = ['./bar', ...words], limit = Number(words[0]), steps = [];
+  const now = { args:'', limit:'', text:'', drinks:'', drink:'', buffer:'', stdout:'', stderr:'', exit:'' };
+  const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:typeof line === 'number' ? line : lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
+  const inMain = lineOf('pub fn main');
+
+  step('const arena', '<code>arena</code> is an allocator. All memory from it is freed together when the program ends.');
+  step('const args', 'Read the words you typed. They are kept in the arena.', { args });
+  step('if (args.len != 2)', 'There are 2 items: the program and one word. Go on.');
+  step('const limit', `Read "${words[0]}" as a <code>u32</code>, a number from 0 to about 4 billion.`, { limit:String(limit) });
+  step('const drinks = load', 'Call <code>load</code>. It gets the arena and <code>io</code>, so you can see that it allocates and reads.');
+  step('const text', 'Read the whole file into the arena. If this fails, <code>try</code> returns the error to <code>main</code>.', { text:'(the file, as bytes)' });
+  step('return std.json', 'Turn the text into a slice of <code>Drink</code>. The type tells the function which fields to look for.');
+  step('const drinks = load', 'Back in <code>main</code>: it worked. <code>drinks</code> has 3 items, and the <code>catch</code> block is skipped.', { drinks:menu.map(d => `${d.name} ${d.cents}`) });
+  step('const drink = firstUpTo', 'Call <code>firstUpTo</code>. It returns a <code>?Drink</code>: a drink or <code>null</code>.');
+  let found = null;
+  for (const d of menu) {
+    step('for (drinks)', `<code>drink</code> is now ${d.name}.`, { drink:`${d.name}, ${d.kind}, ${d.cents}` });
+    if (d.cents <= limit) { step('if (drink.cents', `${d.cents} is not more than ${limit}. Return this drink. The loop ends.`); found = d; break; }
+    step('if (drink.cents', `${d.cents} is more than ${limit}. Take the next one.`);
+  }
+  if (!found) {
+    step('return null;', 'The loop ended without a match. Return <code>null</code>.', { drink:'' });
+    const at = lineOf('const drink = firstUpTo', inMain);
+    step(at, 'Back in <code>main</code>: the result is <code>null</code>, so the <code>orelse</code> block runs.');
+    step('std.debug.print("bar: nothing', 'Tell the user, on stderr.', { stderr:`bar: nothing for ${limit} cents` });
+    step(lineOf('return 1;', at), 'Leave <code>main</code> with exit code 1.', { exit:'1' });
+    return steps;
+  }
+  const text = `${found.name} (${found.kind}): ${found.cents} cents`;
+  step('const drink = firstUpTo', 'Back in <code>main</code>: there is a value. <code>drink</code> is now a normal <code>Drink</code>, and the <code>orelse</code> block is skipped.', { drink:`${found.name}, ${found.kind}, ${found.cents}` });
+  step('var buffer', 'The output part is the same as in lesson 1: a buffer, …', { buffer:'(empty)' });
+  step('var stdout', '… a writer for stdout, …');
+  step('const out', '… and the address of its interface.');
+  step('try out.print', '<code>{t}</code> prints the name of the enum value.', { buffer:text });
+  step('try out.flush()', 'Now the text appears in the terminal.', { buffer:'(empty)', stdout:text });
+  step('return 0;', 'Everything worked. The exit code is 0.', { exit:'0' });
+  return steps;
+}
+const commands = ['200', '300', '50'];
+/* example:end */
+let steps = [], at = 0;
+const rows = { args:'args', limit:'limit', text:'text', drinks:'drinks', drink:'drink', buffer:'buffer', stdout:'stdout', stderr:'stderr', exit:'exit code' };
+$('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${zigHtml(l) || ' '}</span>`).join('');
+$('inputs').innerHTML = commands.map((c, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">bar ${c}</code></button>`).join('');
+
+function show() {
+  const s = steps[at], lines = $('code').children;
+  for (const l of lines) l.classList.remove('now');
+  lines[s.line].classList.add('now');
+  $('code').scrollTop = Math.max(0, lines[s.line].offsetTop - $('code').clientHeight / 2.5);
+  $('say').innerHTML = s.say;
+  $('count').textContent = `${at + 1} of ${steps.length}`;
+  $('state').innerHTML = Object.entries(rows).map(([key, name]) => {
+    const v = s.now[key];
+    const value = Array.isArray(v) ? v.map((w, i) => `<span class="cell">${i}: ${esc(w)}</span>`).join('') : v ? `<span class="${key === 'stderr' ? 'bad' : ''}">${esc(v)}</span>` : '';
+    return `<div class="${s.changed.includes(key) && v ? 'new' : ''}"><span class="name">${name}</span><span class="mono">${value}</span></div>`;
+  }).join('');
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+function choose(i) {
+  steps = runExample(commands[i].split(' ').filter(Boolean)); at = 0;
+  for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  show();
+}
+$('inputs').onclick = e => { const b = e.target.closest('button'); if (b) choose(Number(b.dataset.i)); };
+$('next').onclick = () => { if (at < steps.length - 1) { at++; show(); } };
+$('back').onclick = () => { if (at > 0) { at--; show(); } };
+$('again').onclick = () => { at = 0; show(); };
+choose(0);
+
+/* ---------- names point into the text ---------- */
+const jsonText = document.querySelector('pre[data-put^="example:"]').textContent, base = 5000;
+let picked = 0, freed = false;
+$('pick').innerHTML = menu.map((d, i) => `<button type="button" data-i="${i}">${d.name}</button>`).join('');
+function drawMemory() {
+  const d = menu[picked], from = jsonText.indexOf(`"${d.name}"`) + 1, to = from + d.name.length;
+  $('json').innerHTML = esc(jsonText.slice(0, from)) + `<mark>${esc(d.name)}</mark>` + esc(jsonText.slice(to));
+  $('json').classList.toggle('freed', freed);
+  for (const b of $('pick').children) b.setAttribute('aria-pressed', b.dataset.i === String(picked));
+  $('free').setAttribute('aria-pressed', freed); $('free').textContent = freed ? 'Undo' : 'Free the text';
+  $('fields').innerHTML = `<div class="field"><b>name</b><span>address ${base + from}, length ${d.name.length} → ${freed ? '<b class="bad">not your memory any more</b>' : `<b>"${d.name}"</b>`}</span></div>
+    <div class="field"><b>kind</b><span>${d.kind}, kept in the struct itself</span></div><div class="field"><b>cents</b><span>${d.cents}, kept in the struct itself</span></div>
+    <p class="small muted">The text starts at address ${base} in this picture, and the name starts ${from} bytes later.</p>`;
+}
+$('pick').onclick = e => { const b = e.target.closest('button'); if (b) { picked = Number(b.dataset.i); drawMemory(); } };
+$('free').onclick = () => { freed = !freed; drawMemory(); };
+drawMemory();
+
+/* ---------- quiz ---------- */
+const choices = { compile:'Compile error', fail:'Fails while running', works:'Works' };
+for (const quiz of document.querySelectorAll('.quiz')) {
+  const row = document.createElement('div'), verdict = document.createElement('p'), answer = quiz.querySelector('.answer');
+  row.className = 'row'; verdict.setAttribute('aria-live', 'polite'); verdict.hidden = true;
+  row.innerHTML = Object.entries(choices).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+  row.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const right = b.dataset.k === quiz.dataset.right;
+    for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+    verdict.hidden = false; verdict.className = right ? 'ok' : 'bad';
+    verdict.textContent = right ? 'Right.' : 'Not this one. Try again.';
+    if (right) answer.hidden = false;
+  };
+  answer.before(row, verdict);
+}
+</script>
+</body>
+</html>

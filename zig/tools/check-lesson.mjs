@@ -9,10 +9,12 @@
      solution  statements inside main, after the declarations of the solution's src/root.zig
      project   part of the solution: data-file="src/x.zig" is a whole file, data-tests="src/x.zig" is added to it
    data-before / data-after: extra code around the block that the page does not show.
-   data-expect: "error" or "panic" (the next <pre class="out"> must show the real message),
+   data-expect: "error" (does not compile) or "panic" (fails while running): the next <pre class="out"> must show the real message;
      or "silent" (runs and prints nothing). Without it, the block must compile and run.
    <pre class="out" data-session>: "$ command" lines and their output, run with the solution.
      Leave data-session out for commands that open apps or wait for keys.
+   <pre data-put="home:PATH"> or "example:PATH">: a sample file. It is written to the home folder of the
+     sessions, or next to the example program and the blocks.
    Step-through, if the page has one: runExample(words) and `commands` between
      the comments "example:start" and "example:end". Its last step must match the real program.
    The solution builds on the files of the earlier lessons, so show only the files that change. */
@@ -42,6 +44,8 @@ const read = file => {
   return { html, blocks };
 };
 const { html, blocks } = read(page);
+const samples = [...html.matchAll(/<pre[^>]* data-put="(home|example):([^"]+)"[^>]*>([\s\S]*?)<\/pre>/g)].map(m => ({ where: m[1], name: m[2], text: decode(m[3]) }));
+const putSamples = (where, d) => { for (const s of samples.filter(s => s.where === where)) { const f = path.join(d, s.name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s.text); } };
 
 /* The solution: files of all lessons up to this one. A later file replaces an earlier one; tests are added. */
 const files = {}, tests = {};
@@ -66,7 +70,7 @@ const checkBlock = async b => {
   if (b.check === 'project') return report(Boolean(b.file || b.tests), name, 'needs data-file or data-tests');
   if (!programs[b.check]) return report(false, `line ${b.line}`, 'data-check is missing or unknown');
   const d = folder(`line-${b.line}`);
-  fs.writeFileSync(path.join(d, 'x.zig'), programs[b.check](b));
+  fs.writeFileSync(path.join(d, 'x.zig'), programs[b.check](b)); putSamples('example', d);
   const built = await run('zig', ['build-exe', 'x.zig', '--cache-dir', 'cache', '-femit-bin=x'], d);
   const messages = b.shown.split('\n').filter(Boolean), missing = text => messages.length ? messages.filter(m => !text.includes(m)) : ['(the page shows no message)'];
   if (b.expect === 'error') { const m = missing(built.err); return report(built.code !== 0 && !m.length, name, `not in the real output: ${m.join(' | ')}\n${built.err}`); }
@@ -80,6 +84,7 @@ const checkBlock = async b => {
 const checkSolution = async () => {
   if (!Object.keys(files).length) return;
   const d = folder('fav'), home = folder('home'); // sessions get an empty home folder, never yours
+  putSamples('home', home);
   const init = await run('zig', ['init'], d);
   if (init.code) return report(false, 'zig init', init.err);
   for (const [name, code] of Object.entries(files)) {
@@ -100,7 +105,7 @@ const checkSolution = async () => {
 
 const checkExample = async () => {
   if (!example) return;
-  const d = folder('example'); fs.writeFileSync(path.join(d, 'x.zig'), example);
+  const d = folder('example'); fs.writeFileSync(path.join(d, 'x.zig'), example); putSamples('example', d);
   const format = await run('zig', ['fmt', '--check', 'x.zig'], d); report(format.code === 0, 'example: zig fmt', format.all);
   const built = await run('zig', ['build-exe', 'x.zig'], d); report(built.code === 0, 'example: compiles', built.err);
   const js = html.match(/\/\* example:start \*\/([\s\S]*?)\/\* example:end \*\//)?.[1];
