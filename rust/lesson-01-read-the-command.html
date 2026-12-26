@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: Read the command</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .trace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  #code{height:600px;overflow:auto;padding:12px 0;margin:0;position:relative}
+  #code .line{display:block;padding:0 14px 0 0;white-space:pre;min-width:max-content}
+  #code .line i{display:inline-block;width:44px;padding-right:12px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+  #code .now{background:var(--hot);box-shadow:inset 4px 0 0 var(--band)}
+  #say{min-height:105px;margin:10px 0;font-size:16px}
+  .state{border-top:1px solid var(--line);font-size:14.5px}
+  .state>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);min-height:40px;align-items:center}
+  .state .new{background:var(--hot)}.state .name{color:var(--muted)}
+  .cell{display:inline-block;border:1px solid var(--muted);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--code)}
+  .bytes{display:flex;gap:2px;margin:12px 0;width:max-content}
+  .bytes span{width:34px;text-align:center;border:1px solid var(--line);border-radius:4px;padding:5px 0;font:14px ui-monospace,Menlo,monospace}
+  .bytes span small{display:block;color:var(--muted);font:12px -apple-system,sans-serif}
+  .bytes .in{background:var(--band);color:var(--bandInk);border-color:transparent}.bytes .in small{color:inherit}
+  input[type=range]{width:100%;accent-color:var(--band);height:32px;margin:0}
+  #own svg{display:block;width:100%;min-width:430px;max-width:640px;height:auto}
+  #own text{font:15px -apple-system,sans-serif;fill:var(--ink)}#own .m{font:600 15px ui-monospace,Menlo,monospace}#own .t{fill:var(--muted);font-size:14px}
+  #own rect{fill:var(--code);stroke:var(--line);stroke-width:1.5}#own .heap{fill:var(--hot)}#own .gone rect{fill:none;stroke-dasharray:5 4}#own .gone text{fill:var(--muted)}
+  #own path{fill:none;stroke:var(--ink);stroke-width:1.8;marker-end:url(#tip)}
+  .files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+  .files div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:15px}.files b{font:600 14.5px ui-monospace,Menlo,monospace;display:block;margin-bottom:4px}
+  .quiz{border-top:1px solid var(--line);padding:18px 0}.quiz h3{margin:0}.quiz pre{margin:10px 0}
+  .answer{margin:10px 0 0}.answer pre{margin:8px 0}
+  @media(max-width:860px){.trace{grid-template-columns:minmax(0,1fr);gap:0}.panel{display:contents}.panel .controls{order:-1}#code{height:330px}.files{grid-template-columns:minmax(0,1fr)}#say{min-height:80px}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Lesson 1: Read the command</h1>
+  <p>After this task, fav understands what you type. It does not open projects yet.</p>
+</div></header>
+<main>
+
+<h2>What you will build</h2>
+<pre class="out" data-session>$ fav
+Usage:
+  fav ls        pick an open project and save it
+  fav &lt;alias&gt;   open a saved project
+
+$ fav ls
+list: not built yet
+
+$ fav xc_liquid_glass
+run xc_liquid_glass: not built yet
+
+$ fav ls extra; echo $?
+fav: too many arguments
+Usage:
+  fav ls        pick an open project and save it
+  fav &lt;alias&gt;   open a saved project
+2</pre>
+<p><code>echo $?</code> prints the exit code of the last command. 2 means that the arguments were wrong.</p>
+<p>The program has two parts. <code>parse</code> turns the words into one value. <code>main</code> looks at that value and prints. Because <code>parse</code> does not print, you can test it without starting the program.</p>
+
+<h2>Step through a similar program</h2>
+<p>This is <code>lamp</code>, a complete program with the same two parts. Choose a command, then press Step. The marked line runs, and you see what it changes.</p>
+<div class="row" id="inputs" role="group" aria-label="Command to run"></div>
+<div class="trace">
+  <pre id="code" tabindex="0" aria-label="Source code of lamp">use std::env;
+use std::process::ExitCode;
+
+enum Command {
+    On,
+    Off,
+    Dim(u8),
+}
+
+#[derive(Debug)]
+enum ParseError {
+    UnknownCommand,
+    BadPercent,
+}
+
+fn parse(words: &amp;[String]) -&gt; Result&lt;Command, ParseError&gt; {
+    match words {
+        [word] if word == "on" =&gt; Ok(Command::On),
+        [word] if word == "off" =&gt; Ok(Command::Off),
+        [word, number] if word == "dim" =&gt; {
+            let Ok(percent) = number.parse::&lt;u8&gt;() else {
+                return Err(ParseError::BadPercent);
+            };
+            if percent &gt; 100 {
+                return Err(ParseError::BadPercent);
+            }
+            Ok(Command::Dim(percent))
+        }
+        _ =&gt; Err(ParseError::UnknownCommand),
+    }
+}
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(err) =&gt; {
+            eprintln!("lamp: {err:?}");
+            return ExitCode::from(2);
+        }
+    };
+
+    match command {
+        Command::On =&gt; println!("lamp is on"),
+        Command::Off =&gt; println!("lamp is off"),
+        Command::Dim(percent) =&gt; println!("lamp at {percent}%"),
+    }
+
+    ExitCode::SUCCESS
+}
+</pre>
+  <div class="panel">
+    <div class="controls"><div class="row" style="margin-top:0">
+      <button class="main" id="next" type="button">Step</button>
+      <button id="back" type="button">Back</button>
+      <button id="again" type="button">Start again</button>
+      <span class="muted small" id="count"></span>
+    </div>
+    <p id="say" aria-live="polite"></p></div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+
+<h2>Two types for text</h2>
+<p>A <code>String</code> owns its bytes. It can grow, and it frees the memory at the end. A <code>&amp;str</code> only looks at bytes that something else owns: it is an address and a length. A text in quotes, like <code>"ls"</code>, is a <code>&amp;str</code> too. Its bytes are inside the program file.</p>
+<p>Move the two ends. The bytes are never copied. Only the address and the length change.</p>
+<div class="two">
+  <div>
+    <div class="scroll"><div class="bytes" id="bytes"></div></div>
+    <label for="from">Start: <b id="fromV"></b></label><input type="range" id="from" min="0" max="15" value="3">
+    <label for="to">End, not included: <b id="toV"></b></label><input type="range" id="to" min="0" max="15" value="9">
+  </div>
+  <div id="slice" aria-live="polite"></div>
+</div>
+<p>You compare both types with <code>==</code>, also with each other. It compares the text, not the address.</p>
+<pre class="rust" data-check="main">let word = String::from("ls"); // the same as "ls".to_string()
+if word == "ls" {
+    println!("same text, {} bytes", word.len());
+}</pre>
+
+<h2>Every value has one owner</h2>
+<p>This is the main idea of Rust. There is no garbage collector, and you never free memory yourself. Each value has one owner. When the owner goes away, for example at the end of a function, Rust frees the value.</p>
+<p>So what happens when a second name wants the same text? Choose a line:</p>
+<div class="row" id="ownPick" role="group" aria-label="Second line of the program"></div>
+<div class="two">
+  <div><pre id="ownCode" style="margin-top:0"></pre><p id="ownSay" aria-live="polite"></p></div>
+  <div class="scroll" id="own"></div>
+</div>
+<p>The same three choices exist when you call a function. The type of the parameter decides:</p>
+<div class="scroll"><table>
+  <thead><tr><th>Parameter</th><th>The caller writes</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td><code>text: String</code></td><td><code>f(word)</code></td><td>The value moves into the function. The caller cannot use it any more.</td></tr>
+    <tr><td><code>text: &amp;str</code></td><td><code>f(&amp;word)</code></td><td>The function borrows it: it may only read. The caller keeps it.</td></tr>
+    <tr><td><code>text: &amp;mut String</code></td><td><code>f(&amp;mut word)</code></td><td>The function borrows it and may change it. The caller keeps it.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b>Start with this rule:</b> functions borrow, and structs and enums own. So a parameter is a <code>&amp;str</code>, and the text inside an enum is a <code>String</code>.</li>
+  <li><b><code>Vec&lt;String&gt;</code> and <code>&amp;[String]</code></b> are the same pair for lists. The first owns a list that can grow. The second looks at one.</li>
+  <li><b>Numbers, <code>bool</code> and other small values</b> are simply copied. They never move.</li>
+</ul>
+
+<h2>One value, several cases</h2>
+<p>An enum holds exactly one of its cases, and a case can carry data. If you know Swift, this is an enum with associated values.</p>
+<pre class="rust" data-check="main">enum Command {
+    On,
+    Off,
+    Dim(u8), // this case carries a number
+}
+
+let command = Command::Dim(40);
+
+let text = match command {
+    Command::On =&gt; "on".to_string(),
+    Command::Off =&gt; "off".to_string(),
+    Command::Dim(percent) =&gt; format!("{percent}%"), // percent is a new name for the number inside
+};
+println!("{text}"); // 40%</pre>
+<p><code>match</code> gives a value, like <code>text</code> here. If you forget a case, the program does not compile. That helps later, when you add a case: the compiler lists the places that you still have to change.</p>
+<p>An enum has no abilities at the start. You cannot even print or compare it. With <code>derive</code>, Rust writes that code for you:</p>
+<pre class="rust" data-check="main">#[derive(Debug, PartialEq)]
+enum Color {
+    Red,
+    Blue,
+}
+
+let color = Color::Red;
+println!("{color:?}"); // Debug: print it with {:?}
+println!("{}", color == Color::Blue); // PartialEq: compare it with ==</pre>
+<p>The tests in this task compare your values and print them when they are different. So your types need both.</p>
+
+<h2>Match on a list</h2>
+<p><code>match</code> can also look at how many items a list has, and at the items themselves. The first arm that fits is used.</p>
+<pre class="rust" data-check="main">let words = vec!["dim".to_string(), "40".to_string()];
+
+match words.as_slice() {
+    [] =&gt; println!("no words"),
+    [only] =&gt; println!("one word: {only}"),
+    [first, second] if first == "dim" =&gt; println!("two words, dim to {second}"),
+    _ =&gt; println!("everything else"),
+}</pre>
+<ul>
+  <li><b><code>only</code>, <code>first</code> and <code>second</code></b> are new names. They borrow the items. Nothing is copied.</li>
+  <li><b><code>if first == "dim"</code></b> is an extra condition. If it is false, Rust tries the next arm.</li>
+  <li><b><code>_</code></b> fits everything.</li>
+  <li><b><code>as_slice()</code></b> turns the <code>Vec</code> into a <code>&amp;[String]</code>. Inside <code>parse</code> you do not need it, because <code>words</code> already has that type there.</li>
+</ul>
+
+<h2>Errors are return values</h2>
+<p>There are no exceptions. <code>Result&lt;Command, ParseError&gt;</code> is an enum with two cases: <code>Ok</code> with a <code>Command</code> inside, or <code>Err</code> with a <code>ParseError</code> inside. You must open it before you can use the command.</p>
+<div class="scroll"><table>
+  <thead><tr><th>You write</th><th>What happens on <code>Err</code></th></tr></thead>
+  <tbody>
+    <tr><td><code>match parse(&amp;words) { … }</code></td><td>You write one arm for <code>Ok</code> and one or more for <code>Err</code>.</td></tr>
+    <tr><td><code>let Ok(c) = parse(&amp;words) else { … };</code></td><td>The block runs. It must leave the function, for example with <code>return</code>.</td></tr>
+    <tr><td><code>parse(&amp;words)?</code></td><td>My function returns the error too. You use this in lesson 2.</td></tr>
+    <tr><td><code>parse(&amp;words).unwrap()</code></td><td>The program stops with a message. Use it only in tests.</td></tr>
+  </tbody>
+</table></div>
+<p>To handle errors one by one, name them in the <code>match</code>. The compiler then checks that you handled each one.</p>
+<pre class="rust" data-check="example">let command = match parse(&amp;words) {
+    Ok(command) =&gt; command,
+    Err(ParseError::UnknownCommand) =&gt; {
+        eprintln!("lamp: I do not know this command");
+        return ExitCode::from(2);
+    }
+    Err(ParseError::BadPercent) =&gt; {
+        eprintln!("lamp: use a number from 0 to 100");
+        return ExitCode::from(2);
+    }
+};</pre>
+<p>A <code>main</code> that returns <code>ExitCode</code> decides the exit code. <code>ExitCode::SUCCESS</code> is 0. The 2 is our choice: many command-line tools use it for wrong arguments.</p>
+
+<h2>Print to the right place</h2>
+<p>A program has two outputs. Results go to <b>stdout</b>, and messages about problems go to <b>stderr</b>. In a script, <code>fav ls &gt; list.txt</code> then saves only the results.</p>
+<pre class="rust" data-check="main">let alias = "xc";
+println!("alias {alias} has {} bytes", alias.len()); // stdout
+eprintln!("fav: something is wrong"); // stderr</pre>
+<p>A name can stand inside the braces. For everything longer, write <code>{}</code> and put the value after the text. Both add a line break at the end.</p>
+<p>For a text with several lines, use a constant. The <code>\</code> at the end of the first line removes that line break:</p>
+<pre class="rust" data-check="main">const HELP: &amp;str = "\
+Usage:
+  lamp on     switch it on";
+
+println!("{HELP}");</pre>
+
+<h2>Where the code goes</h2>
+<div class="files">
+  <div><b>Cargo.toml</b>The name of the program and the packages it needs. You do not change it in this task.</div>
+  <div><b>src/main.rs</b>Starts the program and prints. It exists already.</div>
+  <div><b>src/command.rs</b>Your logic: <code>Command</code>, <code>ParseError</code>, <code>parse</code> and the tests. You create it.</div>
+</div>
+<p>A new file is not part of the program until <code>main.rs</code> names it. After that, <code>use</code> makes its names short:</p>
+<pre class="rust" data-check="part" data-of="src/main.rs">mod command;
+
+use command::{Command, ParseError, parse};</pre>
+<p>Another file sees only what is marked <code>pub</code>. So in <code>command.rs</code> you write <code>pub enum Command</code>, <code>pub enum ParseError</code> and <code>pub fn parse</code>. The cases of a <code>pub</code> enum are visible too.</p>
+
+<h2>Small things you will meet</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Rust</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>let</code> and <code>let mut</code></td><td>A name that never changes, and one that may change.</td></tr>
+    <tr><td>No <code>;</code> after the last line</td><td>That value is the result of the block or function. Use <code>return</code> only to leave early.</td></tr>
+    <tr><td><code>println!</code>, <code>vec!</code></td><td>The <code>!</code> means that this is a macro: it writes code for you while compiling.</td></tr>
+    <tr><td><code>Command::Dim</code>, <code>env::args</code></td><td><code>::</code> looks inside a type or a module. The dot is for values.</td></tr>
+    <tr><td><code>env::args().skip(1).collect()</code></td><td>All words you typed, without the first one, which is the program itself. <code>collect</code> puts them into the type that you wrote on the left: <code>Vec&lt;String&gt;</code>.</td></tr>
+    <tr><td><code>text.parse::&lt;u8&gt;()</code></td><td>Read a number from a text. This <code>parse</code> belongs to Rust, not to us.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>What does Rust do here?</h2>
+<p>Each example is part of a program. Choose what happens. The messages are the real ones from Rust 1.99.1.</p>
+<div id="quizzes">
+<section class="quiz" data-right="compile">
+  <h3>1. Use a text under two names</h3>
+  <pre class="rust" data-check="main" data-expect="error">let word = String::from("glass");
+let alias = word;
+println!("{word} {alias}");</pre>
+  <div class="answer" hidden><pre class="out">error[E0382]: borrow of moved value: `word`</pre><p>The text moved to <code>alias</code>. Write <code>let alias = &amp;word;</code> to look at it, or <code>word.clone()</code> to make a copy.</p></div>
+</section>
+<section class="quiz" data-right="crash">
+  <h3>2. Read the first word, started without words</h3>
+  <pre class="rust" data-check="main" data-expect="panic">println!("{}", words[0]);</pre>
+  <div class="answer" hidden><pre class="out">index out of bounds: the len is 0 but the index is 0</pre><p><code>words[0]</code> compiles, because the compiler does not know how many words you type. In Rust this stop is called a panic. With <code>match words { [] =&gt; …, [word] =&gt; … }</code> it cannot happen.</p></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>3. Make a command with an alias</h3>
+  <pre class="rust" data-check="solution" data-expect="error">let command = Command::Run("glass");</pre>
+  <div class="answer" hidden><pre class="out">error[E0308]: mismatched types
+expected `String`, found `&amp;str`</pre><p><code>Run</code> owns its text, so it needs a <code>String</code>. Write <code>"glass".to_string()</code>.</p></div>
+</section>
+<section class="quiz" data-right="warning">
+  <h3>4. Call parse and forget the result</h3>
+  <pre class="rust" data-check="example" data-expect="warning">parse(&amp;words);
+println!("done");</pre>
+  <div class="answer" hidden><pre class="out">warning: unused `Result` that must be used</pre><p>It prints “done”, also when <code>parse</code> failed. Read the warnings: this one shows that you forgot an error.</p></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>5. Handle a command with the cases Help, List and Run</h3>
+  <pre class="rust" data-check="solution" data-before="let command = Command::Help;" data-expect="error">match command {
+    Command::Help =&gt; println!("help"),
+    Command::List =&gt; println!("list"),
+}</pre>
+  <div class="answer" hidden><pre class="out">error[E0004]: non-exhaustive patterns: `Command::Run(_)` not covered</pre><p>The compiler tells you which case is missing.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>6. Call a function that wants &amp;str</h3>
+  <pre class="rust" data-check="main">fn length(text: &amp;str) -&gt; usize {
+    text.len()
+}
+
+let word = String::from("glass");
+println!("{} {word}", length(&amp;word));</pre>
+  <div class="answer" hidden><p>It prints <code>5 glass</code>. A borrowed <code>String</code> is accepted as <code>&amp;str</code>, and <code>word</code> still owns the text after the call.</p></div>
+</section>
+</div>
+
+<h2 id="task">Your task</h2>
+<p>Make <code>fav</code> do this. The names must be <code>Command</code> with the cases <code>Help</code>, <code>List</code> and <code>Run</code>, then <code>ParseError</code> with <code>TooManyArguments</code>, and <code>parse</code>. The tests use them.</p>
+<div class="scroll"><table>
+  <thead><tr><th>You type</th><th><code>parse</code> returns</th><th>It prints</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td><code>fav</code> or <code>fav help</code></td><td><code>Ok(Command::Help)</code></td><td>the usage text, on stdout</td><td>0</td></tr>
+    <tr><td><code>fav ls</code></td><td><code>Ok(Command::List)</code></td><td><code>list: not built yet</code>, on stdout</td><td>0</td></tr>
+    <tr><td><code>fav abc</code></td><td><code>Ok(Command::Run(…))</code> with <code>abc</code></td><td><code>run abc: not built yet</code>, on stdout</td><td>0</td></tr>
+    <tr><td><code>fav ls extra</code></td><td><code>Err(ParseError::TooManyArguments)</code></td><td><code>fav: too many arguments</code> and the usage text, on stderr</td><td>2</td></tr>
+  </tbody>
+</table></div>
+
+<h3>1. Start the project</h3>
+<p>The project is already in <code>~/Code/fav</code>. <code>cargo init</code> made it. Cargo is Rust’s tool to build, run and test.</p>
+<label class="check"><input type="checkbox" id="l1-first"><span>Open <code>src/main.rs</code> in Emacs and press <b>Ctrl+Option+N</b>. It builds and runs the program, and you see “Hello, world!”. <b>Cmd+Shift+B</b> only builds.</span></label>
+
+<h3>2. Write the logic in src/command.rs</h3>
+<label class="check"><input type="checkbox" id="l1-mod"><span>Create the file. Then write <code>mod command;</code> as the first line of <code>main.rs</code>. Without it, Rust ignores the new file and its tests.</span></label>
+<label class="check"><input type="checkbox" id="l1-parse"><span>Write <code>Command</code>, <code>ParseError</code> and <code>parse</code>. <code>parse</code> gets the words without the program name, like in <code>lamp</code>. Both enums need <code>#[derive(Debug, PartialEq)]</code>.</span></label>
+<label class="check"><input type="checkbox" id="l1-tests"><span>Paste these tests at the end of the file.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/command.rs">#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(text: &amp;str) -&gt; Vec&lt;String&gt; {
+        text.split_whitespace().map(String::from).collect()
+    }
+
+    #[test]
+    fn no_words_is_help() {
+        assert_eq!(parse(&amp;words("")), Ok(Command::Help));
+    }
+
+    #[test]
+    fn help_is_help() {
+        assert_eq!(parse(&amp;words("help")), Ok(Command::Help));
+    }
+
+    #[test]
+    fn ls_is_list() {
+        assert_eq!(parse(&amp;words("ls")), Ok(Command::List));
+    }
+
+    #[test]
+    fn any_other_word_is_an_alias() {
+        let alias = "xc_liquid_glass".to_string();
+        assert_eq!(parse(&amp;words("xc_liquid_glass")), Ok(Command::Run(alias)));
+    }
+
+    #[test]
+    fn two_words_are_an_error() {
+        assert_eq!(parse(&amp;words("ls extra")), Err(ParseError::TooManyArguments));
+    }
+}</pre>
+<p><code>#[cfg(test)]</code> means: compile this part only for tests. <code>use super::*</code> takes all names from the file around it. The helper <code>words</code> makes a list from a text, so the tests stay short.</p>
+<label class="check"><input type="checkbox" id="l1-green"><span>Open the terminal with <b>Ctrl+`</b> and run this until it says <b data-passed>5 passed</b>.</span></label>
+<pre data-copy>cargo test</pre>
+
+<h3>3. Use it in src/main.rs</h3>
+<label class="check"><input type="checkbox" id="l1-main"><span>Replace <code>main</code>: read the words, call <code>parse</code>, handle the error, print. Until this is done, a build warns that your new code is “never used”. That is fine.</span></label>
+<label class="check"><input type="checkbox" id="l1-run"><span>Run these and compare them with the table. Everything after <code>--</code> goes to fav. <code>-q</code> hides the lines from Cargo.</span></label>
+<pre data-copy>cargo run -q
+cargo run -q -- ls
+cargo run -q -- xc_liquid_glass
+cargo run -q -- ls extra; echo $?</pre>
+
+<h3>4. Look at it in the debugger</h3>
+<label class="check"><input type="checkbox" id="l1-debug"><span>Put the cursor on the <code>match command</code> line in <code>main.rs</code>. Press <b>F9</b> for a breakpoint, then <b>F5</b>. The program starts as <code>fav ls</code> and stops there. Open <code>words</code> in the variables: it holds <code>"ls"</code>. Press <b>F10</b> for the next line: it goes to the <code>Command::List</code> arm. <b>Shift+F5</b> stops the program.</span></label>
+<p>Do not trust the value of <code>command</code> in the debugger. It shows <code>Run</code> with an error, but the value is <code>List</code>. The debugger cannot read this kind of enum. To see the real value, print it with <code>{command:?}</code>.</p>
+
+<h2>If something looks wrong</h2>
+<ul>
+  <li><b><code>cargo test</code> says “0 passed”.</b> The line <code>mod command;</code> is missing in <code>main.rs</code>.</li>
+  <li><b>“mismatched types: expected `String`, found `&amp;String`”.</b> You borrowed the word, but <code>Run</code> must own it. Make a copy with <code>word.clone()</code>.</li>
+  <li><b>“binary operation `==` cannot be applied” or “doesn't implement `Debug`”.</b> The <code>derive</code> line is missing above one of the two enums.</li>
+  <li><b>“enum `Command` is private”.</b> Write <code>pub</code> before <code>enum</code>.</li>
+</ul>
+<p>Every error has a number, like E0382. <code>rustc --explain E0382</code> shows a longer text with examples.</p>
+
+<h2>Hints</h2>
+<p>Open one only when you are stuck.</p>
+<details><summary>What are the arms in parse?</summary>
+<p>You can do it with one <code>match words</code>. No words is help. One word with a condition is help again, or list. Any other single word is an alias. <code>_</code> is the error.</p></details>
+<details><summary>How do I return an alias?</summary>
+<p>Like <code>Dim</code> in the lamp program, but the data is text. In the enum the case is <code>Run(String)</code>, and you return <code>Ok(Command::Run(word.clone()))</code>.</p></details>
+<details><summary>How do I handle the error in main?</summary>
+<p>Use <code>let command = match parse(&amp;words) { … };</code> with an arm for <code>Ok(command)</code> and one for <code>Err(ParseError::TooManyArguments)</code>. Print with <code>eprintln!</code>, because that goes to stderr. Then <code>return ExitCode::from(2);</code></p></details>
+<details><summary>Where do I put the usage text?</summary>
+<p>In a <code>const USAGE: &amp;str</code> above <code>main</code>. You need it twice: with <code>println!("{USAGE}")</code> for help, and with <code>eprintln!</code> after the error.</p></details>
+<details><summary>Full solution</summary>
+<p><code>src/command.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/command.rs">//! What the user asked for. No printing here, so it is easy to test.
+
+#[derive(Debug, PartialEq)]
+pub enum Command {
+    Help,
+    List,
+    Run(String),
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ParseError {
+    TooManyArguments,
+}
+
+/// `words` are the arguments without the program name.
+pub fn parse(words: &amp;[String]) -&gt; Result&lt;Command, ParseError&gt; {
+    match words {
+        [] =&gt; Ok(Command::Help),
+        [word] if word == "help" =&gt; Ok(Command::Help),
+        [word] if word == "ls" =&gt; Ok(Command::List),
+        [word] =&gt; Ok(Command::Run(word.clone())),
+        _ =&gt; Err(ParseError::TooManyArguments),
+    }
+}</pre>
+<p><code>src/main.rs</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">mod command;
+
+use std::env;
+use std::process::ExitCode;
+
+use command::{Command, ParseError, parse};
+
+const USAGE: &amp;str = "\
+Usage:
+  fav ls        pick an open project and save it
+  fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+
+    match command {
+        Command::Help =&gt; println!("{USAGE}"),
+        Command::List =&gt; println!("list: not built yet"),
+        Command::Run(alias) =&gt; println!("run {alias}: not built yet"),
+    }
+
+    ExitCode::SUCCESS
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- lamp, step by step ---------- */
+const $ = id => document.getElementById(id);
+const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
+const lineOf = (start, from = 0) => {
+  const at = source.findIndex((l, i) => i >= from && l.trim().startsWith(start));
+  if (at < 0) throw new Error('line not found: ' + start);
+  return at;
+};
+
+/* The same decisions as the Rust code above. Returns the steps and the final output. */
+function runExample(words) {
+  const steps = [], count = words.length, items = count === 1 ? '1 item' : `${count} items`;
+  const now = { words:'', word:'', number:'', percent:'', command:'', err:'', stdout:'', stderr:'', exit:'' };
+  const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:typeof line === 'number' ? line : lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
+  const fail = (line, say, name) => {
+    step(line, say + ` <code>parse</code> returns <code>Err(ParseError::${name})</code>.`);
+    step('Err(err) =>', 'Back in <code>main</code>: the result is an <code>Err</code>. <code>err</code> is the error inside.', { word:'', number:'', percent:'', err:`ParseError::${name}` });
+    step('eprintln!("lamp', '<code>eprintln!</code> writes to stderr. <code>{err:?}</code> prints the name of the case, because the enum has <code>derive(Debug)</code>.', { stderr:`lamp: ${name}` });
+    step('return ExitCode::from(2)', 'Leave <code>main</code>. The program ends with exit code 2.', { exit:'2' });
+    return steps;
+  };
+  const finish = (value, line, say, text) => {
+    step('Ok(command) =>', 'Back in <code>main</code>: the result is an <code>Ok</code>. The value inside becomes the result of the <code>match</code>, and so <code>command</code>.', { command:value, word:'', number:'', percent:'' });
+    step('match command {', 'Which case is in <code>command</code>?');
+    step(line, say, { stdout:text });
+    step('ExitCode::SUCCESS', 'The last line has no <code>;</code>, so it is the result of <code>main</code>. The exit code is 0.', { exit:'0' });
+    return steps;
+  };
+
+  step('let words', 'The program starts in <code>main</code>. <code>words</code> becomes a list with the words you typed. <code>skip(1)</code> leaves out the first one, the program itself.', { words });
+  step('let command = match parse', 'Call <code>parse</code>. The <code>&</code> means that it only borrows the list: <code>main</code> still owns it.');
+  step('match words {', `The list has ${items}. Rust tries the arms from top to bottom.`);
+  const not = text => count === 1 ? `There is 1 item, but it is not <code>"${text}"</code>. Try the next arm.` : `This arm needs exactly 1 item, and there are ${count}. Try the next arm.`;
+  if (count === 1 && words[0] === 'on') {
+    step('[word] if word == "on"', 'There is 1 item, and the condition is true. Return the case <code>On</code> inside an <code>Ok</code>.', { word:'"on"' });
+    return finish('Command::On', 'Command::On =>', 'This arm fits. <code>println!</code> writes to stdout.', 'lamp is on');
+  }
+  step('[word] if word == "on"', not('on'));
+  if (count === 1 && words[0] === 'off') {
+    step('[word] if word == "off"', 'There is 1 item, and the condition is true. Return the case <code>Off</code> inside an <code>Ok</code>.', { word:'"off"' });
+    return finish('Command::Off', 'Command::Off =>', 'This arm fits. <code>println!</code> writes to stdout.', 'lamp is off');
+  }
+  step('[word] if word == "off"', not('off'));
+  if (count === 2 && words[0] === 'dim') {
+    step('[word, number] if', 'There are 2 items, and the first is <code>"dim"</code>. Both items get a name. They are borrowed, not copied.', { word:'"dim"', number:`"${words[1]}"` });
+    const n = Number(words[1]);
+    if (n > 255) {
+      step('let Ok(percent)', `Read "${words[1]}" as a <code>u8</code>. A <code>u8</code> holds 0 to 255, so ${n} does not fit. The result is an <code>Err</code>, and the <code>else</code> block runs.`);
+      return fail('return Err(ParseError::BadPercent)', 'Leave the function early.', 'BadPercent');
+    }
+    step('let Ok(percent)', `Read "${words[1]}" as a <code>u8</code>, a number from 0 to 255. The result is <code>Ok(${n})</code>, so <code>percent</code> is ${n}.`, { percent:String(n) });
+    if (n > 100) {
+      step('if percent > 100', `${n} fits in a <code>u8</code>, but it is more than 100.`);
+      return fail(lineOf('return Err(ParseError::BadPercent)', lineOf('if percent > 100')), 'Leave the function early.', 'BadPercent');
+    }
+    step('if percent > 100', `${n} is fine.`);
+    step('Ok(Command::Dim(percent))', 'No <code>;</code> at the end, so this is the result: the case <code>Dim</code> with the number inside.');
+    return finish(`Command::Dim(${n})`, 'Command::Dim(percent) =>', `This arm fits. <code>percent</code> is the ${n} inside the case. <code>println!</code> writes to stdout.`, `lamp at ${n}%`);
+  }
+  step('[word, number] if', `This arm needs exactly 2 items. There ${count === 1 ? 'is 1' : 'are ' + count}.`);
+  return fail('_ =>', '<code>_</code> fits everything that is left.', 'UnknownCommand');
+}
+
+const commands = ['dim 40', 'on', 'blink', 'dim 101', 'dim 400', ''];
+/* example:end */
+const rows = { words:'words', word:'word', number:'number', percent:'percent', command:'command', err:'err', stdout:'stdout', stderr:'stderr', exit:'exit code' };
+let steps = [], at = 0;
+$('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${rustHtml(l) || ' '}</span>`).join('');
+$('inputs').innerHTML = commands.map((c, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">lamp ${c}</code></button>`).join('');
+
+function show() {
+  const s = steps[at], lines = $('code').children;
+  for (const l of lines) l.classList.remove('now');
+  lines[s.line].classList.add('now');
+  $('code').scrollTop = Math.max(0, lines[s.line].offsetTop - $('code').clientHeight / 2.5);
+  $('say').innerHTML = s.say;
+  $('count').textContent = `${at + 1} of ${steps.length}`;
+  $('state').innerHTML = Object.entries(rows).map(([key, name]) => {
+    const v = s.now[key];
+    const value = Array.isArray(v) ? v.length ? v.map((w, i) => `<span class="cell">${i}: ${esc(w)}</span>`).join('') : '(empty list)' : v ? `<span class="${key === 'stderr' ? 'bad' : ''}">${esc(v)}</span>` : '';
+    return `<div class="${s.changed.includes(key) && v ? 'new' : ''}"><span class="name">${name}</span><span class="mono">${value}</span></div>`;
+  }).join('');
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+function choose(i) {
+  steps = runExample(commands[i].split(' ').filter(Boolean)); at = 0;
+  for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  show();
+}
+$('inputs').onclick = e => { const b = e.target.closest('button'); if (b) choose(Number(b.dataset.i)); };
+$('next').onclick = () => { if (at < steps.length - 1) { at++; show(); } };
+$('back').onclick = () => { if (at > 0) { at--; show(); } };
+$('again').onclick = () => { at = 0; show(); };
+choose(0);
+
+/* ---------- &str: a view of a text ---------- */
+const full = 'xc_liquid_glass', base = 1000;
+function drawSlice(moved) {
+  let a = Number($('from').value), b = Number($('to').value);
+  if (a > b) { if (moved === 'from') { b = a; $('to').value = b; } else { a = b; $('from').value = a; } }
+  $('fromV').textContent = a; $('toV').textContent = b;
+  $('bytes').innerHTML = [...full].map((c, i) => `<span class="${i >= a && i < b ? 'in' : ''}">${c}<small>${i}</small></span>`).join('');
+  $('slice').innerHTML = `<pre style="margin-top:0">${rustHtml(`let word = String::from("${full}");\nlet part = &word[${a}..${b}];`)}</pre>
+    <p><code>part</code> is a <code>&amp;str</code>: <b>"${full.slice(a, b)}"</b></p>
+    <p>Address: ${base + a}, if the text starts at address ${base}.<br>Length: ${b} − ${a} = ${b - a} bytes.</p>`;
+}
+$('from').oninput = () => drawSlice('from'); $('to').oninput = () => drawSlice('to');
+drawSlice();
+
+/* ---------- one owner: move, borrow, clone ---------- */
+const second = [
+  { code:'let b = a;', say:'<b class="bad">Compile error: borrow of moved value: `a`.</b> The text itself is not copied. Its address and length move to <code>b</code>, and you cannot use <code>a</code> any more. So there is still one owner.' },
+  { code:'let b = &a;', say:'<b class="ok">It prints xc_liquid_glass.</b> <code>b</code> borrows: it only points to <code>a</code>. <code>a</code> stays the owner. While <code>b</code> is in use, nobody can change or free the text.' },
+  { code:'let b = a.clone();', say:'<b class="ok">It prints xc_liquid_glass.</b> <code>clone</code> copies the 15 bytes. Now there are two texts, and each one has its own owner.' },
+];
+const box = (y, name, note, cls = '') => `<g class="${cls}"><rect x="10" y="${y}" width="200" height="64" rx="8"/><text class="m" x="26" y="${y + 27}">${name}</text><text class="t" x="26" y="${y + 49}">${note}</text></g>`;
+const heap = y => `<rect class="heap" x="300" y="${y}" width="200" height="64" rx="8"/><text class="m" x="316" y="${y + 27}">xc_liquid_glass</text><text class="t" x="316" y="${y + 49}">15 bytes of memory</text>`;
+function drawOwner(i) {
+  const owns = 'owner: address, length', parts = [
+    box(12, 'a', 'moved: cannot be used', 'gone') + box(124, 'b', owns) + heap(12) + '<path d="M210 156H255V44H296"/>',
+    box(12, 'a', owns) + box(124, 'b', 'borrows: address of a') + heap(12) + '<path d="M210 44H296"/><path d="M110 124V80"/>',
+    box(12, 'a', owns) + box(124, 'b', owns) + heap(12) + heap(124) + '<path d="M210 44H296"/><path d="M210 156H296"/>',
+  ];
+  for (const b of $('ownPick').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  $('ownCode').innerHTML = rustHtml(`let a = String::from("${full}");\n${second[i].code}\nprintln!("{a}");`);
+  $('ownSay').innerHTML = second[i].say;
+  $('own').innerHTML = `<svg viewBox="0 0 512 200" role="img" aria-label="Who owns the text after ${esc(second[i].code)}"><defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--ink);stroke:none;marker-end:none"/></marker></defs>${parts[i]}</svg>`;
+}
+$('ownPick').innerHTML = second.map((s, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">${esc(s.code)}</code></button>`).join('');
+$('ownPick').onclick = e => { const b = e.target.closest('button'); if (b) drawOwner(Number(b.dataset.i)); };
+drawOwner(0);
+
+/* ---------- quiz ---------- */
+const choices = { compile:'Compile error', crash:'Stops while running', warning:'Runs, with a warning', works:'Works' };
+for (const quiz of document.querySelectorAll('.quiz')) {
+  const row = document.createElement('div'), verdict = document.createElement('p'), answer = quiz.querySelector('.answer');
+  row.className = 'row'; verdict.setAttribute('aria-live', 'polite'); verdict.hidden = true;
+  row.innerHTML = Object.entries(choices).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+  row.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const right = b.dataset.k === quiz.dataset.right;
+    for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+    verdict.hidden = false; verdict.className = right ? 'ok' : 'bad';
+    verdict.textContent = right ? 'Right.' : 'Not this one. Try again.';
+    if (right) answer.hidden = false;
+  };
+  answer.before(row, verdict);
+}
+</script>
+</body>
+</html>

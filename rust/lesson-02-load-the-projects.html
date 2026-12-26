@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Load the saved projects</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .trace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  #code{height:600px;overflow:auto;padding:12px 0;margin:0;position:relative}
+  #code .line{display:block;padding:0 14px 0 0;white-space:pre;min-width:max-content}
+  #code .line i{display:inline-block;width:44px;padding-right:12px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+  #code .now{background:var(--hot);box-shadow:inset 4px 0 0 var(--band)}
+  #say{min-height:105px;margin:10px 0;font-size:16px}
+  .state{border-top:1px solid var(--line);font-size:14.5px}
+  .state>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);min-height:40px;align-items:center}
+  .state .new{background:var(--hot)}.state .name{color:var(--muted)}
+  .cell{display:inline-block;border:1px solid var(--muted);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--code)}
+  #tree svg{display:block;width:100%;min-width:660px;max-width:860px;height:auto}
+  #tree text{font:15px -apple-system,sans-serif;fill:var(--ink)}#tree .m{font:600 15px ui-monospace,Menlo,monospace}#tree .t{fill:var(--muted);font-size:14px}
+  #tree rect{fill:var(--code);stroke:var(--line);stroke-width:1.5}#tree .in{fill:var(--hot)}
+  #tree path{fill:none;stroke:var(--muted);stroke-width:1.6;marker-end:url(#tip)}#tree .look{stroke:var(--link);stroke-width:2.4;marker-end:url(#tipLook)}
+  .quiz{border-top:1px solid var(--line);padding:18px 0}.quiz h3{margin:0}.quiz pre{margin:10px 0}
+  .answer{margin:10px 0 0}.answer pre{margin:8px 0}
+  @media(max-width:860px){.trace{grid-template-columns:minmax(0,1fr);gap:0}.panel{display:contents}.panel .controls{order:-1}#code{height:330px}#say{min-height:80px}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Lesson 2: Load the saved projects</h1>
+  <p>After this task, fav finds your alias in a file. You write that file by hand for now.</p>
+</div></header>
+<main>
+
+<h2>What you will build</h2>
+<p>Task 1 must be finished first: <code>cargo test</code> says “5 passed”. Now fav gets this file, <code>~/.config/fav/projects.json</code>:</p>
+<pre data-put="home:.config/fav/projects.json">[
+  { "alias": "xc_liquid_glass", "app": "xcode", "path": "/Users/you/Code/LiquidGlass-iOS/LiquidGlass-iOS.xcodeproj" },
+  { "alias": "tool", "app": "emacs", "path": "/Users/you/Code/fav" }
+]</pre>
+<p>fav finds the alias and shows what it will open. Opening it is task 3.</p>
+<pre class="out" data-session>$ fav tool
+open /Users/you/Code/fav in Emacs: not built yet
+
+$ fav nope; echo $?
+fav: there is no alias "nope"
+1</pre>
+
+<h2>Step through a similar program</h2>
+<p><code>bar 200</code> reads <code>drinks.json</code> and prints the first drink that costs 200 cents or less.</p>
+<pre data-put="example:drinks.json">[
+  { "name": "tea", "kind": "hot", "cents": 250 },
+  { "name": "water", "kind": "cold", "cents": 100 },
+  { "name": "coffee", "kind": "hot", "cents": 320 }
+]</pre>
+<div class="row" id="inputs" role="group" aria-label="Command to run"></div>
+<div class="trace">
+  <pre id="code" tabindex="0" aria-label="Source code of bar">use std::error::Error;
+use std::process::ExitCode;
+use std::{env, fs};
+
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    Hot,
+    Cold,
+}
+
+impl Kind {
+    fn name(&amp;self) -&gt; &amp;'static str {
+        match self {
+            Kind::Hot =&gt; "hot",
+            Kind::Cold =&gt; "cold",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct Drink {
+    name: String,
+    kind: Kind,
+    cents: u32,
+}
+
+fn load(path: &amp;str) -&gt; Result&lt;Vec&lt;Drink&gt;, Box&lt;dyn Error&gt;&gt; {
+    let text = fs::read_to_string(path)?;
+    let drinks = serde_json::from_str(&amp;text)?;
+    Ok(drinks)
+}
+
+fn first_up_to(drinks: &amp;[Drink], limit: u32) -&gt; Option&lt;&amp;Drink&gt; {
+    for drink in drinks {
+        if drink.cents &lt;= limit {
+            return Some(drink);
+        }
+    }
+    None
+}
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+    let [word] = words.as_slice() else {
+        return ExitCode::from(2);
+    };
+    let Ok(limit) = word.parse::&lt;u32&gt;() else {
+        return ExitCode::from(2);
+    };
+
+    let drinks = match load("drinks.json") {
+        Ok(drinks) =&gt; drinks,
+        Err(err) =&gt; {
+            eprintln!("bar: cannot read drinks.json: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let Some(drink) = first_up_to(&amp;drinks, limit) else {
+        eprintln!("bar: nothing for {limit} cents");
+        return ExitCode::FAILURE;
+    };
+
+    println!(
+        "{} ({}): {} cents",
+        drink.name,
+        drink.kind.name(),
+        drink.cents
+    );
+    ExitCode::SUCCESS
+}
+</pre>
+  <div class="panel">
+    <div class="controls"><div class="row" style="margin-top:0">
+      <button class="main" id="next" type="button">Step</button>
+      <button id="back" type="button">Back</button>
+      <button id="again" type="button">Start again</button>
+      <span class="muted small" id="count"></span>
+    </div>
+    <p id="say" aria-live="polite"></p></div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+
+<h2>Structs and methods</h2>
+<p>A struct groups values. Functions that belong to a type stand in an <code>impl</code> block, next to the type.</p>
+<pre class="rust" data-check="main">struct Drink {
+    name: String,
+    cents: u32,
+}
+
+impl Drink {
+    fn is_cheap(&amp;self) -&gt; bool {
+        self.cents &lt; 200
+    }
+}
+
+let water = Drink { name: "water".to_string(), cents: 100 };
+println!("{}: {}", water.name, water.is_cheap()); // water: true</pre>
+<ul>
+  <li><b><code>&amp;self</code></b> is the value before the dot, here <code>water</code>. The <code>&amp;</code> means that the method only borrows it.</li>
+  <li><b>An enum can have methods too.</b> In <code>bar</code>, <code>Kind</code> has <code>name()</code>. It gives the text that people see.</li>
+  <li><b><code>&amp;'static str</code></b> is a text that is part of the program file, like <code>"hot"</code>. It is there the whole time, so nobody has to free it.</li>
+</ul>
+
+<h2>A value or nothing</h2>
+<p>Rust has no <code>null</code>. <code>Option&lt;&amp;Drink&gt;</code> is an enum with two cases: <code>Some</code> with a value inside, or <code>None</code>. Use it when “nothing” is a normal answer, like a search without a match. Use <code>Result</code> when something went wrong.</p>
+<p>You must open it before you can use the drink. There are three common ways:</p>
+<pre class="rust" data-check="example" data-before="let drinks = load(&quot;drinks.json&quot;).unwrap();" data-after="let _ = (cheap, drink);">// 1. Use another value
+let cheap = first_up_to(&amp;drinks, 50).unwrap_or(&amp;drinks[0]);
+
+// 2. Leave the function
+let Some(drink) = first_up_to(&amp;drinks, 200) else {
+    return ExitCode::FAILURE;
+};
+
+// 3. Do something only if there is a value
+if let Some(found) = first_up_to(&amp;drinks, 300) {
+    println!("{}", found.name);
+}</pre>
+
+<h2>Go through a list</h2>
+<pre class="rust" data-check="example" data-before="let drinks = load(&quot;drinks.json&quot;).unwrap();">for drink in &amp;drinks {
+    println!("{}", drink.name);
+}
+
+// With a number. It starts at 0.
+for (i, drink) in drinks.iter().enumerate() {
+    println!("{}. {}", i + 1, drink.name);
+}
+
+// The first one that fits, or None
+let cheap = drinks.iter().find(|drink| drink.cents &lt; 200);
+println!("{}", cheap.is_some());</pre>
+<ul>
+  <li><b>The <code>&amp;</code> in <code>&amp;drinks</code></b> is important. Without it, the list moves into the loop and is gone after it.</li>
+  <li><b><code>|drink| drink.cents &lt; 200</code></b> is a small function without a name, a closure. <code>find</code> calls it for each item until it returns <code>true</code>.</li>
+  <li><b><code>find</code></b> does the same as the loop in <code>first_up_to</code>. It is the usual way to write it.</li>
+</ul>
+
+<h2>Borrow from a list</h2>
+<p>The list owns the drinks, and each drink owns its name. A search does not copy anything. It gives you a borrowed <code>&amp;Drink</code>, which points into the list. Choose a drink:</p>
+<div class="row" id="pick" role="group" aria-label="Drink to borrow"></div>
+<pre id="pickCode"></pre>
+<div class="scroll" id="tree"></div>
+<p>If the list was freed now, <code>drink</code> would point to memory that is not yours any more. In C that compiles. Rust stops you:</p>
+<pre class="rust" data-check="example" data-before="let drinks = load(&quot;drinks.json&quot;).unwrap();" data-expect="error">let drink = &amp;drinks[1];
+drop(drinks); // free the list now
+println!("{}", drink.name);</pre>
+<pre class="out">error[E0505]: cannot move out of `drinks` because it is borrowed</pre>
+
+<h3>Say where the result comes from</h3>
+<p>For this check, Rust must know what a result borrows from. <code>first_up_to</code> has only one <code>&amp;</code> parameter, so the answer is clear. With two of them, it is not:</p>
+<pre class="rust" data-check="example" data-expect="error">fn starting_with(drinks: &amp;[Drink], start: &amp;str) -&gt; Option&lt;&amp;Drink&gt; {
+    drinks.iter().find(|drink| drink.name.starts_with(start))
+}</pre>
+<pre class="out">error[E0106]: missing lifetime specifier
+this function's return type contains a borrowed value, but the signature does not say whether it is borrowed from `drinks` or `start`</pre>
+<p>You answer with a name that starts with <code>'</code>, called a lifetime. Put the same name on the parameter and on the result:</p>
+<pre class="rust" data-check="example" data-after="let drinks = load(&quot;drinks.json&quot;).unwrap(); assert_eq!(starting_with(&amp;drinks, &quot;w&quot;).unwrap().name, &quot;water&quot;);">fn starting_with&lt;'a&gt;(drinks: &amp;'a [Drink], start: &amp;str) -&gt; Option&lt;&amp;'a Drink&gt; {
+    drinks.iter().find(|drink| drink.name.starts_with(start))
+}</pre>
+<p>Read it like this: “the result points into <code>drinks</code>, not into <code>start</code>”. <code>&lt;'a&gt;</code> after the function name only introduces the name. A lifetime changes nothing while the program runs. It is information for the compiler.</p>
+
+<h2>Read a file</h2>
+<p><code>fs::read_to_string(path)</code> gives you the whole file as a <code>String</code>, or an error. In <code>load</code> above, two things can fail: reading the file, and reading the JSON. They have different error types.</p>
+<ul>
+  <li><b><code>?</code></b> opens the <code>Result</code>. On <code>Ok</code> you get the value. On <code>Err</code> your function returns that error at once.</li>
+  <li><b><code>Box&lt;dyn Error&gt;</code></b> as the error type means “any kind of error”. <code>?</code> puts both types into it. You can print it with <code>{err}</code>.</li>
+</ul>
+<p>Sometimes one kind of error is fine. Then use <code>match</code> and look at its <code>kind()</code>:</p>
+<pre class="rust" data-check="file">use std::error::Error;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+
+fn read_notes(path: &amp;Path) -&gt; Result&lt;String, Box&lt;dyn Error&gt;&gt; {
+    match fs::read_to_string(path) {
+        Ok(text) =&gt; Ok(text),
+        Err(err) if err.kind() == ErrorKind::NotFound =&gt; Ok("no notes yet".to_string()),
+        Err(err) =&gt; Err(err.into()), // any other problem goes to the caller
+    }
+}</pre>
+<ul>
+  <li><b><code>into()</code></b> changes the error into the type that the function returns. <code>?</code> does this for you, a plain <code>Err(…)</code> does not.</li>
+  <li><b>No separate check for the file.</b> Just read it and handle <code>NotFound</code>.</li>
+</ul>
+<p>Only the shell understands <code>~</code>. In a program you ask for the home folder and add the rest:</p>
+<pre class="rust" data-check="main">use std::env;
+
+let Some(home) = env::home_dir() else {
+    return ExitCode::FAILURE;
+};
+let path = home.join("notes/today.txt");
+println!("{}", path.display()); // /Users/you/notes/today.txt</pre>
+<p>Paths have their own two types: <code>PathBuf</code> owns a path, and <code>&amp;Path</code> borrows one, like <code>String</code> and <code>&amp;str</code>. Here <code>path</code> is a <code>PathBuf</code>, and you give <code>&amp;path</code> to a function that wants <code>&amp;Path</code>. To print one, use <code>display()</code>.</p>
+
+<h2>From JSON to structs</h2>
+<p>The standard library cannot read JSON. You need two packages. Rust calls a package a crate. <code>serde</code> describes your structs, and <code>serde_json</code> reads the text. <code>cargo add</code> writes them into <code>Cargo.toml</code>, and the next build downloads them.</p>
+<pre class="rust" data-check="main">use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "lowercase")] // Hot is "hot" in the file
+enum Kind {
+    Hot,
+    Cold,
+}
+
+#[derive(Debug, Deserialize)]
+struct Drink {
+    name: String,
+    kind: Kind,
+}
+
+let text = r#"[{ "name": "tea", "kind": "hot" }]"#;
+let drinks: Vec&lt;Drink&gt; = serde_json::from_str(text).unwrap();
+println!("{:?}", drinks[0]); // Drink { name: "tea", kind: Hot }</pre>
+<ul>
+  <li><b><code>derive(Deserialize)</code></b> writes the code that builds this struct from data. Every type inside it needs it too.</li>
+  <li><b><code>Vec&lt;Drink&gt;</code></b> on the left tells <code>from_str</code> what to build.</li>
+  <li><b><code>r#"…"#</code></b> is a text in which <code>"</code> needs no backslash.</li>
+</ul>
+<p>If the text does not fit, the error says where:</p>
+<div class="scroll"><table>
+  <thead><tr><th>In the file</th><th>Error</th></tr></thead>
+  <tbody>
+    <tr><td>A comma after the last item</td><td><code>trailing comma at line 3 column 1</code></td></tr>
+    <tr><td>No comma between two items</td><td><code>expected `,` or `]` at line 3 column 3</code></td></tr>
+    <tr><td><code>"kind": "warm"</code>, not in the enum</td><td><code>unknown variant `warm`, expected `hot` or `cold` at line 2 column 33</code></td></tr>
+    <tr><td>No <code>"cents"</code></td><td><code>missing field `cents` at line 2 column 34</code></td></tr>
+    <tr><td>An empty file</td><td><code>EOF while parsing a value at line 1 column 0</code></td></tr>
+    <tr><td>A field that the struct does not have</td><td>No error. The field is ignored.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>What does Rust do here?</h2>
+<p>The examples use the <code>Drink</code> type and the functions from <code>bar</code>. <code>drinks</code> is the list from the file.</p>
+<div id="quizzes">
+<section class="quiz" data-right="compile">
+  <h3>1. Print the drink that was found</h3>
+  <pre class="rust" data-check="example" data-before="let drinks = load(&quot;drinks.json&quot;).unwrap();" data-expect="error">let drink = first_up_to(&amp;drinks, 200);
+println!("{}", drink.name);</pre>
+  <div class="answer" hidden><pre class="out">error[E0609]: no field `name` on type `std::option::Option&lt;&amp;Drink&gt;`</pre><p><code>drink</code> could be <code>None</code>. Open it first: <code>let Some(drink) = … else { … };</code></p></div>
+</section>
+<section class="quiz" data-right="crash">
+  <h3>2. Read a file in the home folder</h3>
+  <pre class="rust" data-check="main" data-expect="panic">let text = std::fs::read_to_string("~/notes.txt").unwrap();
+println!("{text}");</pre>
+  <div class="answer" hidden><pre class="out">called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }</pre><p>This looks for a folder with the name <code>~</code> in the current folder. Also when <code>notes.txt</code> exists in your home folder. Use <code>env::home_dir()</code>.</p></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>3. Use the list after a loop</h3>
+  <pre class="rust" data-check="example" data-before="let drinks = load(&quot;drinks.json&quot;).unwrap();" data-expect="error">for drink in drinks {
+    println!("{}", drink.name);
+}
+println!("{} drinks", drinks.len());</pre>
+  <div class="answer" hidden><pre class="out">error[E0382]: borrow of moved value: `drinks`</pre><p>The list moved into the loop. Write <code>for drink in &amp;drinks</code>.</p></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>4. Make all drinks free</h3>
+  <pre class="rust" data-check="example" data-before="let drinks = load(&quot;drinks.json&quot;).unwrap();" data-expect="error">for drink in &amp;drinks {
+    drink.cents = 0;
+}</pre>
+  <div class="answer" hidden><pre class="out">error[E0594]: cannot assign to `drink.cents`, which is behind a `&amp;` reference</pre><p>A <code>&amp;</code> only reads. To change the items, create the list with <code>let mut drinks</code> and write <code>for drink in &amp;mut drinks</code>.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>5. Read JSON with one more field</h3>
+  <pre class="rust" data-check="example">let text = r#"[{ "name": "tea", "kind": "hot", "cents": 250, "size": 3 }]"#;
+let drinks: Vec&lt;Drink&gt; = serde_json::from_str(text).unwrap();
+println!("{}", drinks.len());</pre>
+  <div class="answer" hidden><p>It prints 1. <code>Drink</code> has no field <code>size</code>, so serde ignores it. You need that in task 4. To get an error instead, write <code>#[serde(deny_unknown_fields)]</code> above the struct.</p></div>
+</section>
+</div>
+
+<h2 id="task">Your task</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Situation</th><th><code>fav tool</code> prints</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td>The alias is in the file</td><td><code>open /Users/you/Code/fav in Emacs: not built yet</code>, on stdout</td><td>0</td></tr>
+    <tr><td>The alias is not in the file</td><td><code>fav: there is no alias "tool"</code>, on stderr</td><td>1</td></tr>
+    <tr><td>There is no file</td><td>the same: nothing is saved yet</td><td>1</td></tr>
+    <tr><td>The file has a mistake</td><td><code>fav: cannot read /Users/you/.config/fav/projects.json: trailing comma at line 4 column 1</code>, on stderr</td><td>1</td></tr>
+  </tbody>
+</table></div>
+
+<h3>1. Write the file by hand</h3>
+<label class="check"><input type="checkbox" id="l2-folder"><span>Create the folder, then create <code>projects.json</code> in it with Emacs.</span></label>
+<pre data-copy>mkdir -p ~/.config/fav</pre>
+<label class="check"><input type="checkbox" id="l2-json"><span>Add one project for each of your three apps. Use the format from the top of this page, the names <code>xcode</code>, <code>vscode</code> and <code>emacs</code>, and full paths that start with <code>/Users/</code>. You need them in task 3.</span></label>
+
+<h3>2. Write src/projects.rs</h3>
+<label class="check"><input type="checkbox" id="l2-crates"><span>Add the two crates. Run this in <code>~/Code/fav</code>.</span></label>
+<pre data-copy data-setup>cargo add serde --features derive
+cargo add serde_json</pre>
+<label class="check"><input type="checkbox" id="l2-mod"><span>Create the file, and write <code>mod projects;</code> under <code>mod command;</code> in <code>main.rs</code>.</span></label>
+<label class="check"><input type="checkbox" id="l2-types"><span>Write these types and functions. The tests use the names. All need <code>pub</code>, also the fields of the struct.</span></label>
+<div class="scroll"><table>
+  <thead><tr><th>Name</th><th>What it is</th></tr></thead>
+  <tbody>
+    <tr><td><code>App</code></td><td>an enum with <code>Xcode</code>, <code>VsCode</code> and <code>Emacs</code>. It needs <code>Debug</code>, <code>PartialEq</code> and <code>Deserialize</code>.</td></tr>
+    <tr><td><code>app.name()</code></td><td>a method that returns <code>"Xcode"</code>, <code>"VS Code"</code> or <code>"Emacs"</code></td></tr>
+    <tr><td><code>Project</code></td><td>a struct with <code>alias: String</code>, <code>app: App</code> and <code>path: String</code>. It needs <code>Debug</code> and <code>Deserialize</code>.</td></tr>
+    <tr><td><code>from_json(text)</code></td><td>gets a <code>&amp;str</code>, returns <code>Result&lt;Vec&lt;Project&gt;, serde_json::Error&gt;</code></td></tr>
+    <tr><td><code>load(path)</code></td><td>gets a <code>&amp;Path</code>, returns <code>Result&lt;Vec&lt;Project&gt;, Box&lt;dyn Error&gt;&gt;</code>. A missing file gives an empty list.</td></tr>
+    <tr><td><code>find(projects, alias)</code></td><td>borrows both, returns <code>Option</code> with a borrowed <code>Project</code></td></tr>
+  </tbody>
+</table></div>
+<p><code>from_json</code> is separate from <code>load</code> so that the tests can use a text and need no file.</p>
+<label class="check"><input type="checkbox" id="l2-tests"><span>Paste these tests at the end of the file.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/projects.rs">#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TWO: &amp;str = r#"[
+        { "alias": "glass", "app": "xcode", "path": "/code/Glass.xcodeproj" },
+        { "alias": "site", "app": "vscode", "path": "/code/site" }
+    ]"#;
+
+    #[test]
+    fn reads_two_projects() {
+        let list = from_json(TWO).unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].alias, "glass");
+        assert_eq!(list[1].app, App::VsCode);
+        assert_eq!(list[1].app.name(), "VS Code");
+    }
+
+    #[test]
+    fn unknown_app_is_an_error() {
+        let text = r#"[{ "alias": "a", "app": "word", "path": "/a" }]"#;
+        let err = from_json(text).unwrap_err();
+        assert!(err.to_string().starts_with("unknown variant `word`"));
+    }
+
+    #[test]
+    fn finds_by_alias() {
+        let list = from_json(TWO).unwrap();
+        assert_eq!(find(&amp;list, "site").unwrap().path, "/code/site");
+        assert!(find(&amp;list, "nope").is_none());
+    }
+
+    #[test]
+    fn no_file_means_no_projects() {
+        let list = load(std::path::Path::new("/no/such/file.json")).unwrap();
+        assert!(list.is_empty());
+    }
+}</pre>
+<label class="check"><input type="checkbox" id="l2-count"><span>Run <code>cargo test</code> in the terminal until it says <b data-passed>9 passed</b>: 5 from task 1 and 4 new ones.</span></label>
+
+<h3>3. Use it in src/main.rs</h3>
+<label class="check"><input type="checkbox" id="l2-main"><span>Change the <code>Command::Run</code> arm: build the path, load the projects, find the alias, print.</span></label>
+
+<h3>4. Try it</h3>
+<label class="check"><input type="checkbox" id="l2-try"><span>Try one of your aliases and one that does not exist. Then add a comma after the last project in the file, try again, and take the comma away.</span></label>
+<pre data-copy>cargo run -q -- tool; echo $?
+cargo run -q -- nope; echo $?</pre>
+
+<h2>If something looks wrong</h2>
+<ul>
+  <li><b><code>cargo test</code> still says “5 passed”.</b> The line <code>mod projects;</code> is missing in <code>main.rs</code>.</li>
+  <li><b>“cannot find derive macro `Deserialize` in this scope”.</b> Add <code>use serde::Deserialize;</code>. If it is there, <code>serde</code> was added without <code>--features derive</code>. Run the first command again.</li>
+  <li><b>“field `path` of struct `Project` is private”.</b> The fields need <code>pub</code> too.</li>
+  <li><b>Your alias is not found, but it is in the file.</b> Print <code>path.display()</code> to see which file fav reads. A missing file gives the same message as a missing alias.</li>
+</ul>
+
+<h2>Hints</h2>
+<p>Open one only when you are stuck.</p>
+<details><summary>How does "vscode" in the file become App::VsCode?</summary>
+<p>With <code>#[serde(rename_all = "lowercase")]</code> above the enum, like <code>Kind</code> in <code>bar</code>. It makes all letters small.</p></details>
+<details><summary>How do I treat a missing file as an empty list?</summary>
+<p>Use <code>let text = match fs::read_to_string(path) { … };</code> with three arms, like in <code>read_notes</code>. For <code>NotFound</code>, write <code>return Ok(Vec::new())</code>. After the <code>match</code>, give <code>text</code> to <code>from_json</code>.</p></details>
+<details><summary>Why does load not accept the result of from_json?</summary>
+<p>The error types are different. Open it with <code>?</code> and wrap the value again: <code>Ok(from_json(&amp;text)?)</code>.</p></details>
+<details><summary>What does the first line of find look like?</summary>
+<p>It has two borrowed parameters, so it needs a lifetime, like <code>starting_with</code>. The result points into the list, not into the alias.</p></details>
+<details><summary>How does the Run arm get several lines?</summary>
+<p>Give it a block: <code>Command::Run(alias) =&gt; { … }</code>. You can leave with <code>return ExitCode::FAILURE;</code> inside, which is exit code 1.</p></details>
+<details><summary>How do I print the quotes in the message?</summary>
+<p>Write <code>\"</code> inside the text: <code>"fav: there is no alias \"{alias}\""</code></p></details>
+<details><summary>Full solution</summary>
+<p><code>src/projects.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/projects.rs">//! The saved projects: read them from the file, find one by alias.
+
+use std::error::Error;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+
+use serde::Deserialize;
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum App {
+    Xcode,
+    VsCode,
+    Emacs,
+}
+
+impl App {
+    /// The name that people see. In the file, the names are lowercase.
+    pub fn name(&amp;self) -&gt; &amp;'static str {
+        match self {
+            App::Xcode =&gt; "Xcode",
+            App::VsCode =&gt; "VS Code",
+            App::Emacs =&gt; "Emacs",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Project {
+    pub alias: String,
+    pub app: App,
+    pub path: String,
+}
+
+pub fn from_json(text: &amp;str) -&gt; Result&lt;Vec&lt;Project&gt;, serde_json::Error&gt; {
+    serde_json::from_str(text)
+}
+
+/// If the file does not exist, nothing is saved yet: an empty list.
+pub fn load(path: &amp;Path) -&gt; Result&lt;Vec&lt;Project&gt;, Box&lt;dyn Error&gt;&gt; {
+    let text = match fs::read_to_string(path) {
+        Ok(text) =&gt; text,
+        Err(err) if err.kind() == ErrorKind::NotFound =&gt; return Ok(Vec::new()),
+        Err(err) =&gt; return Err(err.into()),
+    };
+    Ok(from_json(&amp;text)?)
+}
+
+pub fn find&lt;'a&gt;(projects: &amp;'a [Project], alias: &amp;str) -&gt; Option&lt;&amp;'a Project&gt; {
+    projects.iter().find(|project| project.alias == alias)
+}</pre>
+<p><code>src/main.rs</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">mod command;
+mod projects;
+
+use std::env;
+use std::process::ExitCode;
+
+use command::{Command, ParseError, parse};
+
+const USAGE: &amp;str = "\
+Usage:
+  fav ls        pick an open project and save it
+  fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+
+    match command {
+        Command::Help =&gt; println!("{USAGE}"),
+        Command::List =&gt; println!("list: not built yet"),
+        Command::Run(alias) =&gt; {
+            let Some(home) = env::home_dir() else {
+                eprintln!("fav: cannot find your home folder");
+                return ExitCode::FAILURE;
+            };
+            let path = home.join(".config/fav/projects.json");
+
+            let saved = match projects::load(&amp;path) {
+                Ok(saved) =&gt; saved,
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read {}: {err}", path.display());
+                    return ExitCode::FAILURE;
+                }
+            };
+            let Some(project) = projects::find(&amp;saved, &amp;alias) else {
+                eprintln!("fav: there is no alias \"{alias}\"");
+                return ExitCode::FAILURE;
+            };
+            println!(
+                "open {} in {}: not built yet",
+                project.path,
+                project.app.name()
+            );
+        }
+    }
+
+    ExitCode::SUCCESS
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- bar, step by step ---------- */
+const $ = id => document.getElementById(id);
+const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
+const lineOf = (start, from = 0) => {
+  const at = source.findIndex((l, i) => i >= from && l.trim().startsWith(start));
+  if (at < 0) throw new Error('line not found: ' + start);
+  return at;
+};
+const menu = [{ name:'tea', kind:'hot', cents:250 }, { name:'water', kind:'cold', cents:100 }, { name:'coffee', kind:'hot', cents:320 }];
+
+/* The same decisions as the Rust code above. Returns the steps and the final output. */
+function runExample(words) {
+  const limit = Number(words[0]), steps = [];
+  const now = { words:'', limit:'', text:'', drinks:'', drink:'', stdout:'', stderr:'', exit:'' };
+  const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:typeof line === 'number' ? line : lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
+
+  step('let words', 'Read the words you typed, without the program itself.', { words });
+  step('let [word] = words', 'The list has exactly 1 item, so <code>word</code> borrows it. With any other number, the <code>else</code> block runs.');
+  step('let Ok(limit)', `Read "${words[0]}" as a <code>u32</code>, a number from 0 to about 4 billion.`, { limit:String(limit) });
+  step('let drinks = match load', 'Call <code>load</code> with the name of the file.');
+  step('let text = fs', 'Read the whole file. <code>text</code> owns it. If this fails, <code>?</code> returns the error to <code>main</code>.', { text:'(the whole file)' });
+  step('let drinks = serde_json', 'Turn the text into a list of <code>Drink</code>. Rust knows the type because <code>load</code> returns it. If the text does not fit, <code>?</code> returns that error.');
+  step('Ok(drinks)', 'Return the list. It moves to <code>main</code>. <code>text</code> has no owner after this line, so it is freed. The drinks have their own copies of the names.', { text:'' });
+  step('Ok(drinks) =>', 'Back in <code>main</code>: it worked. <code>drinks</code> owns 3 items.', { drinks:menu.map(d => `${d.name} ${d.cents}`) });
+  step('let Some(drink) = first_up_to', 'Call <code>first_up_to</code>. It borrows the list and returns an <code>Option</code>.');
+  let found = null;
+  for (const d of menu) {
+    step('for drink in drinks', `<code>drink</code> now borrows ${d.name}.`, { drink:`${d.name}, ${d.kind}, ${d.cents}` });
+    if (d.cents <= limit) {
+      step('if drink.cents', `${d.cents} is not more than ${limit}.`);
+      step('return Some(drink)', 'Return the borrowed drink inside a <code>Some</code>. The loop ends.'); found = d; break;
+    }
+    step('if drink.cents', `${d.cents} is more than ${limit}. Take the next one.`);
+  }
+  if (!found) {
+    step('None', 'The loop ended without a match. Return <code>None</code>.', { drink:'' });
+    step('let Some(drink) = first_up_to', 'Back in <code>main</code>: the result is <code>None</code>, so the <code>else</code> block runs.');
+    step('eprintln!("bar: nothing', 'Tell the user, on stderr.', { stderr:`bar: nothing for ${limit} cents` });
+    step(lineOf('return ExitCode::FAILURE', lineOf('eprintln!("bar: nothing')), 'Leave <code>main</code> with exit code 1.', { exit:'1' });
+    return steps;
+  }
+  step('let Some(drink) = first_up_to', 'Back in <code>main</code>: there is a value. <code>drink</code> is now a <code>&amp;Drink</code> that points into the list.', { drink:`${found.name}, ${found.kind}, ${found.cents}` });
+  step(found.kind === 'hot' ? 'Kind::Hot =>' : 'Kind::Cold =>', 'The output needs <code>drink.kind.name()</code>. This arm fits and gives the text.');
+  step('println!(', 'Three <code>{}</code>, and three values after the text.', { stdout:`${found.name} (${found.kind}): ${found.cents} cents` });
+  step('ExitCode::SUCCESS', 'Everything worked. The exit code is 0. Now <code>drinks</code> is freed too.', { exit:'0' });
+  return steps;
+}
+const commands = ['200', '300', '50'];
+/* example:end */
+const rows = { words:'words', limit:'limit', text:'text', drinks:'drinks', drink:'drink', stdout:'stdout', stderr:'stderr', exit:'exit code' };
+let steps = [], at = 0;
+$('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${rustHtml(l) || ' '}</span>`).join('');
+$('inputs').innerHTML = commands.map((c, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">bar ${c}</code></button>`).join('');
+
+function show() {
+  const s = steps[at], lines = $('code').children;
+  for (const l of lines) l.classList.remove('now');
+  lines[s.line].classList.add('now');
+  $('code').scrollTop = Math.max(0, lines[s.line].offsetTop - $('code').clientHeight / 2.5);
+  $('say').innerHTML = s.say;
+  $('count').textContent = `${at + 1} of ${steps.length}`;
+  $('state').innerHTML = Object.entries(rows).map(([key, name]) => {
+    const v = s.now[key];
+    const value = Array.isArray(v) ? v.length ? v.map((w, i) => `<span class="cell">${i}: ${esc(w)}</span>`).join('') : '(empty list)' : v ? `<span class="${key === 'stderr' ? 'bad' : ''}">${esc(v)}</span>` : '';
+    return `<div class="${s.changed.includes(key) && v ? 'new' : ''}"><span class="name">${name}</span><span class="mono">${value}</span></div>`;
+  }).join('');
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+function choose(i) {
+  steps = runExample(commands[i].split(' ').filter(Boolean)); at = 0;
+  for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  show();
+}
+$('inputs').onclick = e => { const b = e.target.closest('button'); if (b) choose(Number(b.dataset.i)); };
+$('next').onclick = () => { if (at < steps.length - 1) { at++; show(); } };
+$('back').onclick = () => { if (at > 0) { at--; show(); } };
+$('again').onclick = () => { at = 0; show(); };
+choose(0);
+
+/* ---------- borrow from a list ---------- */
+$('pick').innerHTML = menu.map((d, i) => `<button type="button" data-i="${i}">${d.name}</button>`).join('');
+function drawTree(picked) {
+  for (const b of $('pick').children) b.setAttribute('aria-pressed', b.dataset.i === String(picked));
+  $('pickCode').innerHTML = rustHtml(`let drinks = load("drinks.json")?; // owns the list\nlet drink = &drinks[${picked}]; // borrows one item\nprintln!("{}", drink.name); // ${menu[picked].name}`);
+  const y = i => 12 + i * 76, mid = i => y(i) + 30;
+  $('tree').innerHTML = `<svg viewBox="0 0 740 236" role="img" aria-label="drinks owns three items, and each item owns its name. drink points to item ${picked}, ${menu[picked].name}.">
+    <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--muted);stroke:none;marker-end:none"/></marker>
+    <marker id="tipLook" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--link);stroke:none;marker-end:none"/></marker></defs>
+    <rect x="10" y="12" width="150" height="60" rx="8"/><text class="m" x="26" y="38">drinks</text><text class="t" x="26" y="59">owns the list</text>
+    <rect x="10" y="164" width="150" height="60" rx="8"/><text class="m" x="26" y="190">drink</text><text class="t" x="26" y="211">borrows one item</text>
+    <path d="M160 34H262"/><path class="look" d="M160 194H212V${mid(picked) + 8}H262"/>
+    ${menu.map((d, i) => `<rect class="${i === picked ? 'in' : ''}" x="266" y="${y(i)}" width="214" height="60" rx="8"/><text class="m" x="282" y="${y(i) + 26}">${i}: ${d.kind === 'hot' ? 'Hot' : 'Cold'}, ${d.cents}</text><text class="t" x="282" y="${y(i) + 47}">name: address, length ${d.name.length}</text>
+      <path d="M480 ${mid(i)}H556"/><rect class="${i === picked ? 'in' : ''}" x="560" y="${y(i) + 8}" width="150" height="44" rx="8"/><text class="m" x="576" y="${y(i) + 35}">${d.name}</text>`).join('')}
+  </svg>`;
+}
+$('pick').onclick = e => { const b = e.target.closest('button'); if (b) drawTree(Number(b.dataset.i)); };
+drawTree(1);
+
+/* ---------- quiz ---------- */
+const choices = { compile:'Compile error', crash:'Stops while running', works:'Works' };
+for (const quiz of document.querySelectorAll('.quiz')) {
+  const row = document.createElement('div'), verdict = document.createElement('p'), answer = quiz.querySelector('.answer');
+  row.className = 'row'; verdict.setAttribute('aria-live', 'polite'); verdict.hidden = true;
+  row.innerHTML = Object.entries(choices).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+  row.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const right = b.dataset.k === quiz.dataset.right;
+    for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+    verdict.hidden = false; verdict.className = right ? 'ok' : 'bad';
+    verdict.textContent = right ? 'Right.' : 'Not this one. Try again.';
+    if (right) answer.hidden = false;
+  };
+  answer.before(row, verdict);
+}
+</script>
+</body>
+</html>
