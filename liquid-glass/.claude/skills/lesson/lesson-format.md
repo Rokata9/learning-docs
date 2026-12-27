@@ -4,7 +4,7 @@ Read this when you make or change a lesson page. How to explain is in `AGENTS.md
 
 ## Types
 
-- **C, one new idea.** The HTML page only. Hero, a **Uses** box with one line for each earlier fact and its link, one box with **the few formulas the lesson works with** (about two to five, no simple sums: the formula, what it gives, the same with our numbers), the idea in pictures, the same steps at a point the reader can drag, 1–2 questions, and a Metal snippet to copy with a table that explains its lines on the worked example.
+- **C, one new idea.** The HTML page only. Hero, a **Uses** box with one line for each earlier fact and its link, one box with **the few formulas the lesson works with** (about two to five, no simple sums: the formula, what it gives, the same with our numbers), then **the code first**: the lines that this lesson adds, complete enough to run, with every name explained on one example with numbers. After it the idea in one picture, and 1–2 questions. The reader is a programmer and found the code the only useful part of 13.1. Leave out what the finished menu does not use.
 - **B, build from earlier ideas.** The HTML page, an explorer, and a Metal or Swift exercise in the lab: stubs that compile, a prepared caller that supplies the settings, an answer key, and a check in the chapter screen that marks differences red. Remind briefly of the ideas that come together. When shapes are arranged in a new way, show the earlier drawing first. Say where positions are counted from. 1–2 questions and a record to copy as Markdown.
 - **E, one engineering practice.** The HTML page and Swift files. The problem in a picture or preview, the code with its table of lines, a test, preview or measurement, 1–2 questions and a record.
 

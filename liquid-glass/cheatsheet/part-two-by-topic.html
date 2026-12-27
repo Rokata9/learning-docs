@@ -86,6 +86,10 @@ h1{font-size:30px;letter-spacing:-.02em;margin:0 0 4px;line-height:1.15}
 .rrCode .l .w{color:#be185d;font-weight:800}
 :root[data-theme=dark] .rrCode .l .w{color:#f9a8d4}
 @media(max-width:900px){.rrRow{grid-template-columns:minmax(0,1fr)}.rrFig{max-width:440px}}
+/* ---------- code taken from a lesson, whole ---------- */
+.swiftCode{margin:0;font:13.5px/1.6 var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px 18px;overflow-x:auto;color:var(--ink)}
+.swiftCode .cm{color:var(--muted)}
+.swiftCode:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 /* ---------- topic and card ---------- */
 .topic{margin-top:40px}
 .topicHead{display:flex;align-items:baseline;gap:14px;border-bottom:3px solid var(--acc);padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
@@ -1666,6 +1670,66 @@ drawLive();
       <span class="ls"><a class="lesson" href="../part-two/chapter-12/lesson-12-02-the-moving-outline.html">12.2</a></span></div>
     <div class="block" id="grow-button-diagram" data-nav="Diagram">
       <iframe class="embed" id="growFrame" title="Grow the button into the menu: the diagram of Lesson 12.2" loading="lazy"></iframe>
+    </div>
+  </article>
+</section>
+
+<section class="topic" id="topic-spring" data-num="9" data-range="13.1" aria-labelledby="topicSpringTitle">
+  <div class="topicHead"><span class="topicNum">9</span><h2 id="topicSpringTitle">The spring in Swift</h2><span class="range">Lesson 13.1</span></div>
+
+  <article class="card" id="spring-code" data-lesson="13.1" aria-labelledby="springTitleCard">
+    <div class="cardTop"><h3 id="springTitleCard">One step, the step counter, one frame</h3>
+      <span class="ls"><a class="lesson" href="../part-two/chapter-13/lesson-13-01-a-spring-in-seconds.html">13.1</a></span></div>
+    <div class="block" id="spring-swift" data-nav="Code">
+<pre class="swiftCode" tabindex="0" aria-label="Swift code of Lesson 13.1"><span class="cm">/// The spring of Lesson 13.1: value moves toward target, in seconds.</span>
+struct GlassSpring {
+    var value: Double            <span class="cm">// f: 0 is the button, 1 is the open menu</span>
+    var velocity: Double = 0     <span class="cm">// share of the trip per second</span>
+    var target: Double
+    var stiffness: Double        <span class="cm">// 441 for the glass</span>
+    var damping: Double          <span class="cm">// 35.7 for the glass</span>
+
+    <span class="cm">/// One small step of dt seconds.</span>
+    mutating func step(_ dt: Double) {
+        let springForce = stiffness * (target - value)
+        let dampingForce = -damping * velocity
+        velocity += (springForce + dampingForce) * dt   <span class="cm">// mass 1</span>
+        value += velocity * dt
+    }
+}
+
+<span class="cm">/// Counts the steps since the glass started to move.</span>
+struct StepClock {
+    static let stepsPerSecond = <span class="kn">960.0</span>
+    static let dt = 1 / stepsPerSecond          <span class="cm">// one step lasts 1/960 s</span>
+    private(set) var stepsDone = 0
+
+    <span class="cm">/// How many steps this frame must run.</span>
+    <span class="cm">/// elapsed: how long the glass has been moving, in seconds.</span>
+    mutating func steps(at elapsed: Double) -&gt; Int {
+        let due = Int((elapsed * Self.stepsPerSecond).rounded())   <span class="cm">// steps that must be done by now</span>
+        let count = max(due - stepsDone, 0)                        <span class="cm">// steps that are still missing</span>
+        stepsDone += count
+        return count
+    }
+}
+
+<span class="cm">/// One opening of the menu. Made once, when the glass starts to move.</span>
+struct MenuOpening {
+    let start: Double      <span class="cm">// clock time when the glass started to move, in seconds</span>
+    var travel = GlassSpring(value: 0, target: 1, stiffness: <span class="kn">441</span>, damping: <span class="kn">35.7</span>)
+    var clock = StepClock()
+
+    <span class="cm">/// Called once in every frame. now: clock time of this frame, in seconds.</span>
+    mutating func f(at now: Double) -&gt; Double {
+        let elapsed = now - start                <span class="cm">// how long the glass has been moving</span>
+        let count = clock.steps(at: elapsed)     <span class="cm">// the steps this frame must run</span>
+        for _ in 0..&lt;count {
+            travel.step(StepClock.dt)            <span class="cm">// one step of 1/960 s</span>
+        }
+        return travel.value                      <span class="cm">// f, for drawing the glass</span>
+    }
+}</pre>
     </div>
   </article>
 </section>

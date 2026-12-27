@@ -68,7 +68,7 @@ Everything else is in the page itself. Positions are in pt on the screen unless 
 
 - One time step: S = k × (T − f), D = −c × v, v′ = v + (S + D) × dt, f′ = f + v′ × dt, with dt = 1/960 s on every screen. That is 8 steps for a 120 Hz frame and 16 for a 60 Hz frame.
 - The glass’s spring: stiffness 441, damping 35.7, fitted, not Apple’s. Time 0 is when the glass starts to move, 0.10 s after the touch. The whole trip is ≈ 123.29 pt.
-- Gives the Swift types `GlassSpring` with `step(_ dt:)` and `StepClock` with `steps(at:)`. 13.5 runs them in every frame.
+- Gives the Swift types `GlassSpring` with `step(_ dt:)` and `StepClock` with `steps(at:)`. `MenuOpening` shows how one frame uses them: elapsed = now − start. 13.5 writes the real one.
 - Words: spring force S and damping force D. The lab’s code says `pull` and `brake`.
 
 ## 13.2 — Stiffness and damping: how fast, how much overshoot (`C`)

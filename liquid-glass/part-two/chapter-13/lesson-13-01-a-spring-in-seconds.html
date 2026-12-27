@@ -280,9 +280,21 @@
 </div>
 
 <h2 id="s5"><span class="tag">Section 5 · Swift</span>The step in code</h2>
-<p>The springs run on the CPU, in Swift, not in the shader. Each frame asks a step clock how many 1/960 s steps are due, runs them, and passes the spring’s value to 12.2’s outline as f.</p>
+<p>The springs run on the CPU, in Swift, not in the shader. In every frame, the code counts how many steps of 1/960 s are still missing and runs them. The spring’s value is then the f that draws the glass.</p>
 <div class="codebar"><button class="btn" type="button" data-copy="swift">Copy Swift</button><span class="small" role="status"></span></div>
 <pre class="code" id="swift"></pre>
+<h3><code>steps(at:)</code>, frame by frame, on a 120 Hz screen</h3>
+<div class="tableWrap"><table class="trace">
+  <thead><tr><th>Frame</th><th><code>elapsed</code></th><th><code>due</code>: must be done by now</th><th><code>stepsDone</code>: done before</th><th><code>count</code>: this frame runs</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>1/120 s</td><td>1/120 × 960 = 8</td><td>0</td><td>8 − 0 = 8</td></tr>
+    <tr><td>2</td><td>2/120 s</td><td>2/120 × 960 = 16</td><td>8</td><td>16 − 8 = 8</td></tr>
+    <tr><td>3</td><td colspan="4">The phone was busy and did not draw this frame.</td></tr>
+    <tr><td>4</td><td>4/120 s</td><td>4/120 × 960 = 32</td><td>16</td><td>32 − 16 = 16</td></tr>
+    <tr><td>5</td><td>5/120 s</td><td>5/120 × 960 = 40</td><td>32</td><td>40 − 32 = 8</td></tr>
+  </tbody>
+</table></div>
+<p>Frame 4 runs 16 steps: its own 8 and the 8 that frame 3 missed. So the glass is where it should be, also after a missed frame.</p>
 <table class="trace">
   <thead><tr><th style="width:34%">Line</th><th>What it does in the worked example</th></tr></thead>
   <tbody id="lineTable"></tbody>
@@ -1151,35 +1163,53 @@ struct GlassSpring {
     }
 }
 
-/// Counts the 1/960 s steps since the motion started.
+/// Counts the steps since the glass started to move.
 struct StepClock {
-    static let dt = 1.0 / 960.0
+    static let stepsPerSecond = 960.0
+    static let dt = 1 / stepsPerSecond          // one step lasts 1/960 s
     private(set) var stepsDone = 0
 
-    /// Steps this frame must run. elapsed: seconds from the start
-    /// of the motion to the frame being drawn, from the frame clock.
+    /// How many steps this frame must run.
+    /// elapsed: how long the glass has been moving, in seconds.
     mutating func steps(at elapsed: Double) -> Int {
-        let due = Int((elapsed / Self.dt).rounded())
-        let count = max(due - stepsDone, 0)
+        let due = Int((elapsed * Self.stepsPerSecond).rounded())   // steps that must be done by now
+        let count = max(due - stepsDone, 0)                        // steps that are still missing
         stepsDone += count
         return count
     }
 }
 
-// In each frame (the 13.5 build writes the caller):
-// for _ in 0..<clock.steps(at: now - start) { travel.step(StepClock.dt) }
-// let f = travel.value          // the f of 12.2's frameAt`;
+/// One opening of the menu. Made once, when the glass starts to move.
+struct MenuOpening {
+    let start: Double      // clock time when the glass started to move, in seconds
+    var travel = GlassSpring(value: 0, target: 1, stiffness: 441, damping: 35.7)
+    var clock = StepClock()
+
+    /// Called once in every frame. now: clock time of this frame, in seconds.
+    mutating func f(at now: Double) -> Double {
+        let elapsed = now - start                // how long the glass has been moving
+        let count = clock.steps(at: elapsed)     // the steps this frame must run
+        for _ in 0..<count {
+            travel.step(StepClock.dt)            // one step of 1/960 s
+        }
+        return travel.value                      // f, for drawing the glass
+    }
+}`;
 (function lineTable(){
   const w=W4,tbl=[
     ['struct GlassSpring','Holds f (value), v (velocity), the target 1, stiffness 441 and damping 35.7. The glass starts with f = 0 and v = 0.'],
-    ['let springForce = …','441 × (1 − '+fx(w.x0,6)+') ≈ '+fx(w.pull,3)+', the step of Step 4.'],
+    ['let springForce = …','441 × (1 − '+fx(w.x0,6)+') ≈ '+fx(w.pull,3)+'. These are the numbers of Step 4 in Section 1.'],
     ['let dampingForce = …','−35.7 × '+fx(w.v0,6)+' ≈ '+fx(w.brake,3)+'.'],
     ['velocity += …','('+fx(w.pull,3)+' − '+fx(-w.brake,3)+') × 1/960 ≈ '+fx(w.dv,6)+', so v goes from '+fx(w.v0,6)+' to '+fx(w.v,6)+' /s.'],
     ['value += …',fx(w.v,6)+' × 1/960 ≈ '+fx(w.dx,6)+', so f goes from '+fx(w.x0,6)+' to '+fx(w.x,6)+'.'],
-    ['let due = …','The 13th frame at 120 Hz is drawn 13/120 ≈ 0.108333 s after the start. 0.108333 ÷ (1/960) = 104 steps due. <code>.rounded()</code> removes the frame clock’s tiny timing error.'],
-    ['let count = …','104 − 96 = 8 steps for this frame. The first of them is the step of Step 4. At 60 Hz the 7th frame (7/60 ≈ 0.116667 s) gets 112 − 96 = 16.'],
-    ['stepsDone += count','Now 104 steps are done. A late frame finds more steps due, so the glass is still where it should be.'],
-    ['for _ in 0..<…','Runs <code>travel.step(1/960)</code> 8 times. Then <code>travel.value</code> goes to 12.2’s <code>frameAt</code> as f.']];
+    ['let due = …','The steps that must be done by now. There are 960 steps in each second, so in 0.1 s there are 0.1 × 960 = 96. A frame never comes at exactly 0.1 s: 0.0999 × 960 = 95.904. <code>.rounded()</code> makes it 96.'],
+    ['let count = …','The steps that are still missing. The 11 frames before ran 11 × 8 = 88 steps, so 96 − 88 = 8. <code>max(…, 0)</code> keeps it from going below 0, because a step cannot be taken back.'],
+    ['stepsDone += count','Remembers the steps for the next frame: 88 + 8 = 96.'],
+    ['let start','The time on the phone’s clock when the glass started to move. It is saved once. Example: 20.0 s.'],
+    ['now','The time on the same clock when this frame is drawn. Example: 20.1 s.'],
+    ['let elapsed = now - start','How long the glass has been moving: 20.1 − 20.0 = 0.1 s.'],
+    ['for _ in 0..&lt;count','Runs the spring’s step 8 times.'],
+    ['return travel.value','The f that the spring has reached: ≈ '+fx(SMALL[96].x,3)+'. Lesson 12.2’s <code>frameAt</code> takes this f and works out the glass.']];
   $('lineTable').innerHTML=tbl.map(([a,b])=>'<tr><td class="f">'+a+'</td><td>'+b+'</td></tr>').join('');
 })();
 document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
