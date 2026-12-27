@@ -259,12 +259,22 @@ this function's return type contains a borrowed value, but the signature does no
 <p>Read it like this: “the result points into <code>drinks</code>, not into <code>start</code>”. <code>&lt;'a&gt;</code> after the function name only introduces the name. A lifetime changes nothing while the program runs. It is information for the compiler.</p>
 
 <h2>Read a file</h2>
-<p><code>fs::read_to_string(path)</code> gives you the whole file as a <code>String</code>, or an error. In <code>load</code> above, two things can fail: reading the file, and reading the JSON. They have different error types.</p>
+<p><code>fs::read_to_string(path)</code> gives you the whole file as a <code>String</code>, or an error. This is <code>load</code> from <code>bar</code> again. Look at the <code>?</code> at the end of the two <code>let</code> lines:</p>
+<pre class="rust" data-check="example" data-after="assert!(load(&quot;drinks.json&quot;).is_ok()); assert!(load(&quot;no-such-file&quot;).is_err());">fn load(path: &amp;str) -&gt; Result&lt;Vec&lt;Drink&gt;, Box&lt;dyn Error&gt;&gt; {
+    let text = fs::read_to_string(path)?; // can fail: no such file
+    let drinks = serde_json::from_str(&amp;text)?; // can fail: wrong JSON
+    Ok(drinks)
+}</pre>
+<p>The <code>?</code> is short for a <code>match</code>. The <code>let text</code> line does the same as this:</p>
+<pre class="rust" data-check="example" data-before="fn read(path: &amp;str) -&gt; Result&lt;String, Box&lt;dyn Error&gt;&gt; {" data-after="Ok(text) } assert!(read(&quot;drinks.json&quot;).is_ok()); assert!(read(&quot;no-such-file&quot;).is_err());">let text = match fs::read_to_string(path) {
+    Ok(text) =&gt; text,                   // go on with the value
+    Err(err) =&gt; return Err(err.into()), // leave load with the error
+};</pre>
 <ul>
-  <li><b><code>?</code></b> opens the <code>Result</code>. On <code>Ok</code> you get the value. On <code>Err</code> your function returns that error at once.</li>
-  <li><b><code>Box&lt;dyn Error&gt;</code></b> as the error type means “any kind of error”. <code>?</code> puts both types into it. You can print it with <code>{err}</code>.</li>
+  <li><b><code>Box&lt;dyn Error&gt;</code></b> means “any kind of error”. <code>load</code> needs it because its two lines fail with two different error types. You can print it with <code>{err}</code>.</li>
+  <li><b><code>into()</code></b> changes the error into the type that the function returns, here <code>Box&lt;dyn Error&gt;</code>. <code>?</code> does this for you, a plain <code>Err(…)</code> does not.</li>
 </ul>
-<p>Sometimes one kind of error is fine. Then use <code>match</code> and look at its <code>kind()</code>:</p>
+<p>Sometimes one kind of error is fine, for example a file that does not exist yet. <code>?</code> would return that error too. So this function has no <code>?</code>. It uses <code>match</code> and looks at the <code>kind()</code> of the error:</p>
 <pre class="rust" data-check="file">use std::error::Error;
 use std::fs;
 use std::io::ErrorKind;
@@ -277,10 +287,7 @@ fn read_notes(path: &amp;Path) -&gt; Result&lt;String, Box&lt;dyn Error&gt;&gt; 
         Err(err) =&gt; Err(err.into()), // any other problem goes to the caller
     }
 }</pre>
-<ul>
-  <li><b><code>into()</code></b> changes the error into the type that the function returns. <code>?</code> does this for you, a plain <code>Err(…)</code> does not.</li>
-  <li><b>No separate check for the file.</b> Just read it and handle <code>NotFound</code>.</li>
-</ul>
+<p>There is no separate check for the file. Just read it and handle <code>NotFound</code>.</p>
 <p>Only the shell understands <code>~</code>. In a program you ask for the home folder and add the rest:</p>
 <pre class="rust" data-check="main">use std::env;
 

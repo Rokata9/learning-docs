@@ -10,7 +10,7 @@ Each one was broken in a lesson that had to be reworked. The examples are from t
 
 ### 1. Say what we want to see, before how it works
 
-Open with one visible thing in the glass or the app, in everyday words, and point to it in a picture. Then say what the reader will be able to do. New symbols and formulas wait for the step that needs them.
+Open with one visible thing in the glass or the app, in everyday words, and point to it in a picture. Then say what the reader will be able to do. The opening has no new symbols or formulas. The few formulas that the lesson works with, about two to five, then stand together in one box before Section 1. A simple sum is not a formula and stays in its step.
 
 > **Before (12.1):** “In our model, a little circle stays on the button while the main glass moves away. You’ll work out why a pixel between their outlines can become part of the glass.”
 >

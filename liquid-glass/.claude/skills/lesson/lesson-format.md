@@ -4,7 +4,7 @@ Read this when you make or change a lesson page. How to explain is in `AGENTS.md
 
 ## Types
 
-- **C, one new idea.** The HTML page only. Hero, a **Uses** box with one line for each earlier fact and its link, the idea in pictures, the same steps at a point the reader can drag, 1–2 questions, and a Metal snippet to copy with a table that explains its lines on the worked example.
+- **C, one new idea.** The HTML page only. Hero, a **Uses** box with one line for each earlier fact and its link, one box with **the few formulas the lesson works with** (about two to five, no simple sums: the formula, what it gives, the same with our numbers), the idea in pictures, the same steps at a point the reader can drag, 1–2 questions, and a Metal snippet to copy with a table that explains its lines on the worked example.
 - **B, build from earlier ideas.** The HTML page, an explorer, and a Metal or Swift exercise in the lab: stubs that compile, a prepared caller that supplies the settings, an answer key, and a check in the chapter screen that marks differences red. Remind briefly of the ideas that come together. When shapes are arranged in a new way, show the earlier drawing first. Say where positions are counted from. 1–2 questions and a record to copy as Markdown.
 - **E, one engineering practice.** The HTML page and Swift files. The problem in a picture or preview, the code with its table of lines, a test, preview or measurement, 1–2 questions and a record.
 
@@ -16,7 +16,7 @@ Keep the type, order and scope of the plan. Ask before you split a lesson, or ed
 2. Work one example through in the reader’s order before you write HTML: what do they see at each step, and where does each input come from?
 3. Stay with one named pixel or one visible case. Start from what the code knows and what it needs. If the code answers a different question to get there, show in the picture how the two are connected.
 4. The first drawing answers the simplest version of the question: one move, two marked distances. A second axis, point, view or case comes when the reader can say what the first one showed.
-5. Where it helps, ask for a prediction before the result. Change one input and keep the rest.
+5. Change one input and keep the rest. Ask for a prediction only when the lines above it hold everything the reader needs to work it out, and the choices answer exactly what is asked. Otherwise show the result and explain it: a guess teaches nothing.
 6. Give each intermediate value a name, and say where it goes next. When the steps end, show the result in the use named at the start.
 7. A claim has its reason or a small example beside it. A check of a result comes after the method that finds it.
 8. Limits stand beside the result they limit: what is an estimate, what happens at the edge, what is seen in the recording and what is our model.

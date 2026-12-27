@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Open a project</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .trace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  #code{height:560px;overflow:auto;padding:12px 0;margin:0;position:relative}
+  #code .line{display:block;padding:0 14px 0 0;white-space:pre;min-width:max-content}
+  #code .line i{display:inline-block;width:44px;padding-right:12px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+  #code .now{background:var(--hot);box-shadow:inset 4px 0 0 var(--band)}
+  #say{min-height:105px;margin:10px 0;font-size:16px}
+  .state{border-top:1px solid var(--line);font-size:14.5px}
+  .state>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);min-height:40px;align-items:center}
+  .state .mono{white-space:pre-wrap;overflow-wrap:anywhere}.state .new{background:var(--hot)}.state .name{color:var(--muted)}
+  .cell{display:inline-block;border:1px solid var(--muted);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--code)}
+  .band code.on{background:none;padding:0;font-size:.95em}
+  #time svg{display:block;width:100%;min-width:680px;max-width:900px;height:auto}
+  #time text{font:15px -apple-system,sans-serif;fill:var(--ink)}#time .m{font:600 15px ui-monospace,Menlo,monospace}#time .t{fill:var(--muted);font-size:14px}
+  #time rect{fill:var(--code);stroke:var(--line);stroke-width:1.5}#time .in{fill:var(--hot)}#time .wait{fill:var(--bg);stroke-dasharray:5 5}
+  #time .yes{stroke:var(--ok)}#time .no{stroke:var(--bad)}
+  #time path{fill:none;stroke:var(--link);stroke-width:2;marker-end:url(#tip)}#time .lane{stroke:var(--line);stroke-width:1.5;marker-end:none}
+  #timeSay{min-height:80px}
+  .quiz{border-top:1px solid var(--line);padding:18px 0}.quiz h3{margin:0}.quiz pre{margin:10px 0}
+  .answer{margin:10px 0 0}.answer pre{margin:8px 0}
+  @media(max-width:860px){.trace{grid-template-columns:minmax(0,1fr);gap:0}.panel{display:contents}.panel .controls{order:-1}#code{height:330px}#say{min-height:80px}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Lesson 3: Open a project</h1>
+  <p>After this task, <code class="on">fav &lt;alias&gt;</code> really opens your project in its app.</p>
+</div></header>
+<main>
+
+<h2>What you will build</h2>
+<p>Task 2 must be finished first: <code>cargo test</code> says “9 passed”. Until now, fav only prints what it would open. Now it opens it. The examples on this page use this <code>projects.json</code>:</p>
+<pre data-put="home:.config/fav/projects.json">[
+  { "alias": "site", "app": "vscode", "path": "/Users/you/Code/my-website" },
+  { "alias": "old", "app": "emacs", "path": "/Users/you/Code/old" }
+]</pre>
+<p><code>fav site</code> opens the folder in VS Code and prints nothing. The folder of <code>old</code> does not exist any more, so fav says that it did not work:</p>
+<pre class="out" data-session>$ fav old; echo $?
+The file /Users/you/Code/old does not exist.
+fav: cannot open /Users/you/Code/old in Emacs
+1</pre>
+<p>This task is smaller than task 2: one new file with two short functions, and one change in <code>main.rs</code>.</p>
+
+<h2>The program that opens things</h2>
+<p>Every Mac has the program <code>open</code>. After <code>-a</code> you give it the name of an app, and then the path. Try it in the terminal. Emacs shows the folder as a list of files:</p>
+<pre data-copy>open -a Emacs ~/Code/fav</pre>
+<p>fav will start this program for you, with one of these three commands:</p>
+<div class="scroll"><table>
+  <thead><tr><th>App in your code</th><th>Command</th></tr></thead>
+  <tbody>
+    <tr><td><code>App::Xcode</code></td><td><code>open -a Xcode /Users/you/Code/Shop/Shop.xcodeproj</code></td></tr>
+    <tr><td><code>App::VsCode</code></td><td><code>open -a "Visual Studio Code" /Users/you/Code/my-website</code></td></tr>
+    <tr><td><code>App::Emacs</code></td><td><code>open -a Emacs /Users/you/Code/fav</code></td></tr>
+  </tbody>
+</table></div>
+<p><b>The name must be the one in the Applications folder.</b> Your <code>app.name()</code> gives <code>"VS Code"</code>, and <code>open</code> does not know that name:</p>
+<pre class="out">$ open -a "VS Code" ~/Code/fav
+Unable to find application named 'VS Code'</pre>
+
+<h2>What happens when a program starts another one</h2>
+<p>fav does not start VS Code itself. It starts <code>open</code> and waits until <code>open</code> ends. Then it looks at the exit code. Choose a situation:</p>
+<div class="row" id="cases" role="group" aria-label="Situation"></div>
+<div class="scroll" id="time"></div>
+<p id="timeSay" aria-live="polite"></p>
+
+<h2>Step through a similar program</h2>
+<p><code>backup photos</code> copies the folder <code>photos</code> to <code>photos-backup</code>. It does not copy the files itself. It starts the program <code>cp</code>, like you do in the terminal: <code>cp -R photos photos-backup</code>. Your task has the same two functions, with <code>open</code> in place of <code>cp</code>.</p>
+<pre hidden data-put="example:photos/beach.txt">sand</pre>
+<div class="row" id="inputs" role="group" aria-label="Command to run"></div>
+<div class="trace">
+  <pre id="code" tabindex="0" aria-label="Source code of backup">use std::env;
+use std::error::Error;
+use std::process::{Command, ExitCode};
+
+fn copy_command(folder: &amp;str) -&gt; Command {
+    let copy = format!("{folder}-backup");
+    let mut command = Command::new("cp");
+    command.args(["-R", folder, &amp;copy]);
+    command
+}
+
+fn copy(folder: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    let status = copy_command(folder).status()?;
+    if !status.success() {
+        return Err(format!("cannot copy {folder}").into());
+    }
+    Ok(())
+}
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+    let [folder] = words.as_slice() else {
+        eprintln!("Usage: backup &lt;folder&gt;");
+        return ExitCode::from(2);
+    };
+
+    if let Err(err) = copy(folder) {
+        eprintln!("backup: {err}");
+        return ExitCode::FAILURE;
+    }
+    println!("copied to {folder}-backup");
+    ExitCode::SUCCESS
+}
+</pre>
+  <div class="panel">
+    <div class="controls"><div class="row" style="margin-top:0">
+      <button class="main" id="next" type="button">Step</button>
+      <button id="back" type="button">Back</button>
+      <button id="again" type="button">Start again</button>
+      <span class="muted small" id="count"></span>
+    </div>
+    <p id="say" aria-live="polite"></p></div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+
+<h2>Prepare a command</h2>
+<p><code>Command</code> is a type from the standard library. It holds the name of a program and its arguments:</p>
+<pre class="rust" data-check="main">use std::process::Command;
+
+let folder = "my photos";
+let mut command = Command::new("cp"); // the program
+command.args(["-R", folder, "copy"]); // its arguments
+println!("{command:?}"); // "cp" "-R" "my photos" "copy"</pre>
+<ul>
+  <li><b>Nothing runs yet.</b> These lines only prepare the command.</li>
+  <li><b><code>mut</code></b> is needed because <code>args</code> changes <code>command</code>.</li>
+  <li><b>One item is one argument.</b> There is no shell between your program and <code>cp</code>. So the space in <code>my photos</code> needs no quotes, but <code>~</code> and <code>*</code> do not work.</li>
+</ul>
+
+<h2>Start it and look at the result</h2>
+<p><code>status()</code> starts the program and waits until it ends. Three things can happen:</p>
+<pre class="rust" data-check="main">use std::process::Command;
+
+match Command::new("ls").arg("no-such-folder").status() {
+    Ok(status) if status.success() =&gt; println!("ls worked"),
+    Ok(status) =&gt; println!("ls ran, but: {status}"),
+    Err(err) =&gt; println!("ls did not start: {err}"),
+}</pre>
+<p>Here <code>ls</code> starts, but it does not find the folder. So the second arm runs:</p>
+<pre class="out">ls: no-such-folder: No such file or directory
+ls ran, but: exit status: 1</pre>
+<ul>
+  <li><b>The first line comes from <code>ls</code>.</b> A program that you start writes to the same terminal. You don’t have to print its message.</li>
+  <li><b><code>success()</code></b> is <code>true</code> when the exit code is 0.</li>
+  <li><b><code>Err</code> is only for a program that did not start</b>, for example because it does not exist. An exit code of 1 is still <code>Ok</code>. This is easy to forget.</li>
+</ul>
+
+<h2>Turn it into one error</h2>
+<p>The caller only wants to know: did it work? <code>copy</code> from <code>backup</code> makes one <code>Result</code> from the three cases:</p>
+<pre class="rust" data-check="example" data-after="assert!(copy(&quot;photos&quot;).is_ok()); assert!(copy(&quot;nope&quot;).is_err());">fn copy(folder: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    let status = copy_command(folder).status()?; // cp did not start: return that error
+    if !status.success() {
+        return Err(format!("cannot copy {folder}").into()); // cp failed: our own error
+    }
+    Ok(()) // it worked
+}</pre>
+<ul>
+  <li><b><code>Result&lt;(), …&gt;</code></b>: <code>()</code> means “no value”. When it works, there is nothing to return, so you write <code>Ok(())</code>.</li>
+  <li><b><code>format!</code></b> is like <code>println!</code>, but it returns the text as a <code>String</code>.</li>
+  <li><b><code>.into()</code></b> turns this <code>String</code> into a <code>Box&lt;dyn Error&gt;</code>. If you forget it, the compiler says:</li>
+</ul>
+<pre class="rust" data-check="example" data-expect="error">fn copy(folder: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    Err(format!("cannot copy {folder}"))
+}</pre>
+<pre class="out">expected `Box&lt;dyn Error&gt;`, found `String`</pre>
+<p>In <code>main</code> there is something to do only when it failed. For one case, <code>if let</code> is shorter than <code>match</code>:</p>
+<pre class="rust" data-check="example" data-before="let folder = &quot;photos&quot;;">if let Err(err) = copy(folder) {
+    eprintln!("backup: {err}");
+    return ExitCode::FAILURE;
+}</pre>
+
+<h2>Why two functions?</h2>
+<p><code>copy_command</code> prepares the command, and <code>copy</code> starts it. With this split, a test can check the command and nothing is copied. In your task, the tests check the command and no app opens.</p>
+<pre class="rust" data-check="example">let command = copy_command("photos");
+assert_eq!(command.get_program(), "cp");
+assert_eq!(command.get_args().count(), 3); // -R, photos, photos-backup</pre>
+<p>There is one trap. You cannot write the whole function in one line:</p>
+<pre class="rust" data-check="file" data-before="use std::process::Command;" data-expect="error">fn copy_command(folder: &amp;str) -&gt; Command {
+    Command::new("cp").args(["-R", folder, "copy"])
+}</pre>
+<pre class="out">error[E0308]: mismatched types
+expected `Command`, found `&amp;mut Command`</pre>
+<p><code>args</code> does not give you the command. It gives you a borrowed <code>&amp;mut Command</code>. So keep the command in a variable, change it, and return the variable, as in <code>backup</code>.</p>
+
+<h2>Use a type from another file</h2>
+<p>Your new file <code>src/launch.rs</code> needs <code>App</code> and <code>Project</code> from <code>src/projects.rs</code>. The path starts with <code>crate</code>, which means “from the top of my program”:</p>
+<pre class="rust" data-check="part" data-of="src/launch.rs">use crate::projects::{App, Project};</pre>
+<p>Without <code>crate::</code>, Rust says <code>unresolved import `projects`</code>. In <code>main.rs</code> you don’t need it, because <code>main.rs</code> is the top.</p>
+<p><b>There are now two types with the name <code>Command</code>:</b> yours in <code>command.rs</code>, and the one from the standard library. This is fine, because each file has its own names. In <code>launch.rs</code>, import only the one from the standard library. Both in one file do not work:</p>
+<pre class="rust" data-check="file" data-expect="error">use std::process::Command;
+
+enum Command {
+    Help,
+    List,
+}</pre>
+<pre class="out">error[E0255]: the name `Command` is defined multiple times</pre>
+
+<h2>What does Rust do here?</h2>
+<p>All examples have <code>use std::process::Command;</code> at the top. <code>unwrap()</code> gives you the value of an <code>Ok</code>, and stops the program on an <code>Err</code>. It is good for short examples, but not for fav.</p>
+<div id="quizzes">
+<section class="quiz" data-right="compile">
+  <h3>1. Ask if it worked</h3>
+  <pre class="rust" data-check="main" data-before="use std::process::Command;" data-expect="error">let status = Command::new("ls").status();
+println!("{}", status.success());</pre>
+  <div class="answer" hidden><pre class="out">no method named `success` found for enum `Result&lt;T, E&gt;`</pre><p><code>status()</code> returns a <code>Result</code>, because <code>ls</code> could be missing. Open it first, with <code>?</code> or <code>match</code>.</p></div>
+</section>
+<section class="quiz" data-right="crash">
+  <h3>2. Start ls with an option</h3>
+  <pre class="rust" data-check="main" data-before="use std::process::Command;" data-expect="panic">let status = Command::new("ls -l").status().unwrap();
+println!("{}", status.success());</pre>
+  <div class="answer" hidden><pre class="out">called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }</pre><p>Rust looks for a program with the name <code>ls -l</code>, with the space in it. Write <code>Command::new("ls").arg("-l")</code>.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>3. Look into the home folder</h3>
+  <pre class="rust" data-check="main" data-before="use std::process::Command;" data-after="assert!(!status.success());">let status = Command::new("ls").arg("~").status().unwrap();
+println!("{}", status.success());</pre>
+  <div class="answer" hidden><p>It runs, but it prints <code>false</code>. Only the shell understands <code>~</code>, so <code>ls</code> looks for a folder with the name <code>~</code>. <code>unwrap()</code> does not stop the program: <code>ls</code> did start, so the result is <code>Ok</code>.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>4. Create a folder</h3>
+  <pre class="rust" data-check="main" data-before="use std::process::Command;" data-after="assert!(!std::path::Path::new(&quot;trip&quot;).exists());">Command::new("mkdir").arg("trip");
+println!("done");</pre>
+  <div class="answer" hidden><p>It prints <code>done</code>, but there is no new folder. The command was only prepared, never started. <code>.status()</code> is missing, and the compiler does not warn you.</p></div>
+</section>
+</div>
+
+<h2 id="task">Your task</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Situation</th><th>What happens</th><th>Where</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td>The path exists</td><td>The app opens it. fav prints nothing.</td><td></td><td>0</td></tr>
+    <tr><td>The path does not exist</td><td>fav prints <code>fav: cannot open /Users/you/Code/old in Emacs</code>. <code>open</code> prints its own line before that.</td><td>stderr</td><td>1</td></tr>
+    <tr><td>The alias is not in the file</td><td>the same as in task 2</td><td>stderr</td><td>1</td></tr>
+  </tbody>
+</table></div>
+
+<h3>1. Prepare the command in src/launch.rs</h3>
+<label class="check"><input type="checkbox" id="l3-mod"><span>Create the file <code>src/launch.rs</code>, and write <code>mod launch;</code> in <code>main.rs</code>, next to the other two <code>mod</code> lines.</span></label>
+<label class="check"><input type="checkbox" id="l3-use"><span>Start the new file with these lines.</span></label>
+<pre class="rust" data-copy data-check="part" data-of="src/launch.rs">use std::error::Error;
+use std::process::Command;
+
+use crate::projects::{App, Project};</pre>
+<label class="check"><input type="checkbox" id="l3-command"><span>Write <code>open_command</code>. It is like <code>copy_command</code> in <code>backup</code>, lines 5 to 10.</span></label>
+<div class="scroll"><table>
+  <thead><tr><th></th><th>In <code>backup</code></th><th>In fav</th></tr></thead>
+  <tbody>
+    <tr><td>Function</td><td><code>copy_command(folder: &amp;str)</code></td><td><code>open_command(project: &amp;Project)</code></td></tr>
+    <tr><td>Returns</td><td><code>Command</code></td><td><code>Command</code></td></tr>
+    <tr><td>Program</td><td><code>cp</code></td><td><code>open</code></td></tr>
+    <tr><td>Arguments</td><td><code>-R</code>, the folder, the copy</td><td><code>-a</code>, the name of the app, the path of the project</td></tr>
+  </tbody>
+</table></div>
+<p>For the name of the app, use a <code>match</code> on <code>project.app</code>. The three names are <code>"Xcode"</code>, <code>"Visual Studio Code"</code> and <code>"Emacs"</code>.</p>
+<label class="check"><input type="checkbox" id="l3-tests"><span>Paste these tests at the end of the file. The path has a space in it, to check that it stays one argument.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/launch.rs">#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(app: App) -&gt; Vec&lt;String&gt; {
+        let alias = "a".to_string();
+        let path = "/code/my site".to_string();
+        let command = open_command(&amp;Project { alias, app, path });
+        assert_eq!(command.get_program(), "open");
+        command
+            .get_args()
+            .map(|arg| arg.display().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn opens_with_xcode() {
+        assert_eq!(args(App::Xcode), ["-a", "Xcode", "/code/my site"]);
+    }
+
+    #[test]
+    fn opens_with_vs_code() {
+        assert_eq!(
+            args(App::VsCode),
+            ["-a", "Visual Studio Code", "/code/my site"]
+        );
+    }
+
+    #[test]
+    fn opens_with_emacs() {
+        assert_eq!(args(App::Emacs), ["-a", "Emacs", "/code/my site"]);
+    }
+}</pre>
+<label class="check"><input type="checkbox" id="l3-count"><span>Run <code>cargo test</code> until it says <b data-passed>12 passed</b>: the 9 old ones and 3 new ones. The compiler warns: <code>unused import: `std::error::Error`</code>. That is right for now, step 2 needs it.</span></label>
+
+<h3>2. Start it</h3>
+<label class="check"><input type="checkbox" id="l3-launch"><span>In the same file, write <code>launch</code>. It is like <code>copy</code> in <code>backup</code>, lines 12 to 18.</span></label>
+<div class="scroll"><table>
+  <thead><tr><th></th><th>In <code>backup</code></th><th>In fav</th></tr></thead>
+  <tbody>
+    <tr><td>Function</td><td><code>copy(folder: &amp;str)</code></td><td><code>pub fn launch(project: &amp;Project)</code></td></tr>
+    <tr><td>Returns</td><td><code>Result&lt;(), Box&lt;dyn Error&gt;&gt;</code></td><td>the same</td></tr>
+    <tr><td>Starts</td><td><code>copy_command(folder)</code></td><td><code>open_command(project)</code></td></tr>
+    <tr><td>Error text</td><td><code>cannot copy photos</code></td><td><code>cannot open /Users/you/Code/old in Emacs</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3>3. Use it in src/main.rs</h3>
+<label class="check"><input type="checkbox" id="l3-main"><span>Where you now print “not built yet”, call <code>launch(project)</code>. If it returns an error, print <code>fav: </code> and the error to stderr, and return exit code 1. It is like lines 27 to 30 in <code>backup</code>.</span></label>
+
+<h3>4. Try it</h3>
+<label class="check"><input type="checkbox" id="l3-three"><span>Open one project in each of the three apps, with your own aliases. Try it when the app is closed, and again when it is already open.</span></label>
+<pre data-copy>cargo run -q -- your_alias; echo $?</pre>
+<label class="check"><input type="checkbox" id="l3-old"><span>Add a project with the alias <code>old</code> and a path that does not exist to <code>~/.config/fav/projects.json</code>. Run <code>cargo run -q -- old; echo $?</code> and compare it with the output at the top of this page. Then remove <code>old</code> again.</span></label>
+
+<h2>If something looks wrong</h2>
+<ul>
+  <li><b>“Unable to find application named 'VS Code'”.</b> You used <code>name()</code> for the command. <code>open</code> needs <code>Visual Studio Code</code>.</li>
+  <li><b><code>cargo test</code> still says “9 passed”.</b> The line <code>mod launch;</code> is missing in <code>main.rs</code>.</li>
+  <li><b>“expected `Command`, found `&amp;mut Command`”.</b> Keep the command in a variable first. See “Why two functions?”.</li>
+  <li><b>Nothing opens, and there is no error.</b> The command was never started: <code>.status()</code> is missing.</li>
+  <li><b>The path does not exist, but the exit code is 0.</b> The check with <code>status.success()</code> is missing.</li>
+  <li><b>“The file … does not exist”, but you think it does.</b> Compare the path in <code>projects.json</code> with the real one: <code>ls -d "/the/path"</code>.</li>
+</ul>
+
+<h2>Hints</h2>
+<p>Open one only when you are stuck.</p>
+<details><summary>How do I get the name of the app?</summary>
+<p>Use the value of a <code>match</code>: <code>let app = match project.app { App::VsCode => "Visual Studio Code", … };</code> with one arm for each app. It looks like your <code>name()</code>, but it stands in <code>launch.rs</code>.</p></details>
+<details><summary>What does the args line look like?</summary>
+<p><code>command.args(["-a", app, &amp;project.path]);</code> The path is a <code>String</code>, so you borrow it with <code>&amp;</code>. <code>app</code> is already a <code>&amp;str</code>.</p></details>
+<details><summary>How do I put two values into the error text?</summary>
+<p><code>format!("cannot open {} in {}", project.path, project.app.name())</code>. Here <code>name()</code> is right, because people read this text. Don’t forget <code>.into()</code> after it.</p></details>
+<details><summary>How does main.rs find launch?</summary>
+<p>Write <code>use launch::launch;</code> next to <code>use projects::{find, load};</code>. The first <code>launch</code> is the file, the second is the function.</p></details>
+<details><summary>Full solution</summary>
+<p><code>src/launch.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/launch.rs">//! Opens a saved project in its app, with the macOS program `open`.
+
+use std::error::Error;
+use std::process::Command;
+
+use crate::projects::{App, Project};
+
+/// Only prepares the command, so the tests can check it without opening an app.
+fn open_command(project: &amp;Project) -&gt; Command {
+    // The names in the Applications folder. `name()` is for people.
+    let app = match project.app {
+        App::Xcode =&gt; "Xcode",
+        App::VsCode =&gt; "Visual Studio Code",
+        App::Emacs =&gt; "Emacs",
+    };
+    let mut command = Command::new("open");
+    command.args(["-a", app, &amp;project.path]);
+    command
+}
+
+pub fn launch(project: &amp;Project) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    let status = open_command(project).status()?;
+    if !status.success() {
+        return Err(format!("cannot open {} in {}", project.path, project.app.name()).into());
+    }
+    Ok(())
+}</pre>
+<p><code>src/main.rs</code>. New are the lines with <code>launch</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">use std::{env, process::ExitCode};
+
+mod command;
+mod launch;
+mod projects;
+
+use command::{Command, ParseError, parse};
+use launch::launch;
+use projects::{find, load};
+
+const HELP: &amp;str = "\
+Usage:
+   fav ls        pick an open project and save it
+   fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{HELP}");
+            return ExitCode::from(2);
+        }
+    };
+
+    match command {
+        Command::Help =&gt; println!("{HELP}"),
+        Command::List =&gt; println!("list: not built yet"),
+        Command::Run(cmd) =&gt; {
+            let Some(home) = env::home_dir() else {
+                return ExitCode::FAILURE;
+            };
+            let path = home.join(".config/fav/projects.json");
+            let projects = load(&amp;path);
+
+            match projects {
+                Ok(projects) =&gt; {
+                    let Some(project) = find(&amp;projects, &amp;cmd) else {
+                        eprintln!("fav: there is no alias \"{cmd}\"");
+                        return ExitCode::from(1);
+                    };
+
+                    if let Err(err) = launch(project) {
+                        eprintln!("fav: {err}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read {}: {err}", path.display());
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    }
+
+    ExitCode::SUCCESS
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- backup, step by step ---------- */
+const $ = id => document.getElementById(id);
+const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
+const lineOf = (start, from = 0) => {
+  const at = source.findIndex((l, i) => i >= from && l.trim().startsWith(start));
+  if (at < 0) throw new Error('line not found: ' + start);
+  return at;
+};
+const folders = ['photos'];
+
+/* The same decisions as the Rust code above. Returns the steps and the final output. */
+function runExample(words) {
+  const folder = words[0], steps = [], works = folders.includes(folder);
+  const now = { words:'', command:'', status:'', err:'', stdout:'', stderr:'', exit:'' };
+  const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:typeof line === 'number' ? line : lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
+  const args = lineOf('command.args');
+
+  step('let words', 'Read the words you typed, without the program itself.', { words });
+  step('let [folder] = words', 'The list has exactly 1 item, so <code>folder</code> borrows it.');
+  step('if let Err(err) = copy', 'Call <code>copy</code>. We will see here if it returns an <code>Err</code>.');
+  step('let status = copy_command', '<code>copy</code> first needs the command, so it calls <code>copy_command</code>.');
+  step('let copy = format!', `Make the text <code>${folder}-backup</code>.`);
+  step('let mut command', 'Prepare a command for the program <code>cp</code>. Nothing runs yet.', { command:'cp' });
+  step(args, 'Add the three arguments. Still nothing runs.', { command:`cp -R ${folder} ${folder}-backup` });
+  step(args + 1, 'Return the command. It moves to <code>copy</code>.');
+  if (works) {
+    step('let status = copy_command', '<code>status()</code> starts <code>cp</code> and waits. <code>cp</code> copies the folder and ends with 0. The program did start, so <code>?</code> takes the value out of <code>Ok</code>.', { status:'exit status: 0' });
+    step('if !status.success()', 'The exit code is 0, so <code>success()</code> is <code>true</code>, and the block is skipped.');
+    step('Ok(())', 'It worked. There is no value to return, so <code>()</code> stands inside <code>Ok</code>.');
+    step('if let Err(err) = copy', 'Back in <code>main</code>: the result is <code>Ok(())</code>, not <code>Err</code>, so the block is skipped.');
+    step('println!("copied', 'Tell the user, on stdout.', { stdout:`copied to ${folder}-backup` });
+    step('ExitCode::SUCCESS', 'Everything worked. The exit code is 0.', { exit:'0' });
+    return steps;
+  }
+  const said = `cp: ${folder}: No such file or directory`;
+  step('let status = copy_command', '<code>status()</code> starts <code>cp</code> and waits. <code>cp</code> does not find the folder. It prints its own message and ends with 1. The program did start, so this is still <code>Ok</code>, and <code>?</code> takes the value out.', { status:'exit status: 1', stderr:said });
+  step('if !status.success()', 'The exit code is not 0, so <code>success()</code> is <code>false</code>. The block runs.');
+  step('return Err(format!', 'Make our own text, turn it into a <code>Box&lt;dyn Error&gt;</code> with <code>into()</code>, and return it.');
+  step('if let Err(err) = copy', 'Back in <code>main</code>: the result is an <code>Err</code>. <code>err</code> gets the value inside, and the block runs.', { err:`cannot copy ${folder}` });
+  step('eprintln!("backup:', 'Tell the user, on stderr. The line from <code>cp</code> is already there.', { stderr:`${said}\nbackup: cannot copy ${folder}` });
+  step('return ExitCode::FAILURE', 'Leave <code>main</code> with exit code 1.', { exit:'1' });
+  return steps;
+}
+const commands = ['photos', 'nope'];
+/* example:end */
+const rows = { words:'words', command:'command', status:'status', err:'err', stdout:'stdout', stderr:'stderr', exit:'exit code' };
+let steps = [], at = 0;
+$('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${rustHtml(l) || ' '}</span>`).join('');
+$('inputs').innerHTML = commands.map((c, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">backup ${c}</code></button>`).join('');
+
+function show() {
+  const s = steps[at], lines = $('code').children;
+  for (const l of lines) l.classList.remove('now');
+  lines[s.line].classList.add('now');
+  $('code').scrollTop = Math.max(0, lines[s.line].offsetTop - $('code').clientHeight / 2.5);
+  $('say').innerHTML = s.say;
+  $('count').textContent = `${at + 1} of ${steps.length}`;
+  $('state').innerHTML = Object.entries(rows).map(([key, name]) => {
+    const v = s.now[key];
+    const value = Array.isArray(v) ? v.length ? v.map((w, i) => `<span class="cell">${i}: ${esc(w)}</span>`).join('') : '(empty list)' : v ? `<span class="${key === 'stderr' ? 'bad' : ''}">${esc(v)}</span>` : '';
+    return `<div class="${s.changed.includes(key) && v ? 'new' : ''}"><span class="name">${name}</span><span class="mono">${value}</span></div>`;
+  }).join('');
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+function choose(i) {
+  steps = runExample(commands[i].split(' ').filter(Boolean)); at = 0;
+  for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  show();
+}
+$('inputs').onclick = e => { const b = e.target.closest('button'); if (b) choose(Number(b.dataset.i)); };
+$('next').onclick = () => { if (at < steps.length - 1) { at++; show(); } };
+$('back').onclick = () => { if (at > 0) { at--; show(); } };
+$('again').onclick = () => { at = 0; show(); };
+choose(0);
+
+/* ---------- fav, open and the app over time ---------- */
+const cases = [
+  { name:'It works', open:'open -a "Visual Studio Code" …', app:'shows the folder, and stays open', back:'exit code 0',
+    say:'<code>open</code> tells macOS to show the folder in VS Code, and ends. VS Code stays open, but fav does not wait for it.<br><code>status()</code> gives <code>Ok(status)</code>, and <code>status.success()</code> is <code>true</code>.' },
+  { name:'The folder does not exist', open:'prints “… does not exist”', app:'', back:'exit code 1',
+    say:'<code>open</code> starts, but it cannot do its job. It prints a message and ends with 1.<br><code>status()</code> still gives <code>Ok(status)</code>, but <code>status.success()</code> is <code>false</code>.' },
+  { name:'The program does not exist', open:'', app:'', back:'not found',
+    say:'For example, you typed <code>Command::new("opne")</code> by mistake. No program starts at all.<br>Only now <code>status()</code> gives an <code>Err</code>.' },
+];
+$('cases').innerHTML = cases.map((c, i) => `<button type="button" data-i="${i}">${c.name}</button>`).join('');
+function drawTime(picked) {
+  const c = cases[picked], end = c.open ? 500 : 290;
+  for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.i === String(picked));
+  $('timeSay').innerHTML = c.say;
+  const lane = (y, name) => `<text class="m" x="4" y="${y + 30}">${name}</text><path class="lane" d="M92 ${y + 24}H752"/>`;
+  $('time').innerHTML = `<svg viewBox="0 0 760 236" role="img" aria-label="${c.name}. fav starts open, waits, and gets back: ${c.back}.">
+    <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--link);stroke:none;marker-end:none"/></marker></defs>
+    ${lane(8, 'fav')}${lane(94, 'open')}${lane(180, 'VS Code')}
+    <rect x="96" y="8" width="94" height="48" rx="8"/><text x="143" y="37" text-anchor="middle">status()</text>
+    <rect class="wait" x="190" y="8" width="${end - 190}" height="48"/><text class="t" x="${(190 + end) / 2}" y="37" text-anchor="middle">${c.open ? 'fav waits' : 'no wait'}</text>
+    <rect class="${picked ? 'no' : 'yes'}" x="${end}" y="8" width="130" height="48" rx="8"/><text x="${end + 65}" y="37" text-anchor="middle">${c.back}</text>
+    ${c.open ? `<path d="M206 56V92"/><rect x="190" y="94" width="${end - 190}" height="48" rx="8"/><text x="${(190 + end) / 2}" y="123" text-anchor="middle">${esc(c.open)}</text><path d="M${end - 16} 94V58"/>`
+      : `<text class="t" x="206" y="112">there is no program “opne”</text>`}
+    ${c.app ? `<path d="M400 142V178"/><rect class="in" x="380" y="180" width="372" height="48" rx="8"/><text x="566" y="209" text-anchor="middle">${c.app}</text>`
+      : `<text class="t" x="206" y="198">nothing happens here</text>`}
+  </svg>`;
+}
+$('cases').onclick = e => { const b = e.target.closest('button'); if (b) drawTime(Number(b.dataset.i)); };
+drawTime(0);
+
+/* ---------- quiz ---------- */
+const choices = { compile:'Compile error', crash:'Stops while running', works:'Works' };
+for (const quiz of document.querySelectorAll('.quiz')) {
+  const row = document.createElement('div'), verdict = document.createElement('p'), answer = quiz.querySelector('.answer');
+  row.className = 'row'; verdict.setAttribute('aria-live', 'polite'); verdict.hidden = true;
+  row.innerHTML = Object.entries(choices).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+  row.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const right = b.dataset.k === quiz.dataset.right;
+    for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+    verdict.hidden = false; verdict.className = right ? 'ok' : 'bad';
+    verdict.textContent = right ? 'Right.' : 'Not this one. Try again.';
+    if (right) answer.hidden = false;
+  };
+  answer.before(row, verdict);
+}
+</script>
+</body>
+</html>

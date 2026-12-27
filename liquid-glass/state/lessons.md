@@ -67,14 +67,15 @@ Everything else is in the page itself. Positions are in pt on the screen unless 
 ## 13.1 — A spring in seconds (`C`)
 
 - One time step: S = k × (T − f), D = −c × v, v′ = v + (S + D) × dt, f′ = f + v′ × dt, with dt = 1/960 s on every screen. That is 8 steps for a 120 Hz frame and 16 for a 60 Hz frame.
-- The glass’s spring: stiffness 441, damping 35.7, fitted, not Apple’s. Time 0 is when the glass leaves the button, 0.10 s after the touch. The whole trip is ≈ 123.29 pt.
+- The glass’s spring: stiffness 441, damping 35.7, fitted, not Apple’s. Time 0 is when the glass starts to move, 0.10 s after the touch. The whole trip is ≈ 123.29 pt.
 - Gives the Swift types `GlassSpring` with `step(_ dt:)` and `StepClock` with `steps(at:)`. 13.5 runs them in every frame.
 - Words: spring force S and damping force D. The lab’s code says `pull` and `brake`.
 
 ## 13.2 — Stiffness and damping: how fast, how much overshoot (`C`)
 
 - Time scale = 1 ÷ √stiffness sets the pace. Damping ratio = damping ÷ (2 × √stiffness) sets the overshoot. The glass’s spring: ≈ 0.047619 s and 0.85.
-- The glass settles (within 2%) at time step 193, ≈ 0.2010 s. The highest f ≈ 1.005254 comes at time step 277, ≈ 0.65 pt past the menu.
+- The glass settles (within 2%) at time step 193, ≈ 0.2010 s. The highest f ≈ 1.005254 comes at time step 277: the center C of the glass is then ≈ 0.65 pt past M, the center of the open menu.
+- Words: there is one piece of glass, and it becomes the open menu. While f is above 1, “C is past M”; never “the glass passes the menu”. Time 0 is when the glass “starts to move”; never “leaves the button”, because the glass is the button at that moment.
 - The quick spring (600, 34.3) for 13.3: time scale ≈ 0.040825 s, ratio ≈ 0.700, highest f ≈ 1.043449.
 - Adds `timeScale`, `borderDamping`, `dampingRatio` and an initializer from those two to `GlassSpring`.
 
