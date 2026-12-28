@@ -14,6 +14,7 @@
      The next <pre class="out"> must show the real message. Without it, the block must compile and run.
    <pre class="out" data-session>: "$ command" lines and their output, run with the solution.
      Leave data-session out for commands that open apps or wait for keys.
+     data-session="Code" runs only when the app Code is open. Otherwise the checker says "skip".
    <pre data-setup>: commands that change the project, such as cargo add. They run before the checks.
    <pre data-put="home:PATH"> or "example:PATH">: a sample file. It is written to the home folder of the
      sessions, or next to the example program and the blocks.
@@ -128,12 +129,14 @@ const checkSolution = async d => {
   const passed = tested.out.match(/\d+ passed/)?.[0];
   for (const m of html.matchAll(/<b data-passed>([^<]*)<\/b>/g)) report(m[1] === passed, `the page says "${m[1]}"`, `real: ${passed}`);
   if (built.code) return;
-  for (const s of html.matchAll(/<pre class="out" data-session>([\s\S]*?)<\/pre>/g))
-    for (const part of decode(s[1]).split(/^\$ /m).filter(p => p.trim())) {
+  for (const s of html.matchAll(/<pre class="out" data-session(?:="([^"]*)")?>([\s\S]*?)<\/pre>/g)) {
+    if (s[1] && (await run('pgrep', ['-q', '-x', s[1]], d)).code) { console.log(`skip a session that needs ${s[1]}: open the app and run this again`); continue; }
+    for (const part of decode(s[2]).split(/^\$ /m).filter(p => p.trim())) {
       const [command, ...rest] = part.trimEnd().split('\n'), want = rest.join('\n').trimEnd();
       const got = (await run('sh', ['-c', `{ ${command}; } 2>&1`], d, { HOME: home, PATH: `${d}/target/debug:${process.env.PATH}` })).out.trimEnd();
       report(got === want, `$ ${command}`, `page:\n${want}\nreal:\n${got}`);
     }
+  }
 };
 
 const fav = folder('fav');

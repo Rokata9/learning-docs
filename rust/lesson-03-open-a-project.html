@@ -97,7 +97,7 @@ fav: cannot open /Users/you/Code/old in Emacs
     <tr><td><code>App::Emacs</code></td><td><code>open -a Emacs /Users/you/Code/fav</code></td></tr>
   </tbody>
 </table></div>
-<p><b>The name must be the one in the Applications folder.</b> Your <code>app.name()</code> gives <code>"VS Code"</code>, and <code>open</code> does not know that name:</p>
+<p><b>The name must be the one in the Applications folder.</b> Your <code>app.name()</code> from task 2 returns exactly these names. A short name does not work:</p>
 <pre class="out">$ open -a "VS Code" ~/Code/fav
 Unable to find application named 'VS Code'</pre>
 
@@ -228,8 +228,8 @@ expected `Command`, found `&amp;mut Command`</pre>
 <p><code>args</code> does not give you the command. It gives you a borrowed <code>&amp;mut Command</code>. So keep the command in a variable, change it, and return the variable, as in <code>backup</code>.</p>
 
 <h2>Use a type from another file</h2>
-<p>Your new file <code>src/launch.rs</code> needs <code>App</code> and <code>Project</code> from <code>src/projects.rs</code>. The path starts with <code>crate</code>, which means “from the top of my program”:</p>
-<pre class="rust" data-check="part" data-of="src/launch.rs">use crate::projects::{App, Project};</pre>
+<p>Your new file <code>src/launch.rs</code> needs <code>Project</code> from <code>src/projects.rs</code>. The path starts with <code>crate</code>, which means “from the top of my program”:</p>
+<pre class="rust" data-check="part" data-of="src/launch.rs">use crate::projects::Project;</pre>
 <p>Without <code>crate::</code>, Rust says <code>unresolved import `projects`</code>. In <code>main.rs</code> you don’t need it, because <code>main.rs</code> is the top.</p>
 <p><b>There are now two types with the name <code>Command</code>:</b> yours in <code>command.rs</code>, and the one from the standard library. This is fine, because each file has its own names. In <code>launch.rs</code>, import only the one from the standard library. Both in one file do not work:</p>
 <pre class="rust" data-check="file" data-expect="error">use std::process::Command;
@@ -285,7 +285,7 @@ println!("done");</pre>
 <pre class="rust" data-copy data-check="part" data-of="src/launch.rs">use std::error::Error;
 use std::process::Command;
 
-use crate::projects::{App, Project};</pre>
+use crate::projects::Project;</pre>
 <label class="check"><input type="checkbox" id="l3-command"><span>Write <code>open_command</code>. It is like <code>copy_command</code> in <code>backup</code>, lines 5 to 10.</span></label>
 <div class="scroll"><table>
   <thead><tr><th></th><th>In <code>backup</code></th><th>In fav</th></tr></thead>
@@ -296,11 +296,12 @@ use crate::projects::{App, Project};</pre>
     <tr><td>Arguments</td><td><code>-R</code>, the folder, the copy</td><td><code>-a</code>, the name of the app, the path of the project</td></tr>
   </tbody>
 </table></div>
-<p>For the name of the app, use a <code>match</code> on <code>project.app</code>. The three names are <code>"Xcode"</code>, <code>"Visual Studio Code"</code> and <code>"Emacs"</code>.</p>
+<p>For the name of the app, call <code>project.app.name()</code>.</p>
 <label class="check"><input type="checkbox" id="l3-tests"><span>Paste these tests at the end of the file. The path has a space in it, to check that it stays one argument.</span></label>
 <pre class="rust" data-copy data-check="project" data-tests="src/launch.rs">#[cfg(test)]
 mod tests {
     use super::*;
+    use crate::projects::App;
 
     fn args(app: App) -&gt; Vec&lt;String&gt; {
         let alias = "a".to_string();
@@ -355,7 +356,7 @@ mod tests {
 
 <h2>If something looks wrong</h2>
 <ul>
-  <li><b>“Unable to find application named 'VS Code'”.</b> You used <code>name()</code> for the command. <code>open</code> needs <code>Visual Studio Code</code>.</li>
+  <li><b>“Unable to find application named 'VS Code'”.</b> Your <code>name()</code> in <code>projects.rs</code> returns the short name. Change it to <code>"Visual Studio Code"</code>, and also the test there that compares it.</li>
   <li><b><code>cargo test</code> still says “9 passed”.</b> The line <code>mod launch;</code> is missing in <code>main.rs</code>.</li>
   <li><b>“expected `Command`, found `&amp;mut Command`”.</b> Keep the command in a variable first. See “Why two functions?”.</li>
   <li><b>Nothing opens, and there is no error.</b> The command was never started: <code>.status()</code> is missing.</li>
@@ -365,12 +366,10 @@ mod tests {
 
 <h2>Hints</h2>
 <p>Open one only when you are stuck.</p>
-<details><summary>How do I get the name of the app?</summary>
-<p>Use the value of a <code>match</code>: <code>let app = match project.app { App::VsCode => "Visual Studio Code", … };</code> with one arm for each app. It looks like your <code>name()</code>, but it stands in <code>launch.rs</code>.</p></details>
 <details><summary>What does the args line look like?</summary>
-<p><code>command.args(["-a", app, &amp;project.path]);</code> The path is a <code>String</code>, so you borrow it with <code>&amp;</code>. <code>app</code> is already a <code>&amp;str</code>.</p></details>
+<p><code>command.args(["-a", project.app.name(), &amp;project.path]);</code> The path is a <code>String</code>, so you borrow it with <code>&amp;</code>. <code>name()</code> already returns a <code>&amp;str</code>.</p></details>
 <details><summary>How do I put two values into the error text?</summary>
-<p><code>format!("cannot open {} in {}", project.path, project.app.name())</code>. Here <code>name()</code> is right, because people read this text. Don’t forget <code>.into()</code> after it.</p></details>
+<p><code>format!("cannot open {} in {}", project.path, project.app.name())</code>. Don’t forget <code>.into()</code> after it.</p></details>
 <details><summary>How does main.rs find launch?</summary>
 <p>Write <code>use launch::launch;</code> next to <code>use projects::{find, load};</code>. The first <code>launch</code> is the file, the second is the function.</p></details>
 <details><summary>Full solution</summary>
@@ -380,18 +379,12 @@ mod tests {
 use std::error::Error;
 use std::process::Command;
 
-use crate::projects::{App, Project};
+use crate::projects::Project;
 
 /// Only prepares the command, so the tests can check it without opening an app.
 fn open_command(project: &amp;Project) -&gt; Command {
-    // The names in the Applications folder. `name()` is for people.
-    let app = match project.app {
-        App::Xcode =&gt; "Xcode",
-        App::VsCode =&gt; "Visual Studio Code",
-        App::Emacs =&gt; "Emacs",
-    };
     let mut command = Command::new("open");
-    command.args(["-a", app, &amp;project.path]);
+    command.args(["-a", project.app.name(), &amp;project.path]);
     command
 }
 

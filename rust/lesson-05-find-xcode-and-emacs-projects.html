@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: Find open Xcode and Emacs projects</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .trace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  #code{height:640px;overflow:auto;padding:12px 0;margin:0;position:relative}
+  #code .line{display:block;padding:0 14px 0 0;white-space:pre;min-width:max-content}
+  #code .line i{display:inline-block;width:44px;padding-right:12px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+  #code .now{background:var(--hot);box-shadow:inset 4px 0 0 var(--band)}
+  #say{min-height:105px;margin:10px 0;font-size:16px}
+  .state{border-top:1px solid var(--line);font-size:14.5px}
+  .state>div{display:grid;grid-template-columns:136px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);min-height:40px;align-items:center}
+  .state .mono{white-space:pre-wrap;overflow-wrap:anywhere}.state .new{background:var(--hot)}.state .name{color:var(--muted)}
+  .cell{display:inline-block;border:1px solid var(--muted);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--code)}
+  .band code.on{background:none;padding:0;font-size:.95em}
+  .app{display:grid;grid-template-columns:76px 14px 170px 14px minmax(0,1fr) 14px 130px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;min-height:86px}
+  .app i,.lanes i,.chain i{font-style:normal;color:var(--muted)}.app p{margin:0;font-size:15px}.app small{display:block;color:var(--muted);font-size:13.5px}
+  .app .raw{background:var(--code);border-radius:8px;padding:8px 12px}.app .raw code{padding:0;font-size:13px}.app .off{background:none;border:1px dashed var(--line)}
+  #prints{white-space:pre-wrap;overflow-wrap:anywhere;min-height:117px}#caseSay{min-height:52px}
+  .lanes h3{margin:10px 0}.lanes p{display:flex;align-items:center;gap:10px;margin:8px 0}.lanes span{width:76px;flex:none}
+  .lanes b{font-weight:400;border:1px dashed var(--muted);border-radius:8px;padding:5px 12px}.lanes .mine{border:1px solid transparent;background:var(--hot)}.lanes b code{background:none;padding:0}
+  .chain{display:grid;grid-template-columns:200px max-content minmax(0,1fr);gap:18px;align-items:center;margin:14px 0}.chain>code{justify-self:start}
+  .chain p{display:flex;align-items:center;gap:8px;margin:0}.chain span{border:1px solid var(--muted);border-radius:8px;padding:5px 12px}
+  .chain .gone{border-style:dashed;color:var(--muted);text-decoration:line-through}.chain .hit{background:var(--hot);border-color:var(--band)}
+  .wide{min-width:660px}
+  .names td:not(:last-child) code,.names th code{white-space:nowrap;overflow-wrap:normal}.wide td:not(:last-child) code{white-space:normal;overflow-wrap:anywhere}.wide td:first-child{width:44%}.wide td:last-child{width:22%}
+  .quiz{border-top:1px solid var(--line);padding:18px 0}.quiz h3{margin:0}.quiz pre{margin:10px 0}
+  .answer{margin:10px 0 0}.answer pre{margin:8px 0}
+  @media(max-width:860px){.app{grid-template-columns:76px 14px minmax(0,1fr)}.app>:nth-child(n+4){grid-column:3}.app>i:nth-child(n+4){display:none}.chain{grid-template-columns:minmax(0,1fr);gap:8px;margin:20px 0}.chain p{gap:5px}.chain span{padding:4px 7px}.trace{grid-template-columns:minmax(0,1fr);gap:0}.panel{display:contents}.panel .controls{order:-1}#code{height:330px}#say{min-height:80px}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Lesson 5: Find open Xcode and Emacs projects</h1>
+  <p>After this task, <code class="on">fav ls</code> shows the open projects of all three apps.</p>
+</div></header>
+<main>
+
+<h2>What you will build</h2>
+<p>Task 4 must be finished first: <code>cargo test</code> says “16 passed”. Now <code>fav ls</code> also asks Xcode and Emacs:</p>
+<pre class="out">$ fav ls
+Xcode: /Users/you/Code/Glass/Glass.xcodeproj
+Visual Studio Code: /Users/you/Code/my website
+Emacs: /Users/you/Code/fav</pre>
+<p>There is one new file, <code>src/ask.rs</code>, a small change in <code>vscode.rs</code>, and a new <code>List</code> arm in <code>main.rs</code>. Choosing with the arrow keys comes in task 6.</p>
+
+<h2>Ask an app that is running</h2>
+<p>VS Code writes its windows into a file. Xcode and Emacs do not, but they answer questions. For each one there is a small program that sends a question and prints the answer:</p>
+<div class="scroll"><table class="names">
+  <thead><tr><th>App</th><th>Program that asks</th><th>Language of the question</th></tr></thead>
+  <tbody>
+    <tr><td>Xcode</td><td><code>osascript</code>, a part of macOS</td><td>AppleScript</td></tr>
+    <tr><td>Emacs</td><td><code>emacsclient</code>, a part of Emacs</td><td>Emacs Lisp</td></tr>
+  </tbody>
+</table></div>
+<p>You get both questions ready to paste. Your work is the Rust around them: start the program, read what it prints, and make a list of paths. Choose a situation:</p>
+<div class="row" id="cases" role="group" aria-label="Situation"></div>
+<div id="flow"></div>
+<h3>fav ls prints</h3>
+<pre id="prints" class="out"></pre>
+<p id="caseSay" aria-live="polite"></p>
+
+<h2>Try both questions in your terminal</h2>
+<h3>Xcode</h3>
+<p>Open a project in Xcode, and run this:</p>
+<pre data-copy>osascript -e "set AppleScript's text item delimiters to linefeed" -e 'tell application "Xcode" to get (path of every workspace document) as text'</pre>
+<p>It prints one path on each line. The first time, macOS asks if your terminal may control Xcode. Click Allow. macOS asks this once for each terminal app, and Emacs counts as one when you use the terminal inside it.</p>
+<p>If Xcode is closed, this command starts it. fav must not do that, so it asks <code>pgrep</code> first, as for VS Code.</p>
+<h3>Emacs</h3>
+<p>Emacs answers only if its server is on. Add these lines at the end of <code>~/.emacs.d/init.el</code>. They start the server, unless another Emacs already has one:</p>
+<pre data-copy>(require 'server)
+(unless (server-running-p)
+  (server-start))</pre>
+<p>Your open Emacs has not read the new lines yet. Turn the server on there with <code>M-x server-start</code>. Then ask Emacs for 1 + 2:</p>
+<pre data-copy>emacsclient --eval '(+ 1 2)'</pre>
+<p>It prints 3.</p>
+
+<h2>Step through a similar program</h2>
+<p><code>books</code> starts the program <code>ls</code> for three folders, and prints the files with one ending. The folder <code>games</code> does not exist:</p>
+<pre>cooking/   bread.pdf   soup.epub
+travel/    my trip.pdf</pre>
+<!-- The checker makes these files for the example program. -->
+<pre data-put="example:cooking/bread.pdf" hidden></pre><pre data-put="example:cooking/soup.epub" hidden></pre><pre data-put="example:travel/my trip.pdf" hidden></pre>
+<div class="row" id="inputs" role="group" aria-label="Command to run"></div>
+<div class="trace">
+  <pre id="code" tabindex="0" aria-label="Source code of books">use std::env;
+use std::error::Error;
+use std::process::{Command, ExitCode};
+
+fn books_in(folder: &amp;str, ending: &amp;str) -&gt; Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt; {
+    let output = Command::new("ls").arg(folder).output()?;
+    if !output.status.success() {
+        let problem = String::from_utf8_lossy(&amp;output.stderr);
+        return Err(problem.trim().into());
+    }
+    let text = String::from_utf8(output.stdout)?;
+    let books = text.lines().filter(|name| name.ends_with(ending));
+    Ok(books.map(String::from).collect())
+}
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+    let [ending] = words.as_slice() else {
+        return ExitCode::from(2);
+    };
+
+    let answers = [
+        ("Cooking", books_in("cooking", ending)),
+        ("Games", books_in("games", ending)),
+        ("Travel", books_in("travel", ending)),
+    ];
+
+    let mut found = false;
+    for (shelf, answer) in answers {
+        match answer {
+            Ok(books) =&gt; {
+                for book in books {
+                    println!("{shelf}: {book}");
+                    found = true;
+                }
+            }
+            Err(err) =&gt; eprintln!("books: cannot list {shelf}: {err}"),
+        }
+    }
+
+    if !found {
+        eprintln!("books: nothing found");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
+}
+</pre>
+  <div class="panel">
+    <div class="controls"><div class="row" style="margin-top:0">
+      <button class="main" id="next" type="button">Step</button>
+      <button id="back" type="button">Back</button>
+      <button id="again" type="button">Start again</button>
+      <span class="muted small" id="count"></span>
+    </div>
+    <p id="say" aria-live="polite"></p></div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+<p class="muted small">Rust can read a folder itself, with <code>fs::read_dir</code>. This program uses <code>ls</code> only because you know what it prints.</p>
+
+<h2>Read what a program prints</h2>
+<p>In lesson 3 you used <code>status()</code>. Now you need <code>output()</code>. Look at where the text goes:</p>
+<div class="two">
+  <div class="lanes"><h3><code>Command::new("ls").status()</code></h3>
+    <p><span>stdout</span><i>→</i><b>your terminal</b></p>
+    <p><span>stderr</span><i>→</i><b>your terminal</b></p>
+    <p><span>exit code</span><i>→</i><b class="mine">your program</b></p></div>
+  <div class="lanes"><h3><code>Command::new("ls").output()</code></h3>
+    <p><span>stdout</span><i>→</i><b class="mine">your program: <code>output.stdout</code></b></p>
+    <p><span>stderr</span><i>→</i><b class="mine">your program: <code>output.stderr</code></b></p>
+    <p><span>exit code</span><i>→</i><b class="mine">your program: <code>output.status</code></b></p></div>
+</div>
+<p>The text comes as bytes, <code>Vec&lt;u8&gt;</code>, because a program can print anything, also a picture. There are two ways to make a text from bytes:</p>
+<pre class="rust" data-check="main" data-before="let output = std::process::Command::new(&quot;ls&quot;).arg(&quot;games&quot;).output().unwrap();" data-after="assert_eq!(text, &quot;&quot;); assert!(problem.starts_with(&quot;ls: games&quot;));">// an Err if the bytes are not UTF-8: for the answer, which must be right
+let text = String::from_utf8(output.stdout).unwrap();
+
+// never fails, a broken character becomes �: for an error message
+let problem = String::from_utf8_lossy(&amp;output.stderr);</pre>
+<p>In <code>books</code>, there is <code>?</code> in place of <code>unwrap()</code>.</p>
+<p><code>output()</code> gives you an <code>Err</code> only if the program cannot start. If it starts and fails, you still get an <code>Ok</code>. So check <code>output.status</code> too, and make your own error from <code>stderr</code>:</p>
+<pre class="rust" data-check="file" data-before="use std::error::Error; use std::process::Command;">fn list(folder: &amp;str) -&gt; Result&lt;String, Box&lt;dyn Error&gt;&gt; {
+    let output = Command::new("ls").arg(folder).output()?; // ls did not start
+    if !output.status.success() {
+        let problem = String::from_utf8_lossy(&amp;output.stderr); // ls failed, and says why
+        return Err(problem.trim().into());
+    }
+    Ok(String::from_utf8(output.stdout)?)
+}</pre>
+<ul>
+  <li><b><code>trim()</code></b> cuts off spaces and line breaks at the start and the end.</li>
+  <li><b><code>into()</code></b> makes an error from the text, as with <code>format!(…).into()</code> in task 3.</li>
+</ul>
+<p>Some programs write a long explanation to stderr. This takes only the first line:</p>
+<pre class="rust" data-check="main" data-after="assert_eq!(first, &quot;tool: no server&quot;);">let problem = "tool: no server\ntool: to start it, type …\n";
+let first = problem.trim().lines().next().unwrap_or("no error text");
+println!("{first}"); // tool: no server</pre>
+<p><code>next()</code> gives an <code>Option</code> with the first line. If there is no line, <code>unwrap_or</code> gives you the other text.</p>
+
+<h2>Make a list from the lines</h2>
+<pre class="rust" data-check="main" data-after="assert_eq!(books, [&quot;bread.pdf&quot;]);">let text = "bread.pdf\nsoup.epub\n";
+
+let lines = text.lines().filter(|name| name.ends_with(".pdf"));
+let books: Vec&lt;String&gt; = lines.map(String::from).collect();
+println!("{books:?}"); // ["bread.pdf"]</pre>
+<p>The two lines in the middle do the same as this:</p>
+<pre class="rust" data-check="main" data-before="let text = &quot;bread.pdf\nsoup.epub\n&quot;;" data-after="assert_eq!(books, [&quot;bread.pdf&quot;]);">let mut books = Vec::new();
+for name in text.lines() {
+    if name.ends_with(".pdf") {
+        books.push(String::from(name));
+    }
+}</pre>
+<ul>
+  <li><b><code>lines()</code></b> gives you each line, without the <code>\n</code>.</li>
+  <li><b><code>filter(|name| …)</code></b> keeps a line if the part after <code>|name|</code> is true.</li>
+  <li><b><code>map(String::from)</code></b> makes a copy of each line. The lines are only borrowed from <code>text</code>. When the function ends, <code>text</code> is gone, but the copies can leave the function.</li>
+</ul>
+
+<h2>The answer from Emacs has quotes</h2>
+<p>Emacs prints a text as you write it in code: in quotes, and with <code>\n</code> as two characters. Two projects look like this:</p>
+<pre class="out">"/Users/you/Code/fav\n/Users/you/Code/tool"</pre>
+<p>A text in JSON has the same form. So <code>serde_json</code> can read it, and you get the real text:</p>
+<pre class="rust" data-check="main" data-after="assert_eq!(text, &quot;bread\nsoup&quot;);">let printed = r#""bread\nsoup""#;
+let text: String = serde_json::from_str(printed).unwrap();
+println!("{text}"); // bread, and soup on the next line</pre>
+<p><code>r#"…"#</code> is a raw text. Inside it, <code>"</code> and <code>\n</code> have no special meaning, and the text can have many lines. This is useful for code in another language, like the two questions in your task.</p>
+
+<h2>Three answers, one loop</h2>
+<p><code>main</code> in <code>books</code> puts the answers into an array. Each item is a tuple: a name and a <code>Result</code>.</p>
+<pre class="rust" data-check="example" data-before="let ending = &quot;.pdf&quot;;">let answers = [
+    ("Cooking", books_in("cooking", ending)), // an Ok
+    ("Games", books_in("games", ending)),     // an Err
+];
+
+for (shelf, answer) in answers {
+    match answer {
+        Ok(books) =&gt; println!("{shelf}: {} found", books.len()),
+        Err(err) =&gt; eprintln!("books: cannot list {shelf}: {err}"),
+    }
+}</pre>
+<ul>
+  <li><b><code>(shelf, answer)</code></b> takes each tuple apart into two variables.</li>
+  <li><b>There is no <code>?</code> and no <code>return</code> for the error.</b> So one <code>Err</code> does not stop the loop, and you still see the other answers.</li>
+</ul>
+
+<h2>pgrep does not see its own parents</h2>
+<p>You can start fav inside Emacs, with Ctrl+Option+N or in the terminal there. Then Emacs started the terminal, the terminal started fav, and fav started <code>pgrep</code>. By default, <code>pgrep</code> leaves out all programs above it:</p>
+<div class="chain"><code>pgrep -x Emacs</code><p><span class="gone">Emacs</span><i>→</i><span class="gone">terminal</span><i>→</i><span class="gone">fav</span><i>→</i><span>pgrep</span></p><b class="bad">“Emacs is not running”</b></div>
+<div class="chain"><code>pgrep -a -x Emacs</code><p><span class="hit">Emacs</span><i>→</i><span>terminal</span><i>→</i><span>fav</span><i>→</i><span>pgrep</span></p><b class="ok">“Emacs is running”</b></div>
+<p>So always add <code>-a</code>. Lesson 4 did not tell you this, and your code has the same problem in the terminal inside VS Code. You repair it in step 4 of the task.</p>
+
+<h2>What does Rust do here?</h2>
+<p>The last example uses <code>books_in</code> from <code>books</code>.</p>
+<div id="quizzes">
+<section class="quiz" data-right="compile">
+  <h3>1. Print the output</h3>
+  <pre class="rust" data-check="main" data-before="use std::process::Command;" data-expect="error">let output = Command::new("ls").output().unwrap();
+println!("{}", output.stdout);</pre>
+  <div class="answer" hidden><pre class="out">error[E0277]: `Vec&lt;u8&gt;` doesn't implement `std::fmt::Display`</pre><p>These are bytes, not a text. Use <code>String::from_utf8(output.stdout)</code> first.</p></div>
+</section>
+<section class="quiz" data-right="crash">
+  <h3>2. A program with an argument</h3>
+  <pre class="rust" data-check="main" data-before="use std::process::Command;" data-expect="panic">let output = Command::new("ls -l").output().unwrap();
+println!("{}", output.status.success());</pre>
+  <div class="answer" hidden><pre class="out">Os { code: 2, kind: NotFound, message: "No such file or directory" }</pre><p>Rust looks for a program with the name <code>ls -l</code>. Each argument must be a text of its own: <code>Command::new("ls").arg("-l")</code>.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>3. Count the lines</h3>
+  <pre class="rust" data-check="main" data-after="assert_eq!(&quot;\n&quot;.lines().count(), 1);">println!("{}", "\n".lines().count());</pre>
+  <div class="answer" hidden><p>It prints 1, because there is one line, and it is empty. This is what <code>osascript</code> prints when Xcode has no open project. So keep only the lines that start with <code>/</code>.</p></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>4. Use the array after the loop</h3>
+  <pre class="rust" data-check="example" data-expect="error">let answers = [("Cooking", books_in("cooking", ".pdf"))];
+for (shelf, _) in answers {
+    println!("{shelf}");
+}
+println!("{}", answers.len());</pre>
+  <div class="answer" hidden><pre class="out">error[E0382]: borrow of moved value: `answers`</pre><p>The loop takes the array, and then it is gone. In your task that is fine, because you do not need the array again. To keep it, write <code>in &amp;answers</code>.</p></div>
+</section>
+</div>
+
+<h2 id="task">Your task</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Situation</th><th>What <code>fav ls</code> prints</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td>An app has open projects</td><td>one line for each: <code>Xcode: /Users/you/Code/Glass/Glass.xcodeproj</code></td><td>stdout</td></tr>
+    <tr><td>An app is closed, or has no open project</td><td>nothing for this app</td><td></td></tr>
+    <tr><td>An app cannot be asked</td><td><code>fav: cannot list Emacs projects: </code> and then the error. The other apps are still printed.</td><td>stderr</td></tr>
+    <tr><td>There is no project in any app</td><td><code>fav: no open projects found</code></td><td>stderr</td></tr>
+  </tbody>
+</table></div>
+<p>The order is Xcode, VS Code, Emacs. The exit code is 0 if fav printed one project or more, and 1 if it printed none.</p>
+
+<h3>1. Prepare Emacs</h3>
+<label class="check"><input type="checkbox" id="l5-server"><span>Turn on the Emacs server, as shown above under “Try both questions in your terminal”. <code>emacsclient --eval '(+ 1 2)'</code> prints 3.</span></label>
+
+<h3>2. Start src/ask.rs</h3>
+<label class="check"><input type="checkbox" id="l5-mod"><span>Create the file <code>src/ask.rs</code>, and write <code>mod ask;</code> in <code>main.rs</code>. Start the new file with these lines. The Lisp code goes through your open files and folders, and gives the project of each one, but no project twice.</span></label>
+<pre class="rust" data-copy data-check="part" data-of="src/ask.rs">use std::error::Error;
+use std::process::Command;
+
+const XCODE_SCRIPT: &amp;str = r#"
+set AppleScript's text item delimiters to linefeed
+tell application "Xcode" to get (path of every workspace document) as text
+"#;
+
+const EMACS_SCRIPT: &amp;str = r#"
+(let (roots)
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (and (or buffer-file-name (derived-mode-p 'dired-mode))
+                 (not (file-remote-p default-directory)))
+        (let ((project (project-current)))
+          (when project
+            (push (directory-file-name (expand-file-name (project-root project)))
+                  roots))))))
+  (string-join (delete-dups (nreverse roots)) "\n"))
+"#;</pre>
+<label class="check"><input type="checkbox" id="l5-small"><span>Write four small functions. Each one is like code that you know:</span></label>
+<div class="scroll"><table class="names wide">
+  <thead><tr><th>Function in fav</th><th>What it does</th><th>Similar code</th></tr></thead>
+  <tbody>
+    <tr><td><code>pub fn is_running(name: &amp;str) -> Result&lt;bool, Box&lt;dyn Error&gt;&gt;</code></td><td>Asks <code>pgrep</code> for the app <code>name</code>. Do not forget <code>-a</code>.</td><td>your <code>vscode_is_running</code></td></tr>
+    <tr><td><code>fn output_of(program: &amp;str, args: &amp;[&amp;str]) -> Result&lt;String, Box&lt;dyn Error&gt;&gt;</code></td><td>Starts <code>program</code> with <code>args</code>, and returns everything it prints. If it fails, the error is only the first line of stderr.</td><td><code>books</code>, lines 6 to 11, and the example with <code>unwrap_or</code></td></tr>
+    <tr><td><code>fn paths(text: &amp;str) -> Vec&lt;String&gt;</code></td><td>Returns the lines that start with <code>/</code>.</td><td><code>books</code>, lines 12 and 13</td></tr>
+    <tr><td><code>fn emacs_paths(printed: &amp;str) -> Result&lt;Vec&lt;String&gt;, serde_json::Error&gt;</code></td><td>Takes the text out of the quotes, and gives it to <code>paths</code>.</td><td>the example with <code>"bread\nsoup"</code></td></tr>
+  </tbody>
+</table></div>
+<label class="check"><input type="checkbox" id="l5-tests"><span>Paste these tests at the end of the file.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/ask.rs">#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_what_is_running() {
+        assert!(is_running("Finder").unwrap());
+        assert!(!is_running("NoSuchApp").unwrap());
+    }
+
+    #[test]
+    fn gives_what_the_program_prints() {
+        assert_eq!(output_of("echo", &amp;["hello"]).unwrap(), "hello\n");
+    }
+
+    #[test]
+    fn gives_the_first_line_of_stderr() {
+        let err = output_of("ls", &amp;["/no/a", "/no/b"]).unwrap_err();
+        assert_eq!(err.to_string(), "ls: /no/a: No such file or directory");
+    }
+
+    #[test]
+    fn one_path_on_each_line() {
+        let text = "/code/a.xcodeproj\nmissing value\n/code/my app.xcodeproj\n";
+        assert_eq!(paths(text), ["/code/a.xcodeproj", "/code/my app.xcodeproj"]);
+        assert!(paths("\n").is_empty());
+    }
+
+    #[test]
+    fn reads_the_text_from_emacs() {
+        let printed = "\"/code/fav\\n/code/größe\"\n";
+        assert_eq!(emacs_paths(printed).unwrap(), ["/code/fav", "/code/größe"]);
+        assert!(emacs_paths("\"\"\n").unwrap().is_empty());
+    }
+}</pre>
+<label class="check"><input type="checkbox" id="l5-count"><span>Run <code>cargo test</code> until it says <b data-passed>21 passed</b>: the 16 old ones and 5 new ones. Warnings that something is “never used” are fine for now.</span></label>
+
+<h3>3. Ask both apps</h3>
+<label class="check"><input type="checkbox" id="l5-ask"><span>Write <code>pub fn xcode_projects()</code> and <code>pub fn emacs_projects()</code>. Both return <code>Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt;</code>, and both do three things:</span></label>
+<div class="scroll"><table class="names">
+  <thead><tr><th></th><th>Xcode</th><th>Emacs</th></tr></thead>
+  <tbody>
+    <tr><td>1. If this app is not running, return an empty list</td><td><code>"Xcode"</code></td><td><code>"Emacs"</code></td></tr>
+    <tr><td>2. Call <code>output_of</code> with this program</td><td><code>"osascript"</code></td><td><code>"emacsclient"</code></td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp; and these arguments</td><td><code>"-e"</code> and <code>XCODE_SCRIPT</code></td><td><code>"--eval"</code> and <code>EMACS_SCRIPT</code></td></tr>
+    <tr><td>3. Make the list with this function</td><td><code>paths</code></td><td><code>emacs_paths</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3>4. Repair src/vscode.rs</h3>
+<label class="check"><input type="checkbox" id="l5-vscode"><span>Delete <code>vscode_is_running</code>, and use <code>is_running("Code")</code> from <code>ask.rs</code>. You need <code>use crate::ask::is_running;</code>, and you no longer need <code>use std::process::Command;</code>.</span></label>
+
+<h3>5. Use it in src/main.rs</h3>
+<label class="check"><input type="checkbox" id="l5-list"><span>Write the <code>Command::List</code> arm again. It is like <code>main</code> in <code>books</code>, lines 22 to 44:</span></label>
+<div class="scroll"><table class="names">
+  <thead><tr><th>In <code>books</code></th><th>In fav</th></tr></thead>
+  <tbody>
+    <tr><td><code>("Cooking", books_in("cooking", ending))</code></td><td><code>(App::Xcode, xcode_projects())</code></td></tr>
+    <tr><td><code>("Games", …)</code> and <code>("Travel", …)</code></td><td><code>App::VsCode</code> with <code>open_folders(&amp;home)</code>, and <code>App::Emacs</code> with <code>emacs_projects()</code></td></tr>
+    <tr><td><code>{shelf}</code></td><td><code>app.name()</code></td></tr>
+    <tr><td><code>books: nothing found</code></td><td><code>fav: no open projects found</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3>6. Try it</h3>
+<label class="check"><input type="checkbox" id="l5-try"><span>Open a project in each app, and run this in your terminal. If macOS asks about Xcode, click Allow.</span></label>
+<pre data-copy>cargo run -q -- ls; echo $?</pre>
+<label class="check"><input type="checkbox" id="l5-inside"><span>Run it inside Emacs with Ctrl+Option+N. Emacs must be in the list there too.</span></label>
+<label class="check"><input type="checkbox" id="l5-closed"><span>Quit Xcode and run it again. Its lines are gone, the others are still there, and Xcode does not start again.</span></label>
+
+<h2>If something looks wrong</h2>
+<ul>
+  <li><b><code>cargo test</code> still says “16 passed”.</b> The line <code>mod ask;</code> is missing in <code>main.rs</code>.</li>
+  <li><b>“can't find socket; have you started the server?”</b> The Emacs server is off. Use <code>M-x server-start</code>.</li>
+  <li><b>“Not authorized to send Apple events to Xcode”.</b> Open System Settings, Privacy &amp; Security, Automation. Find your terminal app, and turn on Xcode.</li>
+  <li><b>“No such file or directory (os error 2)”.</b> The program was not found. Look at its name in <code>output_of(…)</code>. It must stand alone, without arguments. For Emacs, <code>which emacsclient</code> must print a path.</li>
+  <li><b>Emacs is missing in the list, but it is open.</b> If you ran fav inside Emacs, <code>-a</code> is missing for <code>pgrep</code>. If not, look at the file you opened: its folder must be a project, for example a git repository.</li>
+  <li><b>“expected value at line 1 column 1”.</b> <code>emacs_paths</code> got a text without quotes. Give it the output of <code>emacsclient</code>, without changes.</li>
+  <li><b>fav waits, and after two minutes it says “AppleEvent timed out”.</b> Xcode did not answer. Often macOS is still waiting for your Allow, sometimes behind another window.</li>
+  <li><b>fav waits and never ends.</b> Did you start it with <code>M-!</code> in Emacs? Then Emacs waits for fav, and fav waits for Emacs. Ctrl+G stops that. Use the terminal in Emacs.</li>
+  <li><b>Xcode starts when you run fav.</b> Ask <code>is_running("Xcode")</code> before <code>output_of</code>.</li>
+</ul>
+
+<h2>Hints</h2>
+<p>Open one only when you are stuck.</p>
+<details><summary>How do I give args to Command in output_of?</summary>
+<p><code>Command::new(program).args(args).output()?</code> The parameter <code>args</code> is already a list of texts.</p></details>
+<details><summary>How do I call output_of?</summary>
+<p><code>output_of("osascript", &amp;["-e", XCODE_SCRIPT])?</code> The <code>&amp;[…]</code> is a borrowed list, as the function wants it.</p></details>
+<details><summary>What does emacs_paths look like?</summary>
+<p>Two lines: <code>let text: String = serde_json::from_str(printed)?;</code> and <code>Ok(paths(&amp;text))</code>.</p></details>
+<details><summary>How do I return the list from emacs_projects?</summary>
+<p>The error types are different, as in <code>open_folders</code>. Write <code>Ok(emacs_paths(&amp;text)?)</code>.</p></details>
+<details><summary>How do I know at the end if fav printed something?</summary>
+<p>Use <code>let mut found = false;</code> before the loop, and set it to <code>true</code> when you print a line.</p></details>
+<details><summary>Full solution</summary>
+<p><code>src/ask.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/ask.rs">//! Asks Xcode and Emacs for their open projects.
+
+use std::error::Error;
+use std::process::Command;
+
+const XCODE_SCRIPT: &amp;str = r#"
+set AppleScript's text item delimiters to linefeed
+tell application "Xcode" to get (path of every workspace document) as text
+"#;
+
+const EMACS_SCRIPT: &amp;str = r#"
+(let (roots)
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (and (or buffer-file-name (derived-mode-p 'dired-mode))
+                 (not (file-remote-p default-directory)))
+        (let ((project (project-current)))
+          (when project
+            (push (directory-file-name (expand-file-name (project-root project)))
+                  roots))))))
+  (string-join (delete-dups (nreverse roots)) "\n"))
+"#;
+
+/// With -a, pgrep also finds the app when fav runs in the terminal of that app.
+pub fn is_running(name: &amp;str) -&gt; Result&lt;bool, Box&lt;dyn Error&gt;&gt; {
+    let status = Command::new("pgrep")
+        .args(["-a", "-q", "-x", name])
+        .status()?;
+    Ok(status.success())
+}
+
+/// Runs a program and returns what it prints. If it fails, the error is the first line of its stderr.
+fn output_of(program: &amp;str, args: &amp;[&amp;str]) -&gt; Result&lt;String, Box&lt;dyn Error&gt;&gt; {
+    let output = Command::new(program).args(args).output()?;
+    if !output.status.success() {
+        let problem = String::from_utf8_lossy(&amp;output.stderr);
+        let first = problem.trim().lines().next().unwrap_or("no error text");
+        return Err(first.into());
+    }
+    Ok(String::from_utf8(output.stdout)?)
+}
+
+/// One path on each line. Other lines are left out.
+fn paths(text: &amp;str) -&gt; Vec&lt;String&gt; {
+    let lines = text.lines().filter(|line| line.starts_with('/'));
+    lines.map(String::from).collect()
+}
+
+/// Emacs prints its text in quotes, with \n inside, like a text in JSON.
+fn emacs_paths(printed: &amp;str) -&gt; Result&lt;Vec&lt;String&gt;, serde_json::Error&gt; {
+    let text: String = serde_json::from_str(printed)?;
+    Ok(paths(&amp;text))
+}
+
+pub fn xcode_projects() -&gt; Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt; {
+    if !is_running("Xcode")? {
+        return Ok(Vec::new());
+    }
+    let text = output_of("osascript", &amp;["-e", XCODE_SCRIPT])?;
+    Ok(paths(&amp;text))
+}
+
+pub fn emacs_projects() -&gt; Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt; {
+    if !is_running("Emacs")? {
+        return Ok(Vec::new());
+    }
+    let text = output_of("emacsclient", &amp;["--eval", EMACS_SCRIPT])?;
+    Ok(emacs_paths(&amp;text)?)
+}</pre>
+<p><code>src/vscode.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/vscode.rs">use serde::Deserialize;
+use std::error::Error;
+use std::fs;
+use std::path::Path;
+use url::Url;
+
+use crate::ask::is_running;
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Storage {
+    windows_state: WindowState,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WindowState {
+    last_active_window: Option&lt;Window&gt;,
+    opened_windows: Vec&lt;Window&gt;,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+struct Window {
+    folder: Option&lt;String&gt;,
+}
+
+fn folder_path(window: &amp;Window) -&gt; Option&lt;String&gt; {
+    let folder = window.folder.as_ref()?;
+    let url = Url::parse(folder).ok()?;
+    let path = url.to_file_path().ok()?;
+    Some(path.display().to_string())
+}
+
+fn folders_in(text: &amp;str) -&gt; Result&lt;Vec&lt;String&gt;, serde_json::Error&gt; {
+    let storage: Storage = serde_json::from_str(text)?;
+    let window_state = storage.windows_state;
+    let windows = window_state
+        .opened_windows
+        .iter()
+        .chain(&amp;window_state.last_active_window);
+    let mut folders: Vec&lt;String&gt; = Vec::new();
+
+    for win in windows {
+        if let Some(folder) = folder_path(win)
+            &amp;&amp; !folders.contains(&amp;folder)
+        {
+            folders.push(folder);
+        }
+    }
+
+    Ok(folders)
+}
+
+pub fn open_folders(home: &amp;Path) -&gt; Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt; {
+    let running = is_running("Code")?;
+
+    if !running {
+        return Ok(Vec::new());
+    }
+
+    let path = home.join("Library/Application Support/Code/User/globalStorage/storage.json");
+    let text = fs::read_to_string(&amp;path)?;
+    let folders = folders_in(&amp;text)?;
+    Ok(folders)
+}</pre>
+<p><code>src/main.rs</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">use std::{env, process::ExitCode};
+
+mod ask;
+mod command;
+mod launch;
+mod projects;
+mod vscode;
+
+use ask::{emacs_projects, xcode_projects};
+use command::{Command, ParseError, parse};
+use launch::launch;
+use projects::{App, find, load};
+use vscode::open_folders;
+
+const HELP: &amp;str = "\
+Usage:
+   fav ls        pick an open project and save it
+   fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{HELP}");
+            return ExitCode::from(2);
+        }
+    };
+
+    let Some(home) = env::home_dir() else {
+        return ExitCode::FAILURE;
+    };
+
+    match command {
+        Command::Help =&gt; println!("{HELP}"),
+        Command::List =&gt; {
+            let answers = [
+                (App::Xcode, xcode_projects()),
+                (App::VsCode, open_folders(&amp;home)),
+                (App::Emacs, emacs_projects()),
+            ];
+
+            let mut found = false;
+            for (app, answer) in answers {
+                match answer {
+                    Ok(paths) =&gt; {
+                        for path in paths {
+                            println!("{}: {path}", app.name());
+                            found = true;
+                        }
+                    }
+                    Err(err) =&gt; eprintln!("fav: cannot list {} projects: {err}", app.name()),
+                }
+            }
+
+            if !found {
+                eprintln!("fav: no open projects found");
+                return ExitCode::from(1);
+            }
+        }
+        Command::Run(cmd) =&gt; {
+            let path = home.join(".config/fav/projects.json");
+            let projects = load(&amp;path);
+
+            match projects {
+                Ok(projects) =&gt; {
+                    let Some(project) = find(&amp;projects, &amp;cmd) else {
+                        eprintln!("fav: there is no alias \"{cmd}\"");
+                        return ExitCode::from(1);
+                    };
+
+                    if let Err(err) = launch(project) {
+                        eprintln!("fav: {err}");
+                        return ExitCode::from(1);
+                    }
+                }
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read {}: {err}", path.display());
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    }
+
+    ExitCode::SUCCESS
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- books, step by step ---------- */
+const $ = id => document.getElementById(id);
+const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
+const lineOf = start => {
+  const at = source.findIndex(l => l.trim().startsWith(start));
+  if (at < 0) throw new Error('line not found: ' + start);
+  return at;
+};
+const shelves = [['Cooking', ['bread.pdf', 'soup.epub']], ['Games', null], ['Travel', ['my trip.pdf']]];
+
+/* The same decisions as the Rust code above. Returns the steps and the final output. */
+function runExample([ending]) {
+  const steps = [], answers = [], out = [], err = [];
+  const now = { ending:'', status:'', bytes:'', problem:'', returns:'', answers:'', stdout:'', stderr:'', exit:'' };
+  const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
+
+  step('let [ending]', `There is one word, so <code>ending</code> is ${ending}.`, { ending });
+  for (const [i, [name, files]] of shelves.entries()) {
+    const folder = name.toLowerCase();
+    step(`("${name}"`, i ? `Now the same for ${folder}. No answer is printed yet.` : 'Make the array. For the first item, call <code>books_in</code> with the folder cooking.', { status:'', bytes:'', problem:'', returns:'' });
+    if (!files) {
+      const problem = `ls: ${folder}: No such file or directory`;
+      step('let output', `<code>ls</code> starts, so <code>output()</code> gives an <code>Ok</code>. But this folder does not exist, and <code>ls</code> writes that to stderr.`, { status:'exit code 1', bytes:'(empty)', problem });
+      step('if !output', '<code>success()</code> is false. Go into the block.');
+      step('let problem', 'Make a text from the bytes in <code>stderr</code>.');
+      step('return Err', 'Return this text as an error. The program does not stop.', { returns:`Err("${problem}")`, answers:[...answers, `${name}: Err`] });
+      answers.push(`${name}: Err`);
+      continue;
+    }
+    const books = files.filter(f => f.endsWith(ending)), left = files.filter(f => !f.endsWith(ending));
+    step('let output', '<code>ls</code> runs to its end. Its text comes into your program, and you see nothing in the terminal.', { status:'exit code 0', bytes:`"${files.join('\\n')}\\n"`, problem:'(empty)' });
+    step('if !output', '<code>success()</code> is true, so skip the block.');
+    step('let text', 'Make a text from the bytes in <code>stdout</code>.');
+    step('let books', 'Prepare to go through the lines and keep some of them. Nothing runs yet.');
+    step('Ok(books.map', `<code>collect()</code> asks for the lines. ${left.length ? `Left out, because of the ending: ${left.join(', ')}.` : 'Every line has the right ending.'} The result is a list with ${books.length} ${books.length === 1 ? 'book' : 'books'}.`, { returns:`Ok([${books.map(b => `"${b}"`).join(', ')}])`, answers:[...answers, `${name}: Ok, ${books.length}`] });
+    answers.push(`${name}: Ok, ${books.length}`);
+  }
+  step('let mut found', 'All three answers are in the array. Now print them.', { status:'', bytes:'', problem:'', returns:'' });
+  for (const [name, files] of shelves) {
+    if (!files) {
+      err.push(`books: cannot list ${name}: ls: ${name.toLowerCase()}: No such file or directory`);
+      step('Err(err) =>', `The answer for ${name} is an <code>Err</code>. Print it to stderr, and go on with the next item.`, { stderr:err.join('\n') });
+      continue;
+    }
+    const books = files.filter(f => f.endsWith(ending));
+    if (!books.length) step('for book in', `The list for ${name} is empty, so print nothing.`);
+    for (const b of books) { out.push(`${name}: ${b}`); step('println!', `Print this book from ${name}. <code>found</code> is true.`, { stdout:out.join('\n') }); }
+  }
+  if (out.length) step('ExitCode::SUCCESS', 'At least one book was found, so the exit code is 0, although one folder had a problem.', { exit:'0' });
+  else {
+    err.push('books: nothing found');
+    step('eprintln!("books: nothing', '<code>found</code> is still false. Say so on stderr.', { stderr:err.join('\n') });
+    step('return ExitCode::FAILURE', 'The exit code is 1.', { exit:'1' });
+  }
+  return steps;
+}
+const commands = ['.pdf', '.mp3'];
+/* example:end */
+const rows = { ending:'ending', status:'output.status', bytes:'output.stdout', problem:'output.stderr', returns:'books_in returns', answers:'answers', stdout:'stdout', stderr:'stderr', exit:'exit code' };
+let steps = [], at = 0;
+$('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${rustHtml(l) || ' '}</span>`).join('');
+$('inputs').innerHTML = commands.map((c, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">books ${c}</code></button>`).join('');
+
+function show() {
+  const s = steps[at], lines = $('code').children;
+  for (const l of lines) l.classList.remove('now');
+  lines[s.line].classList.add('now');
+  $('code').scrollTop = Math.max(0, lines[s.line].offsetTop - $('code').clientHeight / 2.5);
+  $('say').innerHTML = s.say;
+  $('count').textContent = `${at + 1} of ${steps.length}`;
+  $('state').innerHTML = Object.entries(rows).map(([key, name]) => {
+    const v = s.now[key];
+    const value = Array.isArray(v) ? v.map(w => `<span class="cell">${esc(w)}</span>`).join('') : esc(v);
+    return `<div class="${s.changed.includes(key) && v ? 'new' : ''}"><span class="name">${name}</span><span class="mono">${value}</span></div>`;
+  }).join('');
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+function choose(i) {
+  steps = runExample([commands[i]]); at = 0;
+  for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  show();
+}
+$('inputs').onclick = e => { const b = e.target.closest('button'); if (b) choose(Number(b.dataset.i)); };
+$('next').onclick = () => { if (at < steps.length - 1) { at++; show(); } };
+$('back').onclick = () => { if (at > 0) { at--; show(); } };
+$('again').onclick = () => { at = 0; show(); };
+choose(0);
+
+/* ---------- three apps and fav ls ---------- */
+const code = '/Users/you/Code/', none = 'fav: no open projects found';
+const noServer = "emacsclient: can't find socket; have you started the server?";
+/* For each app: running, what the other program prints, the paths in it, an error */
+const xcode = [true, `${code}Glass/Glass.xcodeproj\n`, ['Glass/Glass.xcodeproj']], vscode = [true, '"windowsState": { … }', ['my website']];
+const emacs = [true, `"${code}fav\\n${code}tool"`, ['fav', 'tool']], closed = [false];
+const cases = [
+  { name:'All three are open', apps:[xcode, vscode, emacs], say:'Emacs has two projects. It prints both in one line, with <code>\\n</code> between them.' },
+  { name:'Xcode is closed', apps:[closed, vscode, emacs], say:'fav does not start <code>osascript</code>, because that would start Xcode.' },
+  { name:'Xcode has no project', apps:[[true, '(an empty line)', []], vscode, emacs], say:'Xcode is open, but there is no path in its answer. fav prints nothing for it.' },
+  { name:'Emacs has no server', apps:[xcode, vscode, [true, noServer, [], noServer]], say:'The error goes to stderr. You still see the projects of the other apps, so the exit code is 0.' },
+  { name:'All are closed', apps:[closed, closed, closed], say:'There is nothing to print, so the exit code is 1.' },
+];
+const names = ['Xcode', 'Visual Studio Code', 'Emacs'], short = ['Xcode', 'VS Code', 'Emacs'], from = ['osascript prints', 'storage.json has', 'emacsclient prints'];
+$('cases').innerHTML = cases.map((c, i) => `<button type="button" data-i="${i}">${c.name}</button>`).join('');
+function drawCase(picked) {
+  const c = cases[picked], printed = [];
+  for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.i === String(picked));
+  $('flow').innerHTML = c.apps.map(([runs, text, list = [], error], i) => {
+    printed.push(...list.map(p => esc(`${names[i]}: ${code}${p}`)));
+    if (error) printed.push(`<span class="bad">${esc(`fav: cannot list ${names[i]} projects: ${error}`)}</span>`);
+    const result = error ? '<b class="bad">Err</b>' : `<b>Ok</b>, ${list.length ? list.length + (list.length === 1 ? ' path' : ' paths') : 'empty list'}`;
+    return `<div class="app"><b>${short[i]}</b><i>→</i><p><small>pgrep: is it running?</small>${runs ? 'yes' : 'no'}</p><i>→</i>`
+      + (runs ? `<p class="raw"><small>${error ? 'emacsclient fails' : from[i]}</small><code>${esc(text)}</code></p>` : '<p class="raw off"><small>do not ask</small></p>')
+      + `<i>→</i><p><small>fav has</small>${result}</p></div>`;
+  }).join('');
+  if (!printed.length) printed.push(`<span class="bad">${none}</span>`);
+  $('prints').innerHTML = printed.join('\n');
+  $('caseSay').innerHTML = c.say;
+}
+$('cases').onclick = e => { const b = e.target.closest('button'); if (b) drawCase(Number(b.dataset.i)); };
+drawCase(0);
+
+/* ---------- quiz ---------- */
+const choices = { compile:'Compile error', crash:'Stops while running', works:'Works' };
+for (const quiz of document.querySelectorAll('.quiz')) {
+  const row = document.createElement('div'), verdict = document.createElement('p'), answer = quiz.querySelector('.answer');
+  row.className = 'row'; verdict.setAttribute('aria-live', 'polite'); verdict.hidden = true;
+  row.innerHTML = Object.entries(choices).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+  row.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const right = b.dataset.k === quiz.dataset.right;
+    for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+    verdict.hidden = false; verdict.className = right ? 'ok' : 'bad';
+    verdict.textContent = right ? 'Right.' : 'Not this one. Try again.';
+    if (right) answer.hidden = false;
+  };
+  answer.before(row, verdict);
+}
+</script>
+</body>
+</html>

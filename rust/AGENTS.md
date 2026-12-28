@@ -2,6 +2,17 @@
 
 The reader is an experienced programmer who is new to Rust and reads English as a second language. They build `fav` in `~/Code/fav` and write that code themselves. The order of the tasks is in [rust-course.html](rust-course.html).
 
+## Short format, from task 6 on
+
+The reader said that the long lessons (1 to 5) cost too much time. Make a short page, like [task 6](lesson-06-pick-with-the-arrow-keys.html):
+
+1. One picture at the top that shows how the functions work together.
+2. For each function: what goes in, what comes out, and why it exists.
+3. Only the Rust that is new, each part next to the line where it is used. Show the real lines for `fav`. No example program, no questions, no hints.
+4. Say clearly which part the reader writes. Then tests, how to try it, and the full solution at the end.
+
+Make a page only when the reader asks for it. Where the rules below say something else, this format wins.
+
 ## Rules
 
 1. **Everything for the task is in the lesson.** The reader should not need to ask. Skip what every programmer knows, such as loops.

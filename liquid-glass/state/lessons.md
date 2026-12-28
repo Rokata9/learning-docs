@@ -71,13 +71,12 @@ Everything else is in the page itself. Positions are in pt on the screen unless 
 - Gives the Swift types `GlassSpring` with `step(_ dt:)` and `StepClock` with `steps(at:)`. `MenuOpening` shows how one frame uses them: elapsed = now − start. 13.5 writes the real one.
 - Words: spring force S and damping force D. The lab’s code says `pull` and `brake`.
 
-## 13.2 — Stiffness and damping: how fast, how much overshoot (`C`)
+## 13.2 — Stiffness and damping (`C`)
 
-- Time scale = 1 ÷ √stiffness sets the pace. Damping ratio = damping ÷ (2 × √stiffness) sets the overshoot. The glass’s spring: ≈ 0.047619 s and 0.85.
-- The glass settles (within 2%) at time step 193, ≈ 0.2010 s. The highest f ≈ 1.005254 comes at time step 277: the center C of the glass is then ≈ 0.65 pt past M, the center of the open menu.
+- Kept very short at the learner’s ask on 2026-12-27. It teaches two sentences only: more stiffness makes the glass faster; too little damping makes it go too far and come back. No time scale, no damping ratio, no √stiffness: later lessons do not use them either.
+- The glass’s spring (441, 35.7) comes to rest after about 0.20 s and goes about 0.65 pt too far, which nobody sees.
+- For 13.3: the quick spring (600, 34.3) is ahead because it is stiffer. Its highest f is ≈ 1.043449.
 - Words: there is one piece of glass, and it becomes the open menu. While f is above 1, “C is past M”; never “the glass passes the menu”. Time 0 is when the glass “starts to move”; never “leaves the button”, because the glass is the button at that moment.
-- The quick spring (600, 34.3) for 13.3: time scale ≈ 0.040825 s, ratio ≈ 0.700, highest f ≈ 1.043449.
-- Adds `timeScale`, `borderDamping`, `dampingRatio` and an initializer from those two to `GlassSpring`.
 
 ## 13.3 — checked before the lesson is made
 

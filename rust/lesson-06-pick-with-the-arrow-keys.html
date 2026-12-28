@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task 6: Pick with the arrow keys</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start;margin:14px 0}
+  #screen{margin:0;min-height:218px;white-space:pre;border:1px solid var(--line);background:none}#screen .on{background:var(--hot)}
+  .flow{border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:14.5px}
+  .flow .step{display:grid;grid-template-columns:minmax(0,1.1fr) 16px minmax(0,1fr);gap:8px;padding:6px 0;min-height:36px;align-items:center}
+  .flow i{font-style:normal;color:var(--muted)}.flow code{background:none;padding:0}.flow .off{opacity:.38}
+  .turn{border-left:4px solid var(--band);background:var(--code);border-radius:0 8px 8px 0;padding:4px 12px;margin:4px 0}.turn>p{margin:4px 0;font-size:13.5px;color:var(--muted)}
+  .io{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;margin:10px 0;max-width:80ch}.io dt{color:var(--muted)}.io dd{margin:0}
+  .beside{border-top:1px solid var(--line);margin:14px 0}.beside>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;border-bottom:1px solid var(--line);align-items:center}
+  .beside pre{background:none;padding:10px 0;margin:0}.beside p{margin:8px 0;font-size:15px}
+  .beside.far>div{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}.keep{white-space:pre}
+  td code{white-space:nowrap}td.wrap code{white-space:normal}
+  @media(max-width:860px){.play,.beside>div,.beside.far>div{grid-template-columns:minmax(0,1fr);gap:4px}.beside pre{padding-bottom:0}.scroll table{min-width:680px}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Task 6: Pick with the arrow keys</h1>
+  <p><code class="on" style="background:none;padding:0">fav ls</code> shows a menu. You move with the arrows and choose with Enter.</p>
+</div></header>
+<main>
+<h2>How it works</h2>
+<p>Press the buttons. The other box shows which functions run for each key.</p>
+<div class="play">
+  <div>
+    <pre id="screen" aria-live="polite"></pre>
+    <div class="row" id="keys">
+      <button type="button" data-key="Up" aria-label="Arrow up">↑</button><button type="button" data-key="Down" aria-label="Arrow down">↓</button>
+      <button type="button" data-key="Enter">Enter</button><button type="button" data-key="Esc">Esc</button><button type="button" data-key="Ctrl+C">Ctrl+C</button>
+      <button type="button" data-key="x">x</button><button type="button" id="again" class="main">Start again</button>
+    </div>
+  </div>
+  <div class="flow" id="flow"></div>
+</div>
+<p><b>To write:</b> the new file <code>src/menu.rs</code> with <code>action</code>, <code>menu_text</code>, <code>RawMode</code> and <code>pick</code>. Then call <code>pick</code> in <code>main.rs</code>. Saving comes in task 7.</p>
+
+<h2>1. Prepare</h2>
+<label class="check"><input type="checkbox" id="l6-add"><span>Add the crate <code>crossterm</code>. It reads single keys and moves the cursor.</span></label>
+<pre data-copy data-setup>cargo add crossterm</pre>
+<label class="check"><input type="checkbox" id="l6-mod"><span>Write <code>mod menu;</code> in <code>main.rs</code>, and start <code>src/menu.rs</code> with these lines. Warnings about unused code are fine until step 5.</span></label>
+<pre class="rust" data-copy data-check="part" data-of="src/menu.rs">use std::io;
+
+use crossterm::cursor::{Hide, MoveUp, Show};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, read};
+use crossterm::execute;
+use crossterm::terminal::{DisableLineWrap, EnableLineWrap, disable_raw_mode, enable_raw_mode};
+
+#[derive(Debug, PartialEq)]
+enum Action {
+    Move(usize),
+    Pick,
+    Quit,
+}</pre>
+
+<h2>2. action and menu_text</h2>
+<h3><code>fn action(key: KeyEvent, at: usize, last: usize) -> Action</code></h3>
+<dl class="io">
+  <dt>In</dt><dd>The key, the number of the marked line, and the number of the last line. The first line is 0.</dd>
+  <dt>Out</dt><dd>What to do now, see the table.</dd>
+  <dt>Why</dt><dd>It only decides and prints nothing. So a test can call it without a terminal.</dd>
+</dl>
+<div class="scroll"><table>
+  <thead><tr><th><code>key.code</code></th><th>Returns</th><th>New Rust in this line</th></tr></thead>
+  <tbody>
+    <tr><td><code>KeyCode::Up</code></td><td>Move, one line up. Line 0 stays 0.</td><td><code>at.saturating_sub(1)</code> is <code>at - 1</code>, but 0 stays 0. A <code>usize</code> cannot be negative: <code>0 - 1</code> would panic.</td></tr>
+    <tr><td><code>KeyCode::Down</code></td><td>Move, one line down. The last line stays.</td><td><code>last.min(at + 1)</code> is the smaller of the two numbers.</td></tr>
+    <tr><td><code>KeyCode::Enter</code></td><td><code>Action::Pick</code></td><td></td></tr>
+    <tr><td><code>KeyCode::Esc</code></td><td><code>Action::Quit</code></td><td></td></tr>
+    <tr><td><code>KeyCode::Char('c')</code> with Ctrl</td><td><code>Action::Quit</code></td><td class="wrap">Add <code>if key.modifiers.contains(KeyModifiers::CONTROL)</code> before the <code>=&gt;</code>.</td></tr>
+    <tr><td>every other key</td><td><code>Action::Move(at)</code></td><td>The same line again, so nothing changes.</td></tr>
+  </tbody>
+</table></div>
+
+<h3><code>fn menu_text(items: &amp;[String], at: usize) -> String</code></h3>
+<dl class="io">
+  <dt>In</dt><dd>The lines of the menu, and the number of the marked line.</dd>
+  <dt>Out</dt><dd>The whole menu as one text. For the lines <code>a</code> and <code>b</code>, and <code>at</code> 1: <code class="keep">"    a\r\n  &gt; b\r\n"</code></dd>
+  <dt>Why</dt><dd>fav prints the menu again after each key. And a test can compare a text.</dd>
+</dl>
+<div class="beside">
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">    for (i, item) in items.iter().enumerate() {</pre><p><code>enumerate</code> gives you the number of each item too: 0, 1, 2.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">        text.push_str(&amp;format!("  {mark} {item}\r\n"));</pre><p>Adds one line to <code>text</code>. While fav reads single keys, <code>\n</code> only goes down. <code>\r</code> goes back to the left.</p></div>
+</div>
+<label class="check"><input type="checkbox" id="l6-tests"><span>Write both functions, and paste these tests at the end of the file. <code>cargo test</code> must say <b data-passed>25 passed</b>: your 21 and 4 new ones.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/menu.rs">#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn press(code: KeyCode, at: usize) -&gt; Action {
+        action(KeyEvent::new(code, KeyModifiers::NONE), at, 2)
+    }
+
+    #[test]
+    fn arrows_stop_at_both_ends() {
+        assert_eq!(press(KeyCode::Down, 0), Action::Move(1));
+        assert_eq!(press(KeyCode::Down, 2), Action::Move(2));
+        assert_eq!(press(KeyCode::Up, 2), Action::Move(1));
+        assert_eq!(press(KeyCode::Up, 0), Action::Move(0));
+    }
+
+    #[test]
+    fn enter_picks_and_esc_quits() {
+        assert_eq!(press(KeyCode::Enter, 1), Action::Pick);
+        assert_eq!(press(KeyCode::Esc, 1), Action::Quit);
+    }
+
+    #[test]
+    fn only_ctrl_c_quits() {
+        let ctrl_c = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
+        assert_eq!(action(ctrl_c, 1, 2), Action::Quit);
+        assert_eq!(press(KeyCode::Char('c'), 1), Action::Move(1));
+    }
+
+    #[test]
+    fn marks_one_line() {
+        let items = ["a".to_string(), "b".to_string()];
+        assert_eq!(menu_text(&amp;items, 1), "    a\r\n  &gt; b\r\n");
+    }
+}</pre>
+
+<h2>3. RawMode</h2>
+<p>Normally the terminal gives your program a whole line, after Enter. In <b>raw mode</b> it gives you each key at once. You must turn it off again at the end, or the terminal stays broken after fav.</p>
+<p><code>Drop</code> does this for you: Rust calls <code>drop</code> by itself when the value goes away.</p>
+<div class="beside">
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">struct RawMode;</pre><p>A struct without fields. It exists only so that Rust calls <code>drop</code> for it.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">impl RawMode {
+    fn start() -> io::Result&lt;RawMode&gt; {
+        enable_raw_mode()?;</pre><p>From here, you get each key at once. Ctrl+C does not stop fav now. It is a key like the others, so <code>action</code> must know it.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">        let raw = RawMode;
+        execute!(io::stdout(), Hide, DisableLineWrap)?;
+        Ok(raw)
+    }
+}</pre><p><code>execute!</code> sends commands to the terminal: hide the cursor, and cut long lines at the right edge. If this fails, <code>raw</code> exists already, so <code>drop</code> still runs.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">impl Drop for RawMode {
+    fn drop(&amp;mut self) {</pre><p>Runs at the end of <code>pick</code>, at each <code>return</code>, and when a <code>?</code> stops it with an error.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">        let _ = execute!(io::stdout(), Show, EnableLineWrap);
+        let _ = disable_raw_mode();
+    }
+}</pre><p>Everything back to normal. <code>drop</code> cannot return an error, so <code>let _ =</code> ignores it.</p></div>
+</div>
+<label class="check"><input type="checkbox" id="l6-raw"><span>Write <code>RawMode</code> in <code>src/menu.rs</code>.</span></label>
+
+<h2>4. pick</h2>
+<h3><code>pub fn pick(items: &amp;[String]) -> io::Result&lt;Option&lt;usize&gt;&gt;</code></h3>
+<dl class="io">
+  <dt>In</dt><dd>The lines of the menu.</dd>
+  <dt>Out</dt><dd><code>Some(2)</code> if you press Enter on line 2. <code>None</code> after Esc or Ctrl+C.</dd>
+  <dt>Why</dt><dd>It connects the other three. It returns a number, because <code>main.rs</code> needs it to find the app and the path.</dd>
+</dl>
+<div class="beside">
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">    let _raw = RawMode::start()?;</pre><p>Raw mode stays on as long as <code>_raw</code> exists. Do not write only <code>_</code>: then Rust drops the value at once, and raw mode is off again.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">    let mut at = 0;
+
+    loop {
+        print!("{}", menu_text(items, at));</pre><p>Print the menu. Line 0 is marked first.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">        if let Event::Key(key) = read()? {</pre><p><code>read</code> waits for the next event. We want only keys, not a new window size, for example.</p></div>
+  <div><pre>            match action(key, at, items.len() - 1) {
+                …
+            }
+        }</pre><p><b>You write this part.</b> For <code>Move(to)</code>, change <code>at</code>. For <code>Pick</code> and <code>Quit</code>, return.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/menu.rs">        execute!(io::stdout(), MoveUp(items.len() as u16))?;
+    }</pre><p>Go up to the first line of the menu. The next <code>print!</code> writes over the old one. <code>MoveUp</code> wants a <code>u16</code>, and <code>as u16</code> changes the type.</p></div>
+</div>
+<label class="check"><input type="checkbox" id="l6-pick"><span>Write <code>pick</code>.</span></label>
+
+<h2>5. main.rs</h2>
+<label class="check"><input type="checkbox" id="l6-copy"><span>In <code>src/projects.rs</code>, add <code>Clone, Copy</code> to <code>App</code>. One app can have many projects, so <code>app</code> goes into the list many times. Without <code>Copy</code>, you get “use of moved value: `app`”.</span></label>
+<pre class="rust" data-check="part" data-of="src/projects.rs">#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]</pre>
+<label class="check"><input type="checkbox" id="l6-found"><span>Collect the projects in place of printing them:</span></label>
+<div class="scroll"><table>
+  <thead><tr><th>Your code now</th><th>New</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>let mut found = false;</code></td><td><code>let mut found = Vec::new();</code></td><td></td></tr>
+    <tr><td><code>for item in &amp;items {</code></td><td><code>for item in items {</code></td><td>Without <code>&amp;</code>: each path moves into <code>found</code>.</td></tr>
+    <tr><td><code>found = true;</code> and <code>println!(…);</code></td><td><code>found.push((app, item));</code></td><td></td></tr>
+    <tr><td><code>if !found {</code></td><td><code>if found.is_empty() {</code></td><td></td></tr>
+  </tbody>
+</table></div>
+<label class="check"><input type="checkbox" id="l6-lines"><span>After that <code>if</code>, make the lines of the menu and print the title:</span></label>
+<div class="beside far">
+  <div><pre class="rust" data-check="part" data-of="src/main.rs">            let lines: Vec&lt;String&gt; = found
+                .iter()
+                .map(|(app, path)| format!("{:&lt;18}  {path}", app.name()))
+                .collect();</pre><p><code>{:&lt;18}</code> adds spaces until the name is 18 characters long. “Visual Studio Code” has 18, so all paths start in the same column.</p></div>
+  <div><pre class="rust" data-check="part" data-of="src/main.rs">            println!("Pick a project. Up/Down: move   Enter: save   Esc: quit\n");</pre><p>Print it here, not in <code>pick</code>. It must not be printed again after each key.</p></div>
+</div>
+<label class="check"><input type="checkbox" id="l6-match"><span>Write <code>use menu::pick;</code> at the top, and here <code>match pick(&amp;lines)</code>:</span></label>
+<div class="scroll"><table>
+  <thead><tr><th>Result</th><th>fav prints</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td><code>Ok(Some(i))</code></td><td>an empty line, then the project from <code>found[i]</code>: <code>Emacs: /Users/you/fav</code></td><td>0</td></tr>
+    <tr><td><code>Ok(None)</code></td><td>nothing</td><td>0</td></tr>
+    <tr><td><code>Err(err)</code></td><td><code>fav: cannot show the list: {err}</code> on stderr</td><td>1</td></tr>
+  </tbody>
+</table></div>
+
+<h2>6. Try it</h2>
+<label class="check"><input type="checkbox" id="l6-try"><span>Run this in a terminal. In Emacs, use the one from <b>Ctrl+`</b>, not <b>Ctrl+Option+N</b>: there the arrows only move the Emacs cursor.</span></label>
+<pre data-copy>cargo run -q -- ls; echo $?</pre>
+<label class="check"><input type="checkbox" id="l6-end"><span>End it with Enter, then with Esc, then with Ctrl+C. Each time the terminal must be normal again: you see the cursor and what you type.</span></label>
+<ul>
+  <li><b>Esc does not end fav in the Emacs terminal.</b> Emacs keeps the key for itself until it has read the new <code>&lt;escape&gt;</code> line in your <code>init.el</code>. Restart Emacs once. Ctrl+C twice always works there.</li>
+  <li><b>The arrows print <code>^[[A</code> and <code>^[[B</code>.</b> Raw mode is off. Look at <code>let _raw</code> in step 4.</li>
+  <li><b>The terminal stays broken.</b> <code>drop</code> did not run. Close this terminal, open a new one, and look at <code>impl Drop</code>.</li>
+</ul>
+
+<details><summary>Full solution</summary>
+<p><code>src/menu.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/menu.rs">use std::io;
+
+use crossterm::cursor::{Hide, MoveUp, Show};
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, read};
+use crossterm::execute;
+use crossterm::terminal::{DisableLineWrap, EnableLineWrap, disable_raw_mode, enable_raw_mode};
+
+struct RawMode;
+
+impl RawMode {
+    fn start() -&gt; io::Result&lt;RawMode&gt; {
+        enable_raw_mode()?;
+        let raw = RawMode;
+        execute!(io::stdout(), Hide, DisableLineWrap)?;
+        Ok(raw)
+    }
+}
+
+impl Drop for RawMode {
+    fn drop(&amp;mut self) {
+        let _ = execute!(io::stdout(), Show, EnableLineWrap);
+        let _ = disable_raw_mode();
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Action {
+    Move(usize),
+    Pick,
+    Quit,
+}
+
+fn action(key: KeyEvent, at: usize, last: usize) -&gt; Action {
+    match key.code {
+        KeyCode::Up =&gt; Action::Move(at.saturating_sub(1)),
+        KeyCode::Down =&gt; Action::Move(last.min(at + 1)),
+        KeyCode::Enter =&gt; Action::Pick,
+        KeyCode::Esc =&gt; Action::Quit,
+        KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) =&gt; Action::Quit,
+        _ =&gt; Action::Move(at),
+    }
+}
+
+fn menu_text(items: &amp;[String], at: usize) -&gt; String {
+    let mut text = String::new();
+    for (i, item) in items.iter().enumerate() {
+        let mark = if i == at { '&gt;' } else { ' ' };
+        text.push_str(&amp;format!("  {mark} {item}\r\n"));
+    }
+    text
+}
+
+pub fn pick(items: &amp;[String]) -&gt; io::Result&lt;Option&lt;usize&gt;&gt; {
+    let _raw = RawMode::start()?;
+    let mut at = 0;
+
+    loop {
+        print!("{}", menu_text(items, at));
+
+        if let Event::Key(key) = read()? {
+            match action(key, at, items.len() - 1) {
+                Action::Move(to) =&gt; at = to,
+                Action::Pick =&gt; return Ok(Some(at)),
+                Action::Quit =&gt; return Ok(None),
+            }
+        }
+
+        execute!(io::stdout(), MoveUp(items.len() as u16))?;
+    }
+}</pre>
+<p><code>src/main.rs</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">use std::{env, process::ExitCode};
+
+mod ask;
+mod command;
+mod launch;
+mod menu;
+mod projects;
+mod vscode;
+
+use command::{Command, ParseError, parse};
+use launch::launch;
+use menu::pick;
+use projects::{App, find, load};
+
+use vscode::open_folders;
+
+use crate::ask::{emacs_projects, xcode_projects};
+
+const HELP: &amp;str = "\
+Usage:
+   fav ls        pick an open project and save it
+   fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{HELP}");
+            return ExitCode::from(2);
+        }
+    };
+
+    let Some(home) = env::home_dir() else {
+        return ExitCode::FAILURE;
+    };
+
+    match command {
+        Command::Help =&gt; println!("{HELP}"),
+        Command::List =&gt; {
+            let projects = [
+                (App::Xcode, xcode_projects()),
+                (App::VsCode, open_folders(&amp;home)),
+                (App::Emacs, emacs_projects()),
+            ];
+
+            let mut found = Vec::new();
+
+            for (app, proj) in projects {
+                match proj {
+                    Ok(items) =&gt; {
+                        for item in items {
+                            found.push((app, item));
+                        }
+                    }
+                    Err(err) =&gt; eprintln!("fav: cannot list {} projects: {err}", app.name()),
+                }
+            }
+
+            if found.is_empty() {
+                eprintln!("fav: no open projects found");
+                return ExitCode::from(1);
+            }
+
+            let lines: Vec&lt;String&gt; = found
+                .iter()
+                .map(|(app, path)| format!("{:&lt;18}  {path}", app.name()))
+                .collect();
+
+            println!("Pick a project. Up/Down: move   Enter: save   Esc: quit\n");
+            match pick(&amp;lines) {
+                Ok(Some(i)) =&gt; {
+                    let (app, path) = &amp;found[i];
+                    println!("\n{}: {path}", app.name());
+                }
+                Ok(None) =&gt; {}
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot show the list: {err}");
+                    return ExitCode::from(1);
+                }
+            }
+        }
+        Command::Run(cmd) =&gt; {
+            let path = home.join(".config/fav/projects.json");
+            let projects = load(&amp;path);
+
+            match projects {
+                Ok(projects) =&gt; {
+                    let Some(project) = find(&amp;projects, &amp;cmd) else {
+                        eprintln!("fav: there is no alias \"{cmd}\"");
+                        return ExitCode::from(1);
+                    };
+
+                    if let Err(err) = launch(project) {
+                        eprintln!("fav: {err}");
+                        return ExitCode::from(1);
+                    }
+                }
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read {}: {err}", path.display());
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    }
+
+    ExitCode::SUCCESS
+}</pre>
+<p><code>src/projects.rs</code>, without the tests. Only the first <code>derive</code> is different:</p>
+<pre class="rust" data-check="project" data-file="src/projects.rs">use std::error::Error;
+use std::{fs, io::ErrorKind, path::Path};
+
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum App {
+    Xcode,
+    Emacs,
+    VsCode,
+}
+
+impl App {
+    pub fn name(&amp;self) -&gt; &amp;'static str {
+        match self {
+            App::Xcode =&gt; "Xcode",
+            App::Emacs =&gt; "Emacs",
+            App::VsCode =&gt; "Visual Studio Code",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Project {
+    pub alias: String,
+    pub app: App,
+    pub path: String,
+}
+
+fn from_json(text: &amp;str) -&gt; Result&lt;Vec&lt;Project&gt;, serde_json::Error&gt; {
+    serde_json::from_str(text)
+}
+
+pub fn load(path: &amp;Path) -&gt; Result&lt;Vec&lt;Project&gt;, Box&lt;dyn Error&gt;&gt; {
+    match fs::read_to_string(path) {
+        Ok(text) =&gt; Ok(from_json(&amp;text)?),
+        Err(err) if err.kind() == ErrorKind::NotFound =&gt; Ok(Vec::new()),
+        Err(err) =&gt; Err(err.into()),
+    }
+}
+
+pub fn find&lt;'a&gt;(projects: &amp;'a [Project], alias: &amp;str) -&gt; Option&lt;&amp;'a Project&gt; {
+    projects.iter().find(|project| project.alias == alias)
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- the menu, played on the page: the same decisions as action() ---------- */
+const $ = id => document.getElementById(id);
+const items = ['Xcode               /Users/you/Glass.xcodeproj', 'Visual Studio Code  /Users/you/site', 'Emacs               /Users/you/fav'];
+const last = items.length - 1;
+let at = 0, turn = null, end = null; // turn: the last key { key, from, does }. end: what pick returned
+
+const action = (key, at) => key === 'Up' ? { move:Math.max(at - 1, 0) } : key === 'Down' ? { move:Math.min(at + 1, last) }
+  : key === 'Enter' ? { pick:true } : key === 'Esc' || key === 'Ctrl+C' ? { quit:true } : { move:at };
+const row = (code, result, on = true) => `<div class="step${on ? '' : ' off'}"><code>${code}</code><i>→</i><span>${result}</span></div>`;
+
+function show() {
+  const menu = items.map((item, i) => i === at ? `<span class="on">  &gt; ${item}</span>` : `    ${item}`).join('\n');
+  const picked = end === 'Some' ? '\n\n' + items[at].replace(/ {2,}/, ': ') : '';
+  $('screen').innerHTML = `$ fav ls\nPick a project. Up/Down: move   Enter: save   Esc: quit\n\n${menu}${picked}${end ? '\n\n$ ' : ''}`;
+  const from = turn ? turn.from : at, does = turn?.does;
+  const result = !does ? 'Move, Pick or Quit' : does.pick ? '<code>Pick</code>' : does.quit ? '<code>Quit</code>' : `<code>Move(${does.move})</code>`;
+  const returned = end === 'Some' ? `<code>Some(${at})</code>` : '<code>None</code>';
+  $('flow').innerHTML = row('RawMode::start()', 'you get each key at once')
+    + '<div class="turn"><p>' + (turn ? (end ? 'The last key:' : 'For this key:') : 'Again for each key:') + '</p>'
+    + row(`menu_text(items, ${from})`, `the menu, line ${from} is marked`)
+    + row('read()', turn ? `the key ${turn.key}` : 'waits for a key')
+    + row(turn ? `action(${turn.key}, ${from}, ${last})` : 'action(key, at, last)', result, !!turn)
+    + row(`MoveUp(${items.length})`, turn && !end ? `back to the first line, then <code>menu_text(items, ${at})</code>` : 'back to the first line', !!turn && !end) + '</div>'
+    + row('drop', 'the terminal is normal again', !!end)
+    + row('pick returns', end ? returned : '<code>Some(number)</code> or <code>None</code>', !!end)
+    + row('main.rs', !end ? 'prints the project' : end === 'Some' ? `prints <code>found[${at}]</code>` : 'prints nothing', !!end);
+  for (const b of $('keys').querySelectorAll('[data-key]')) b.disabled = !!end;
+}
+$('keys').onclick = e => {
+  const key = e.target.dataset.key;
+  if (e.target.id === 'again') { at = 0; turn = end = null; }
+  else if (key) {
+    const does = action(key, at);
+    turn = { key, from:at, does };
+    if (does.pick) end = 'Some'; else if (does.quit) end = 'None'; else at = does.move;
+  } else return;
+  show();
+};
+show();
+</script>
+</body>
+</html>

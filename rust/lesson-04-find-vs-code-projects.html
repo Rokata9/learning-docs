@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4: Find open VS Code projects</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .trace{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+  #code{height:640px;overflow:auto;padding:12px 0;margin:0;position:relative}
+  #code .line{display:block;padding:0 14px 0 0;white-space:pre;min-width:max-content}
+  #code .line i{display:inline-block;width:44px;padding-right:12px;text-align:right;color:var(--muted);font-style:normal;user-select:none}
+  #code .now{background:var(--hot);box-shadow:inset 4px 0 0 var(--band)}
+  #say{min-height:105px;margin:10px 0;font-size:16px}
+  .state{border-top:1px solid var(--line);font-size:14.5px}
+  .state>div{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line);min-height:40px;align-items:center}
+  .state .mono{white-space:pre-wrap;overflow-wrap:anywhere}.state .new{background:var(--hot)}.state .name{color:var(--muted)}
+  .cell{display:inline-block;border:1px solid var(--muted);border-radius:4px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--code)}
+  .band code.on{background:none;padding:0;font-size:.95em}
+  .three{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.75fr) minmax(0,1.3fr);gap:20px;align-items:start}
+  .three h3{margin:14px 0 0;font-size:15px;color:var(--muted)}.three pre{white-space:pre-wrap;overflow-wrap:anywhere;min-height:120px}
+  #json .used{background:var(--hot);box-shadow:0 0 0 3px var(--hot);border-radius:2px}#json .skip{color:var(--muted)}
+  .win{border:1.5px solid var(--line);border-radius:8px;background:var(--code);margin:12px 0;padding:6px 10px 12px}
+  .win i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);opacity:.5;margin-right:4px}.win span{display:block;margin-top:4px;font-size:14.5px}
+  .names td:not(:last-child) code,.names th code{white-space:nowrap;overflow-wrap:normal}
+  #caseSay{min-height:52px}ol li{margin:7px 0}
+  .quiz{border-top:1px solid var(--line);padding:18px 0}.quiz h3{margin:0}.quiz pre{margin:10px 0}
+  .answer{margin:10px 0 0}.answer pre{margin:8px 0}
+  @media(max-width:860px){.three{grid-template-columns:minmax(0,1fr);gap:0}.three pre{min-height:0}.trace{grid-template-columns:minmax(0,1fr);gap:0}.panel{display:contents}.panel .controls{order:-1}#code{height:330px}#say{min-height:80px}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Lesson 4: Find open VS Code projects</h1>
+  <p>After this task, <code class="on">fav ls</code> shows the folders that are open in VS Code.</p>
+</div></header>
+<main>
+
+<h2>What you will build</h2>
+<p>Task 3 must be finished first: <code>cargo test</code> says “12 passed”. Now you replace the text “list: not built yet”. If VS Code has two folders open, fav prints them:</p>
+<pre class="out" data-session="Code">$ fav ls
+Visual Studio Code: /Users/you/Code/tool
+Visual Studio Code: /Users/you/Code/my website</pre>
+<p>There is one new file, <code>src/vscode.rs</code>, and a change in <code>main.rs</code>. Xcode and Emacs come in task 5, and choosing with the arrow keys in task 6.</p>
+
+<h2>Where VS Code keeps its windows</h2>
+<p>VS Code writes its open windows into a JSON file, <code>storage.json</code>. Look at your own file:</p>
+<pre data-copy>jq .windowsState "$HOME/Library/Application Support/Code/User/globalStorage/storage.json"</pre>
+<p>The file has many more fields. Here is a short one, with only the parts you need to know:</p>
+<pre data-put="home:Library/Application Support/Code/User/globalStorage/storage.json">{
+  "theme": "vs-dark",
+  "windowsState": {
+    "lastActiveWindow": {
+      "folder": "file:///Users/you/Code/my%20website",
+      "uiState": { "mode": 1, "width": 1440, "height": 900 }
+    },
+    "openedWindows": [
+      {
+        "folder": "file:///Users/you/Code/tool",
+        "uiState": { "mode": 1, "width": 1200, "height": 800 }
+      },
+      {
+        "folder": "file:///Users/you/Code/my%20website",
+        "uiState": { "mode": 1, "width": 1440, "height": 900 }
+      }
+    ]
+  }
+}</pre>
+<ul>
+  <li><b><code>openedWindows</code></b> has all windows, but only if there are two or more. With one window, this list is empty.</li>
+  <li><b><code>lastActiveWindow</code></b> is the window you used last. With two or more windows, it is also in the list, so you see it twice.</li>
+  <li><b><code>folder</code></b> is a URL, not a path. <code>%20</code> is a space.</li>
+</ul>
+<p>Choose a situation. The coloured lines are the ones that fav uses:</p>
+<div class="row" id="cases" role="group" aria-label="Situation"></div>
+<div class="three">
+  <div><h3>Your windows</h3><div id="wins"></div></div>
+  <div><h3>In storage.json</h3><pre id="json"></pre></div>
+  <div><h3>fav ls prints</h3><pre id="prints" class="out"></pre></div>
+</div>
+<p id="caseSay" aria-live="polite"></p>
+<p><b>When does VS Code write this file?</b> Each time you leave one of its windows. That happens when you go to your terminal, so the file is right when you type <code>fav ls</code>. In the terminal inside VS Code, you do not leave the window, so the file can be old.</p>
+
+<h2>Step through a similar program</h2>
+<p><code>player</code> reads the saved state of a music player and prints the songs that are files on this Mac. The file has the same form as <code>storage.json</code>: one song that may be missing, a list of songs, and URLs.</p>
+<pre data-put="example:music.json">{
+  "version": 7,
+  "volume": 40,
+  "playerState": {
+    "nowPlaying": { "title": "Blue Sky", "url": "file:///Users/you/Music/Blue%20Sky.mp3" },
+    "upNext": [
+      { "title": "Voice note" },
+      { "title": "Radio One", "url": "https://example.com/live" },
+      { "title": "Rain", "url": "file:///Users/you/Music/Rain.mp3" }
+    ]
+  }
+}</pre>
+<p>In <code>quiet.json</code>, nothing is playing:</p>
+<pre data-put="example:quiet.json">{ "version": 7, "volume": 40, "playerState": { "upNext": [] } }</pre>
+<div class="row" id="inputs" role="group" aria-label="Command to run"></div>
+<div class="trace">
+  <pre id="code" tabindex="0" aria-label="Source code of player">use std::process::ExitCode;
+use std::{env, fs};
+
+use serde::Deserialize;
+use url::Url;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Saved {
+    player_state: PlayerState,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PlayerState {
+    now_playing: Option&lt;Song&gt;,
+    up_next: Vec&lt;Song&gt;,
+}
+
+#[derive(Deserialize)]
+struct Song {
+    url: Option&lt;String&gt;,
+}
+
+fn file_path(song: &amp;Song) -&gt; Option&lt;String&gt; {
+    let text = song.url.as_ref()?;
+    let url = Url::parse(text).ok()?;
+    let path = url.to_file_path().ok()?;
+    Some(path.display().to_string())
+}
+
+fn files_in(text: &amp;str) -&gt; Result&lt;Vec&lt;String&gt;, serde_json::Error&gt; {
+    let saved: Saved = serde_json::from_str(text)?;
+    let state = saved.player_state;
+    let songs = state.now_playing.iter().chain(&amp;state.up_next);
+    Ok(songs.filter_map(file_path).collect())
+}
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+    let [name] = words.as_slice() else {
+        return ExitCode::from(2);
+    };
+    let Ok(text) = fs::read_to_string(name) else {
+        eprintln!("player: cannot read {name}");
+        return ExitCode::FAILURE;
+    };
+
+    let files = match files_in(&amp;text) {
+        Ok(files) =&gt; files,
+        Err(err) =&gt; {
+            eprintln!("player: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    for path in &amp;files {
+        println!("{path}");
+    }
+    ExitCode::SUCCESS
+}
+</pre>
+  <div class="panel">
+    <div class="controls"><div class="row" style="margin-top:0">
+      <button class="main" id="next" type="button">Step</button>
+      <button id="back" type="button">Back</button>
+      <button id="again" type="button">Start again</button>
+      <span class="muted small" id="count"></span>
+    </div>
+    <p id="say" aria-live="polite"></p></div>
+    <div class="state" id="state"></div>
+  </div>
+</div>
+
+<h2>Take only what you need from the JSON</h2>
+<p>You go from the outside to the inside, and each level gets one struct:</p>
+<div class="two">
+<pre>{
+  "version": 7,
+  "playerState": {
+    "nowPlaying": { "url": "file:///…" },
+    "upNext": [
+      { "title": "Voice note" }
+    ]
+  }
+}</pre>
+<pre class="rust" data-check="file" data-before="use serde::Deserialize;">#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Saved {
+    player_state: PlayerState,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PlayerState {
+    now_playing: Option&lt;Song&gt;, // may be missing
+    up_next: Vec&lt;Song&gt;,
+}
+
+#[derive(Deserialize)]
+struct Song {
+    url: Option&lt;String&gt;, // may be missing
+}</pre>
+</div>
+<ul>
+  <li><b>You can leave fields out.</b> There is no <code>version</code> and no <code>title</code> in the structs, so serde ignores them.</li>
+  <li><b><code>rename_all = "camelCase"</code></b> connects <code>playerState</code> in the JSON with <code>player_state</code> in Rust.</li>
+  <li><b><code>Option</code> means “may be missing”.</b> A missing field gives <code>None</code>. A field without <code>Option</code> must be in the JSON, or you get an error. This is good: if the program changes its file one day, you see an error and not an empty list.</li>
+</ul>
+
+<h2>The question mark on an Option</h2>
+<p>In lesson 2, <code>?</code> opened a <code>Result</code>. It also opens an <code>Option</code>: with <code>Some</code> you get the value, with <code>None</code> the function returns <code>None</code> at once. <code>file_path</code> uses it three times:</p>
+<pre class="rust" data-check="example">fn file_path(song: &amp;Song) -&gt; Option&lt;String&gt; {
+    let text = song.url.as_ref()?; // no url: return None
+    let url = Url::parse(text).ok()?; // not a URL: return None
+    let path = url.to_file_path().ok()?; // not on this Mac: return None
+    Some(path.display().to_string())
+}</pre>
+<p>The first line does the same as this:</p>
+<pre class="rust" data-check="example" data-before="fn url_of(song: &amp;Song) -&gt; Option&lt;&amp;String&gt; {" data-after="Some(text) } assert!(url_of(&amp;Song { url: None }).is_none());">let text = match &amp;song.url {
+    Some(text) =&gt; text,  // go on with the value
+    None =&gt; return None, // leave file_path
+};</pre>
+<ul>
+  <li><b><code>as_ref()</code></b> borrows the text inside the <code>Option</code>. Without it, the text would move out of <code>song</code>, and <code>song</code> is only borrowed.</li>
+  <li><b><code>ok()</code></b> turns a <code>Result</code> into an <code>Option</code>: <code>Ok(value)</code> becomes <code>Some(value)</code>, and <code>Err</code> becomes <code>None</code>. You need it because this function returns an <code>Option</code>.</li>
+</ul>
+
+<h2>From a URL to a path</h2>
+<p>The crate <code>url</code> reads URLs:</p>
+<pre class="rust" data-check="main">use url::Url;
+
+let url = Url::parse("file:///Users/you/Music/Blue%20Sky.mp3").unwrap();
+let path = url.to_file_path().unwrap();
+println!("{}", path.display()); // /Users/you/Music/Blue Sky.mp3
+
+let url = Url::parse("https://example.com/live").unwrap();
+println!("{}", url.to_file_path().is_err()); // true: this is not a file on your Mac</pre>
+<p>Do not cut off <code>file://</code> yourself. Then <code>%20</code> stays in the path, and that folder does not exist.</p>
+
+<h2>Go through two lists as one</h2>
+<p><code>files_in</code> looks at <code>now_playing</code> first, and then at all songs in <code>up_next</code>:</p>
+<pre class="rust" data-check="example" data-before="let state = serde_json::from_str::&lt;Saved&gt;(&amp;fs::read_to_string(&quot;music.json&quot;).unwrap()).unwrap().player_state;" data-after="assert_eq!(files.len(), 2);">let songs = state.now_playing.iter().chain(&amp;state.up_next);
+let files: Vec&lt;String&gt; = songs.filter_map(file_path).collect();</pre>
+<p>These two lines do the same as this:</p>
+<pre class="rust" data-check="example" data-before="let state = serde_json::from_str::&lt;Saved&gt;(&amp;fs::read_to_string(&quot;music.json&quot;).unwrap()).unwrap().player_state;" data-after="assert_eq!(files.len(), 2);">let mut files = Vec::new();
+if let Some(song) = &amp;state.now_playing {
+    if let Some(path) = file_path(song) {
+        files.push(path);
+    }
+}
+for song in &amp;state.up_next {
+    if let Some(path) = file_path(song) {
+        files.push(path);
+    }
+}</pre>
+<ul>
+  <li><b><code>iter()</code></b> goes through the items and borrows them. An <code>Option</code> has it too. It is like a list with 0 or 1 items.</li>
+  <li><b><code>chain(…)</code></b> goes on with a second list after the first one.</li>
+  <li><b><code>filter_map(file_path)</code></b> calls <code>file_path</code> for each song. It keeps the value from each <code>Some</code>, and leaves out each <code>None</code>.</li>
+  <li><b><code>collect()</code></b> puts the results into a new list. Before that, nothing runs.</li>
+</ul>
+<p>A <code>for</code> loop can also go through an iterator. That is useful when you want to do more with each item, such as leaving out values that you already have:</p>
+<pre class="rust" data-check="main" data-after="assert_eq!(names, [&quot;TEA&quot;, &quot;WATER&quot;]);">let drinks = ["tea", "water", "tea"];
+
+let mut names = Vec::new();
+for name in drinks.iter().map(|drink| drink.to_uppercase()) {
+    if !names.contains(&amp;name) {
+        names.push(name);
+    }
+}
+println!("{names:?}"); // ["TEA", "WATER"]</pre>
+<p><code>map</code> is like <code>filter_map</code>, but it keeps every result.</p>
+
+<h2>Is the app running?</h2>
+<p><code>storage.json</code> stays there when you quit VS Code, with the windows from before. So fav must ask first if VS Code is running. The program <code>pgrep</code> can tell you:</p>
+<pre data-copy>pgrep -q -x Code; echo $?</pre>
+<p>It prints 0 if a program with the name <code>Code</code> is running, and 1 if not. <code>-x</code> means that the whole name must be the same, and <code>-q</code> means that <code>pgrep</code> itself prints nothing.</p>
+<p>You start it like <code>open</code> in lesson 3. But here, exit code 1 is not an error. It is the answer “no”:</p>
+<pre class="rust" data-check="file" data-before="use std::process::Command; use std::error::Error;">fn finder_is_running() -&gt; Result&lt;bool, Box&lt;dyn Error&gt;&gt; {
+    let status = Command::new("pgrep").args(["-q", "-x", "Finder"]).status()?;
+    Ok(status.success())
+}</pre>
+
+<h2>What does Rust do here?</h2>
+<p>The examples use <code>Song</code> and <code>file_path</code> from <code>player</code>.</p>
+<div id="quizzes">
+<section class="quiz" data-right="compile">
+  <h3>1. Open the Option without as_ref</h3>
+  <pre class="rust" data-check="example" data-expect="error">fn length(song: &amp;Song) -&gt; Option&lt;usize&gt; {
+    let text = song.url?;
+    Some(text.len())
+}</pre>
+  <div class="answer" hidden><pre class="out">error[E0507]: cannot move out of `song.url` which is behind a shared reference</pre><p>This would take the text out of a song that is only borrowed. Write <code>song.url.as_ref()?</code>.</p></div>
+</section>
+<section class="quiz" data-right="works">
+  <h3>2. Print with map</h3>
+  <pre class="rust" data-check="main" data-expect="warning">let names = ["tea", "water"];
+names.iter().map(|name| println!("{name}"));</pre>
+  <div class="answer" hidden><p>It runs, but it prints nothing. An iterator does nothing until somebody asks for its items, such as <code>collect()</code> or a <code>for</code> loop. The compiler warns you:</p><pre class="out">warning: unused `Map` that must be used
+iterators are lazy and do nothing unless consumed</pre></div>
+</section>
+<section class="quiz" data-right="compile">
+  <h3>3. Collect into a list</h3>
+  <pre class="rust" data-check="example" data-before="let songs = [Song { url: None }];" data-expect="error">let files = songs.iter().filter_map(file_path).collect();
+println!("{}", files.len());</pre>
+  <div class="answer" hidden><pre class="out">error[E0282]: type annotations needed</pre><p><code>collect()</code> can build many types, so you must say which one: <code>let files: Vec&lt;String&gt; = …</code>. In <code>files_in</code> it is not needed, because the function already says what it returns.</p></div>
+</section>
+<section class="quiz" data-right="crash">
+  <h3>4. Read JSON without the inner part</h3>
+  <pre class="rust" data-check="example" data-expect="panic">let saved: Saved = serde_json::from_str(r#"{ "version": 7 }"#).unwrap();
+println!("{}", saved.player_state.up_next.len());</pre>
+  <div class="answer" hidden><pre class="out">missing field `playerState`</pre><p><code>player_state</code> is not an <code>Option</code>, so it must be in the file. <code>from_str</code> returns an <code>Err</code>, and <code>unwrap()</code> stops the program. In fav, use <code>?</code>.</p></div>
+</section>
+</div>
+
+<h2 id="task">Your task</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Situation</th><th>What <code>fav ls</code> prints</th><th>Where</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td>VS Code has folders open</td><td>one line for each folder: <code>Visual Studio Code: /Users/you/Code/tool</code></td><td>stdout</td><td>0</td></tr>
+    <tr><td>There is no open folder, or VS Code is closed</td><td><code>fav: no open projects found</code></td><td>stderr</td><td>1</td></tr>
+    <tr><td><code>storage.json</code> cannot be read</td><td><code>fav: cannot read the VS Code windows: </code> and then the error</td><td>stderr</td><td>1</td></tr>
+  </tbody>
+</table></div>
+
+<h3>1. Write the structs in src/vscode.rs</h3>
+<label class="check"><input type="checkbox" id="l4-crate"><span>Add the crate <code>url</code>. Run this in <code>~/Code/fav</code>.</span></label>
+<pre data-copy data-setup>cargo add url</pre>
+<label class="check"><input type="checkbox" id="l4-mod"><span>Create the file <code>src/vscode.rs</code>, and write <code>mod vscode;</code> in <code>main.rs</code>. Start the new file with these lines.</span></label>
+<pre class="rust" data-copy data-check="part" data-of="src/vscode.rs">use serde::Deserialize;
+use url::Url;</pre>
+<label class="check"><input type="checkbox" id="l4-structs"><span>Write three structs, like in <code>player</code>, lines 7 to 23. They need no <code>pub</code>.</span></label>
+<div class="scroll"><table class="names">
+  <thead><tr><th>In <code>player</code></th><th>In fav</th><th>Fields in fav</th></tr></thead>
+  <tbody>
+    <tr><td><code>Saved</code></td><td><code>Storage</code></td><td><code>windows_state: WindowsState</code></td></tr>
+    <tr><td><code>PlayerState</code></td><td><code>WindowsState</code></td><td><code>last_active_window: Option&lt;Window&gt;</code> and <code>opened_windows: Vec&lt;Window&gt;</code></td></tr>
+    <tr><td><code>Song</code></td><td><code>Window</code></td><td><code>folder: Option&lt;String&gt;</code></td></tr>
+  </tbody>
+</table></div>
+
+<h3>2. Get the folders from the text</h3>
+<label class="check"><input type="checkbox" id="l4-path"><span>Write <code>fn folder_path(window: &amp;Window) -> Option&lt;String&gt;</code>. It is like <code>file_path</code> in <code>player</code>, lines 25 to 30.</span></label>
+<label class="check"><input type="checkbox" id="l4-folders"><span>Write <code>fn folders_in(text: &amp;str) -> Result&lt;Vec&lt;String&gt;, serde_json::Error&gt;</code>. It is like <code>files_in</code>, lines 32 to 37, with two differences:</span></label>
+<ul>
+  <li>Go through <code>opened_windows</code> first, and then through <code>last_active_window</code>.</li>
+  <li>The last window can be in both, so do not add a folder twice. Use a <code>for</code> loop with <code>contains</code> in place of <code>collect()</code>.</li>
+</ul>
+<label class="check"><input type="checkbox" id="l4-tests"><span>Paste these tests at the end of the file.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/vscode.rs">#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_window() {
+        let text = r#"{ "windowsState": {
+            "lastActiveWindow": { "folder": "file:///code/my%20site", "uiState": { "mode": 1 } },
+            "openedWindows": []
+        } }"#;
+        assert_eq!(folders_in(text).unwrap(), ["/code/my site"]);
+    }
+
+    #[test]
+    fn no_folder_twice() {
+        let text = r#"{ "theme": "vs-dark", "windowsState": {
+            "lastActiveWindow": { "folder": "file:///code/b" },
+            "openedWindows": [{ "folder": "file:///code/a" }, { "folder": "file:///code/b" }]
+        } }"#;
+        assert_eq!(folders_in(text).unwrap(), ["/code/a", "/code/b"]);
+    }
+
+    #[test]
+    fn only_folders_on_this_mac() {
+        let text = r#"{ "windowsState": { "openedWindows": [
+            { "uiState": { "mode": 1 } },
+            { "folder": "vscode-remote://ssh-remote%2Bbox/home/you/site" },
+            { "folder": "file:///code/a" }
+        ] } }"#;
+        assert_eq!(folders_in(text).unwrap(), ["/code/a"]);
+    }
+
+    #[test]
+    fn a_different_file_is_an_error() {
+        let err = folders_in(r#"{ "theme": "vs-dark" }"#).unwrap_err();
+        assert!(err.to_string().starts_with("missing field `windowsState`"));
+    }
+}</pre>
+<label class="check"><input type="checkbox" id="l4-count"><span>Run <code>cargo test</code> until it says <b data-passed>16 passed</b>: the 12 old ones and 4 new ones.</span></label>
+
+<h3>3. Read the real file</h3>
+<label class="check"><input type="checkbox" id="l4-open"><span>Add these lines at the top of the file.</span></label>
+<pre class="rust" data-copy data-check="part" data-of="src/vscode.rs">use std::error::Error;
+use std::fs;
+use std::path::Path;
+use std::process::Command;</pre>
+<label class="check"><input type="checkbox" id="l4-read"><span>Write <code>pub fn open_folders(home: &amp;Path) -> Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt;</code>. It does three things:</span></label>
+<ol>
+  <li>Ask <code>pgrep</code> if <code>Code</code> is running. If not, return an empty list.</li>
+  <li>Join <code>home</code> with <code>Library/Application Support/Code/User/globalStorage/storage.json</code>, and read this file. There is no <code>/</code> at the start.</li>
+  <li>Give the text to <code>folders_in</code>, and return the list.</li>
+</ol>
+
+<h3>4. Use it in src/main.rs</h3>
+<label class="check"><input type="checkbox" id="l4-home"><span>Now two commands need the home folder. Move the lines with <code>let Some(home)</code> out of the <code>Command::Run</code> arm, and put them before <code>match command</code>.</span></label>
+<label class="check"><input type="checkbox" id="l4-list"><span>Change the <code>Command::List</code> arm: call <code>open_folders(&amp;home)</code>, and print what the table above says. For the name of the app, use <code>App::VsCode.name()</code>.</span></label>
+
+<h3>5. Try it</h3>
+<label class="check"><input type="checkbox" id="l4-try"><span>Open two folders in VS Code. Go back to your terminal and run this. In Emacs, Ctrl+Option+N does the same.</span></label>
+<pre data-copy>cargo run -q -- ls; echo $?</pre>
+<label class="check"><input type="checkbox" id="l4-one"><span>Close one of the two windows and run it again. Then quit VS Code and run it again: now it says that there are no open projects.</span></label>
+
+<h2>If something looks wrong</h2>
+<ul>
+  <li><b><code>cargo test</code> still says “12 passed”.</b> The line <code>mod vscode;</code> is missing in <code>main.rs</code>.</li>
+  <li><b>“missing field `windows_state`”.</b> The line <code>#[serde(rename_all = "camelCase")]</code> is missing above the struct.</li>
+  <li><b>“cannot move out of `window.folder`”.</b> Use <code>window.folder.as_ref()?</code>.</li>
+  <li><b>The test <code>no_folder_twice</code> fails.</b> The last window is in both lists. Use the <code>for</code> loop with <code>contains</code>.</li>
+  <li><b>You see <code>%20</code> in the output.</b> Use <code>to_file_path()</code> from the crate <code>url</code>.</li>
+  <li><b>“No such file or directory”.</b> Look at the path in <code>join</code>. It must not start with <code>/</code>, and the space in <code>Application Support</code> has no backslash.</li>
+  <li><b>It says that there are no open projects, but VS Code is open.</b> The name for <code>pgrep</code> is <code>Code</code>, with a big C.</li>
+  <li><b>The list is old.</b> Click into VS Code once, and go back to your terminal. If you just closed the last window, VS Code can still have that folder in its file. It goes away when you open another folder or quit VS Code.</li>
+</ul>
+
+<h2>Hints</h2>
+<p>Open one only when you are stuck.</p>
+<details><summary>How do I go through both lists?</summary>
+<p><code>let windows = state.opened_windows.iter().chain(&amp;state.last_active_window);</code> The second one is an <code>Option</code>. <code>chain</code> takes it like a list with 0 or 1 items.</p></details>
+<details><summary>What does the loop in folders_in look like?</summary>
+<p><code>for path in windows.filter_map(folder_path) { … }</code> Inside, push the path only if <code>!folders.contains(&amp;path)</code>. Create the list before the loop with <code>let mut folders = Vec::new();</code>.</p></details>
+<details><summary>How do I return folders_in from open_folders?</summary>
+<p>The error types are different, as in task 2. Write <code>Ok(folders_in(&amp;text)?)</code>.</p></details>
+<details><summary>What does the List arm look like?</summary>
+<p>First a <code>match</code> that gives you the list or leaves with an error, like the one for <code>parse</code> at the top of <code>main</code>. Then <code>if folders.is_empty() { … }</code>. Then a <code>for</code> loop with <code>println!</code>.</p></details>
+<details><summary>How does main.rs find App and open_folders?</summary>
+<p><code>use projects::{App, find, load};</code> and <code>use vscode::open_folders;</code></p></details>
+<details><summary>Full solution</summary>
+<p><code>src/vscode.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/vscode.rs">//! Finds the folders that are open in VS Code, in the file where it keeps its windows.
+
+use std::error::Error;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use serde::Deserialize;
+use url::Url;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Storage {
+    windows_state: WindowsState,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WindowsState {
+    last_active_window: Option&lt;Window&gt;,
+    opened_windows: Vec&lt;Window&gt;,
+}
+
+#[derive(Deserialize)]
+struct Window {
+    folder: Option&lt;String&gt;,
+}
+
+/// None for a window without a folder, and for a folder on another computer.
+fn folder_path(window: &amp;Window) -&gt; Option&lt;String&gt; {
+    let text = window.folder.as_ref()?;
+    let url = Url::parse(text).ok()?;
+    let path = url.to_file_path().ok()?;
+    Some(path.display().to_string())
+}
+
+fn folders_in(text: &amp;str) -&gt; Result&lt;Vec&lt;String&gt;, serde_json::Error&gt; {
+    let storage: Storage = serde_json::from_str(text)?;
+    let state = storage.windows_state;
+    let windows = state.opened_windows.iter().chain(&amp;state.last_active_window);
+
+    let mut folders = Vec::new();
+    for path in windows.filter_map(folder_path) {
+        if !folders.contains(&amp;path) {
+            folders.push(path);
+        }
+    }
+    Ok(folders)
+}
+
+/// The file stays there when VS Code is closed, so check first if it is running.
+pub fn open_folders(home: &amp;Path) -&gt; Result&lt;Vec&lt;String&gt;, Box&lt;dyn Error&gt;&gt; {
+    let status = Command::new("pgrep").args(["-q", "-x", "Code"]).status()?;
+    if !status.success() {
+        return Ok(Vec::new());
+    }
+    let path = home.join("Library/Application Support/Code/User/globalStorage/storage.json");
+    let text = fs::read_to_string(path)?;
+    Ok(folders_in(&amp;text)?)
+}</pre>
+<p><code>src/main.rs</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">use std::{env, process::ExitCode};
+
+mod command;
+mod launch;
+mod projects;
+mod vscode;
+
+use command::{Command, ParseError, parse};
+use launch::launch;
+use projects::{App, find, load};
+use vscode::open_folders;
+
+const HELP: &amp;str = "\
+Usage:
+   fav ls        pick an open project and save it
+   fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{HELP}");
+            return ExitCode::from(2);
+        }
+    };
+
+    let Some(home) = env::home_dir() else {
+        return ExitCode::FAILURE;
+    };
+
+    match command {
+        Command::Help =&gt; println!("{HELP}"),
+        Command::List =&gt; {
+            let folders = match open_folders(&amp;home) {
+                Ok(folders) =&gt; folders,
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read the VS Code windows: {err}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            if folders.is_empty() {
+                eprintln!("fav: no open projects found");
+                return ExitCode::FAILURE;
+            }
+            for folder in &amp;folders {
+                println!("{}: {folder}", App::VsCode.name());
+            }
+        }
+        Command::Run(cmd) =&gt; {
+            let path = home.join(".config/fav/projects.json");
+            let projects = load(&amp;path);
+
+            match projects {
+                Ok(projects) =&gt; {
+                    let Some(project) = find(&amp;projects, &amp;cmd) else {
+                        eprintln!("fav: there is no alias \"{cmd}\"");
+                        return ExitCode::from(1);
+                    };
+
+                    if let Err(err) = launch(project) {
+                        eprintln!("fav: {err}");
+                        return ExitCode::from(1);
+                    }
+                }
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read {}: {err}", path.display());
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    }
+
+    ExitCode::SUCCESS
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- player, step by step ---------- */
+const $ = id => document.getElementById(id);
+const source = $('code').textContent.replace(/\n$/, '').split('\n');
+/* example:start */
+const lineOf = (start, from = 0) => {
+  const at = source.findIndex((l, i) => i >= from && l.trim().startsWith(start));
+  if (at < 0) throw new Error('line not found: ' + start);
+  return at;
+};
+const states = {
+  'music.json': { now:{ title:'Blue Sky', url:'file:///Users/you/Music/Blue%20Sky.mp3', path:'/Users/you/Music/Blue Sky.mp3' },
+    next:[{ title:'Voice note' }, { title:'Radio One', url:'https://example.com/live' }, { title:'Rain', url:'file:///Users/you/Music/Rain.mp3', path:'/Users/you/Music/Rain.mp3' }] },
+  'quiet.json': { next:[] },
+};
+
+/* The same decisions as the Rust code above. Returns the steps and the final output. */
+function runExample(words) {
+  const { now:playing, next } = states[words[0]], steps = [], files = [];
+  const now = { state:'', song:'', url:'', path:'', files:'', stdout:'', stderr:'', exit:'' };
+  const step = (line, say, change = {}) => { Object.assign(now, change); steps.push({ line:typeof line === 'number' ? line : lineOf(line), say, now:{ ...now }, changed:Object.keys(change) }); };
+  const inner = lineOf('fn file_path');
+
+  step('let Ok(text)', `Read the file ${words[0]}. <code>text</code> owns the whole text.`);
+  step('let files = match', 'Call <code>files_in</code> with the text.');
+  step('let saved: Saved', 'Turn the text into structs. If a field that is not an <code>Option</code> is missing, <code>?</code> returns the error.');
+  step('let state = saved', playing ? '<code>now_playing</code> is <code>Some</code>, and <code>up_next</code> has 3 songs. The fields <code>version</code>, <code>volume</code> and <code>title</code> were ignored.' : 'There is no <code>nowPlaying</code> in the file, so <code>now_playing</code> is <code>None</code>. <code>up_next</code> is an empty list.',
+    { state:[playing ? `now_playing: Some(${playing.title})` : 'now_playing: None', `up_next: ${next.length} songs`] });
+  step('let songs = state', 'Prepare to go through both, one after the other. Nothing runs yet.');
+  if (!playing) step('Ok(songs.filter_map', '<code>collect()</code> asks for the songs. There are none, so <code>file_path</code> is never called. The result is an empty list.', { files:[] });
+  for (const [i, song] of [playing, ...next].entries()) {
+    if (!song) continue;
+    step('Ok(songs.filter_map', i ? `Take the next song, ${song.title}, and call <code>file_path</code>.` : `<code>collect()</code> asks for the first song. It is the one in <code>now_playing</code>, ${song.title}. Call <code>file_path</code> with it.`, { song:song.title, url:'', path:'' });
+    const from = 'The function returns <code>None</code>, and this song is left out.';
+    if (!song.url) { step('let text = song', `There is no <code>url</code>, so the field is <code>None</code>. ${from}`, { path:'None' }); continue; }
+    step('let text = song', 'There is a URL. <code>text</code> borrows it.', { url:song.url });
+    step('let url = Url', 'This is a good URL, so <code>?</code> takes the value out.');
+    if (!song.path) { step('let path = url', `The URL starts with <code>https</code> and has the name of another computer. This is not a file on your Mac. ${from}`, { path:'None' }); continue; }
+    step('let path = url', `It is a file on this Mac, so <code>path</code> is ${song.path}.${song.url.includes('%20') ? ' <code>%20</code> became a space.' : ''}`);
+    step(lineOf('Some(path', inner), 'Return the path as a <code>String</code>, inside a <code>Some</code>. <code>collect()</code> puts it into the list.', { path:`Some("${song.path}")`, files:[...files, song.path] }); files.push(song.path);
+  }
+  step('Ok(files) => files', 'Back in <code>main</code>: it worked. <code>files</code> owns the list.', { files:[...files], song:'', url:'', path:'' });
+  for (const [i, f] of files.entries()) step('println!', 'Print this path.', { stdout:files.slice(0, i + 1).join('\n') });
+  if (!files.length) step('for path in', 'The list is empty, so the loop does nothing.');
+  step('ExitCode::SUCCESS', 'The exit code is 0.', { exit:'0' });
+  return steps;
+}
+const commands = ['music.json', 'quiet.json'];
+/* example:end */
+const rows = { state:'state', song:'song', url:'text', path:'file_path returns', files:'files', stdout:'stdout', exit:'exit code' };
+let steps = [], at = 0;
+$('code').innerHTML = source.map((l, i) => `<span class="line"><i>${i + 1}</i>${rustHtml(l) || ' '}</span>`).join('');
+$('inputs').innerHTML = commands.map((c, i) => `<button type="button" data-i="${i}"><code style="all:unset;font-family:ui-monospace,Menlo,monospace">player ${c}</code></button>`).join('');
+
+function show() {
+  const s = steps[at], lines = $('code').children;
+  for (const l of lines) l.classList.remove('now');
+  lines[s.line].classList.add('now');
+  $('code').scrollTop = Math.max(0, lines[s.line].offsetTop - $('code').clientHeight / 2.5);
+  $('say').innerHTML = s.say;
+  $('count').textContent = `${at + 1} of ${steps.length}`;
+  $('state').innerHTML = Object.entries(rows).map(([key, name]) => {
+    const v = s.now[key];
+    const value = Array.isArray(v) ? v.length ? v.map(w => `<span class="cell">${esc(w)}</span>`).join('') : '(empty list)' : esc(v);
+    return `<div class="${s.changed.includes(key) && v ? 'new' : ''}"><span class="name">${name}</span><span class="mono">${value}</span></div>`;
+  }).join('');
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+function choose(i) {
+  steps = runExample(commands[i].split(' ').filter(Boolean)); at = 0;
+  for (const b of $('inputs').children) b.setAttribute('aria-pressed', b.dataset.i === String(i));
+  show();
+}
+$('inputs').onclick = e => { const b = e.target.closest('button'); if (b) choose(Number(b.dataset.i)); };
+$('next').onclick = () => { if (at < steps.length - 1) { at++; show(); } };
+$('back').onclick = () => { if (at > 0) { at--; show(); } };
+$('again').onclick = () => { at = 0; show(); };
+choose(0);
+
+/* ---------- windows, storage.json and fav ls ---------- */
+const site = '{ "folder": "file:///Users/you/Code/my%20website" }', tool = '{ "folder": "file:///Users/you/Code/tool" }';
+const none = 'fav: no open projects found', line = p => 'Visual Studio Code: /Users/you/Code/' + p;
+const cases = [
+  { name:'One window', wins:['my website'], last:[site, 1], opened:[], prints:[line('my website')],
+    say:'With one window, <code>openedWindows</code> is empty. So fav also needs <code>lastActiveWindow</code>.' },
+  { name:'Three windows', wins:['tool', 'my website (used last)', 'no folder'], last:[site, 0], opened:[[tool, 1], [site, 1], ['{ }', 0]], prints:[line('tool'), line('my website')],
+    say:'The website is in the file twice, but fav prints it once. The third window has no <code>folder</code>, so fav leaves it out.' },
+  { name:'A folder on a server', wins:['site (SSH: box)'], last:['{ "folder": "vscode-remote://ssh-remote%2Bbox/home/you/site" }', 0], opened:[], prints:[none],
+    say:'This folder is not on your Mac, so <code>to_file_path()</code> returns an <code>Err</code>, and fav leaves it out.' },
+  { name:'VS Code is closed', wins:[], last:[site, 0], opened:[], prints:[none],
+    say:'The file still has the window from before. fav does not read it, because <code>pgrep</code> says that VS Code is not running.' },
+];
+$('cases').innerHTML = cases.map((c, i) => `<button type="button" data-i="${i}">${c.name}</button>`).join('');
+function drawCase(picked) {
+  const c = cases[picked], mark = ([text, used], end = '') => `<span class="${used ? 'used' : 'skip'}">${esc(text)}</span>${end}`;
+  for (const b of $('cases').children) b.setAttribute('aria-pressed', b.dataset.i === String(picked));
+  $('wins').innerHTML = c.wins.map(w => `<div class="win"><i></i><i></i><i></i><span>${w}</span></div>`).join('') || '<p class="muted">none</p>';
+  const opened = c.opened.length ? `[\n${c.opened.map((o, i) => '    ' + mark(o, i < c.opened.length - 1 ? ',' : '')).join('\n')}\n  ]` : '[]';
+  $('json').innerHTML = `"windowsState": {\n  "lastActiveWindow":\n    ${mark(c.last, ',')}\n  "openedWindows": ${opened}\n}`;
+  $('prints').innerHTML = c.prints.map(p => p === none ? `<span class="bad">${p}</span>` : p).join('\n');
+  $('caseSay').innerHTML = c.say;
+}
+$('cases').onclick = e => { const b = e.target.closest('button'); if (b) drawCase(Number(b.dataset.i)); };
+drawCase(0);
+
+/* ---------- quiz ---------- */
+const choices = { compile:'Compile error', crash:'Stops while running', works:'Works' };
+for (const quiz of document.querySelectorAll('.quiz')) {
+  const row = document.createElement('div'), verdict = document.createElement('p'), answer = quiz.querySelector('.answer');
+  row.className = 'row'; verdict.setAttribute('aria-live', 'polite'); verdict.hidden = true;
+  row.innerHTML = Object.entries(choices).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('');
+  row.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const right = b.dataset.k === quiz.dataset.right;
+    for (const x of row.children) x.setAttribute('aria-pressed', x === b);
+    verdict.hidden = false; verdict.className = right ? 'ok' : 'bad';
+    verdict.textContent = right ? 'Right.' : 'Not this one. Try again.';
+    if (right) answer.hidden = false;
+  };
+  answer.before(row, verdict);
+}
+</script>
+</body>
+</html>
