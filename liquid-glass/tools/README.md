@@ -7,7 +7,7 @@ They check HTML pages only. They do not build or run `/Users/rosen/Code/LiquidGl
 From the Liquid Glass project directory:
 
 ```bash
-node tools/check-lesson.mjs part-two/chapter-12/lesson-12-01-joining-two-shapes-softly.html
+node tools/check-lesson.mjs lessons/08-joining-two-shapes-softly.html
 ```
 
 It needs Node 22 or later and Google Chrome, and no packages. A page takes 10 to 25 seconds. It opens the page at 1920 × 1080 in light and in dark, goes through every step of every stepper, opens the hidden answers and the tooltips, and reports:
@@ -32,3 +32,5 @@ It exits with 0 when it finds nothing, 1 when there is something to look at, 2 w
 What it does not do: move sliders, press preset buttons, drag points or turn a 3D view. It does not read sums in LaTeX, or a sum whose parts are in separate table cells. Try those by hand.
 
 `arithmetic.mjs` finds the sums and works them out. `verify-lesson.mjs <page> --links-only` checks only the links.
+
+`starter.html` is the page that a new lesson starts from. It is a copy of the shared parts, not a lesson.

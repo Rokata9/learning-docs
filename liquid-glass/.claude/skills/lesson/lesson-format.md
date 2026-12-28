@@ -4,11 +4,11 @@ Read this when you make or change a lesson page. How to explain is in `AGENTS.md
 
 ## Types
 
-- **C, one new idea.** The HTML page only. Hero, a **Uses** box with one line for each earlier fact and its link, one box with **the few formulas the lesson works with** (about two to five, no simple sums: the formula, what it gives, the same with our numbers), then **the code first**: the lines that this lesson adds, complete enough to run, with every name explained on one example with numbers. After it the idea in one picture, and 1–2 questions. The reader is a programmer and found the code the only useful part of 13.1. Leave out what the finished menu does not use.
-- **B, build from earlier ideas.** The HTML page, an explorer, and a Metal or Swift exercise in the lab: stubs that compile, a prepared caller that supplies the settings, an answer key, and a check in the chapter screen that marks differences red. Remind briefly of the ideas that come together. When shapes are arranged in a new way, show the earlier drawing first. Say where positions are counted from. 1–2 questions and a record to copy as Markdown.
+- **C, one new idea.** The HTML page only. Hero, a **Uses** box with one line for each earlier fact, and a link when one of our lessons explains it. A fact that no lesson explains is said in full. Then one box with **the few formulas the lesson works with** (about two to five, no simple sums: the formula, what it gives, the same with our numbers), then **the code first**: the lines that this lesson adds, complete enough to run, with every name explained on one example with numbers. After it the idea in one picture, and 1–2 questions. The reader is a programmer and found the code the only useful part of Lesson 10. Leave out what the finished menu does not use.
+- **B, build from earlier ideas.** The HTML page, an explorer, and a Metal or Swift exercise in the lab: stubs that compile, a prepared caller that supplies the settings, an answer key, and a check in the lesson’s lab screen that marks differences red. Remind briefly of the ideas that come together. When shapes are arranged in a new way, show the earlier drawing first. Say where positions are counted from. 1–2 questions and a record to copy as Markdown.
 - **E, one engineering practice.** The HTML page and Swift files. The problem in a picture or preview, the code with its table of lines, a test, preview or measurement, 1–2 questions and a record.
 
-Keep the type, order and scope of the plan. Ask before you split a lesson, or edit an earlier lesson, the plan or the course home; only links to the new page need no question. A new term goes into the glossary.
+Keep the type, order and scope of the plan. Ask before you split a lesson, or edit an earlier lesson, the plan or the course home; only links to the new page need no question. There is no glossary: explain a new term where it first appears.
 
 ## The main path
 
@@ -33,7 +33,7 @@ Near the opening stands a short **Where this is used**: the first later lesson t
 ## Pictures
 
 - Labels sit on the drawing: at least 14 px, on a plate, inside the view, not overlapping. Solid strokes with a dark halo. A legend only for marks that are too small for a label. A close-up that cuts off a point the text uses keeps a labeled overview beside it.
-- Say the coordinate system and unit of each view. Part two draws the menu’s own glass on the 402 × 874 pt screen, from the top left, x to the right, y toward the bottom. When a new view or scale comes, mark the same point in both. Arrows drawn too long and boosted colors are labeled as display aids.
+- Say the coordinate system and unit of each view. The lessons draw the menu’s own glass on the 402 × 874 pt screen, from the top left, x to the right, y toward the bottom. When a new view or scale comes, mark the same point in both. Arrows drawn too long and boosted colors are labeled as display aids.
 - Points and their labels open the same small popup with name, role and coordinates: click or Enter opens it; Escape, × or a click outside closes it. A dragged point moves in every view, and the numbers follow. The drawing stays still when captions change height.
 - A surface gets a flat view and a 3D view that turns, with presets named by their axes. It opens with the screen’s x axis horizontal, keeps the reader’s view from step to step, and keeps the floor, its direction words and the units in sight. Show where a slice cuts the surface before you show the slice from its side.
 - For moving pixels, draw a straight arrow from each screen pixel to the place it reads, for many pixels, over content whose mirror image looks different.
@@ -41,13 +41,13 @@ Near the opening stands a short **Where this is used**: the first later lesson t
 
 ## Page parts
 
-- One self-contained HTML file that works from `file://`. Part two: `part-two/chapter-NN/lesson-NN-MM-<short-name>.html`. The header links to the course home, the chapter in the plan and the glossary.
-- Light and dark follow the system, with no switch. Every page starts as a copy of the [starter](../../../part-two/starter/starter.html), which has the theme, the colors and the drawing kit.
-- The stepper is the titled carousel from [Lesson 10.47](../../../part-two/chapter-10/lesson-10-47-the-rim-line.html#s1), above the pictures: short clickable titles, **Back**, **Next**, “Step X of Y”, arrow keys. No step that only shows the object: the first step already says something.
+- One self-contained HTML file that works from `file://`. Its path is `lessons/NN-<short-name>.html`, with NN from 01 to 21. The header links to the course home, the plan and the cheatsheet.
+- Light and dark follow the system, with no switch. Every page starts as a copy of the [starter](../../../tools/starter.html), which has the theme, the colors and the drawing kit.
+- The stepper is the titled carousel from [Lesson 2](../../../lessons/02-the-rim-line.html#s1), above the pictures: short clickable titles, **Back**, **Next**, “Step X of Y”, arrow keys. No step that only shows the object: the first step already says something.
 - **Questions:** a plain question as the title, in words the lesson has used, about its main idea in a new case. The lesson’s own picture with a red marker, and the starting values beside it. 2–4 choices, with the right one in varying places. The answer follows the steps of the worked example, draws the reason, and says which step leads to each likely mistake.
 
 ## Lab
 
-Only `B` and `E` touch the lab. A build includes `MenuGlass.h` and calls the learner’s own functions from there. Wire the result into the chapter screen and run the lab’s `./check-lab.sh` in the same session. SwiftUI layout containers, scrollable 402 × 874 pt previews in light, then dark. Build the glass with what the course teaches. `ultraThinMaterial` and `glassEffect` only for a comparison the learner asked for.
+Only `B` and `E` touch the lab. A build includes `MenuGlass.h` and calls the learner’s own functions from there. Give the lesson its own screen in the lab and run the lab’s `./check-lab.sh` in the same session. SwiftUI layout containers, scrollable 402 × 874 pt previews in light, then dark. Build the glass with what the course teaches. `ultraThinMaterial` and `glassEffect` only for a comparison the learner asked for.
 
 When the learner says that a build is finished, first compare it with the answer key at every pixel, also at the soft edge and at settings the lesson did not use. Name what differs. When it matches, move the functions unchanged into `MenuGlass.h`, delete the key, and take “Exercise” out of the file names and the links to them.

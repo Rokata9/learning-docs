@@ -1,7 +1,7 @@
 ---
 name: cheatsheet
-description: Add to or change the Liquid Glass cheatsheets, above all the part-two page cheatsheet/part-two-by-topic.html. Use when the user wants something from a lesson in the cheatsheet, dictates a card step by step, or asks to change the look, order, tooltips or pictures of a card.
-argument-hint: "[lesson and what to add, for example 13.1 step 2]"
+description: Add to or change the Liquid Glass cheatsheet, the page cheatsheet.html. Use when the user wants something from a lesson in the cheatsheet, dictates a card step by step, or asks to change the look, order, tooltips or pictures of a card.
+argument-hint: "[lesson and what to add, for example 10 step 2]"
 ---
 
 # Work on the cheatsheet
@@ -9,7 +9,7 @@ argument-hint: "[lesson and what to add, for example 13.1 step 2]"
 Job: $ARGUMENTS
 
 All paths are inside `liquid-glass/`. The page is
-`cheatsheet/part-two-by-topic.html`. `state/cheatsheet.md` lists its topics and
+`cheatsheet.html`. `state/cheatsheet.md` lists its topics and
 open points. The learner often dictates one step at a time: do that step, no
 more, and wait for the next.
 
@@ -61,7 +61,7 @@ close can share one card, which names both and marks what comes from which.
 
 ## Before you say it is done
 
-1. `node tools/check-lesson.mjs cheatsheet/part-two-by-topic.html --only <topic id>`
+1. `node tools/check-lesson.mjs cheatsheet.html --only <topic id>`
    for the topic you changed. Fix what it reports and look at the pictures.
 2. Try the new tooltips, buttons and dragging once.
 3. Bring `state/cheatsheet.md` up to date.
@@ -70,10 +70,3 @@ close can share one card, which names both and marks what comes from which.
    it only in the chat.
 
 Commit or push only when asked.
-
-## The cheatsheets of the chapters
-
-`cheatsheet/index.html` and one page for each chapter share one style, one script
-and one `SECTIONS` list, copied into each page. A card has the formula in LaTeX,
-each letter named, the lesson’s whole worked step and its picture, known inputs
-in green, and links to the Swift files of the lab. Old versions stay in git.

@@ -1,7 +1,7 @@
 ---
 name: ask-lesson
 description: Answer a question about a Liquid Glass lesson or cheatsheet card, or correct answers to a lesson's exercises. Use when the user asks why, what or where about something in a lesson, a step, a picture, a formula or a tooltip of the course, or says that a part of it is unclear.
-argument-hint: "[lesson and question, for example 12.1 why is the share 0.5]"
+argument-hint: "[lesson and question, for example 8 why is the share 0.5]"
 ---
 
 # Answer a question about a lesson
@@ -10,8 +10,7 @@ Question: $ARGUMENTS
 
 All paths are inside `liquid-glass/`.
 
-1. Find the page: `part-two/chapter-NN/` from 10.46 on, and
-   `part-one/chapter-NN/` before that. Read the section the question is
+1. Find the page: `lessons/NN-<short-name>.html`. Read the section the question is
    about, and the script that draws its picture when the picture matters. Never
    answer from memory of the page. When you cannot open a part, say which, and
    answer from what you have.

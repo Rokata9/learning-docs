@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 11 — Stiffness and damping</title>
+<script>
+/* Theme block of the lesson pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff;
+    --glass:#6b21a8;--d42:#1e40af;--d29:#c2410c;--d21:#be123c;--stiff:#0e7490;--fast:#4d7c0f;--rowHi:#fff7ed}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431;
+    --glass:#d8b4fe;--d42:#93c5fd;--d29:#fb923c;--d21:#fda4af;--stiff:#22d3ee;--fast:#a3e635;--rowHi:#2e2517}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  html.point-dragging{overflow-anchor:none}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1230px;margin:0 auto;padding:0 24px 50px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1230px;margin:0 auto}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+  .crumb{color:var(--muted);font-size:14px}
+  h1{letter-spacing:-.025em;font-size:clamp(25px,3vw,38px);line-height:1.15;margin:22px 0 10px}
+  h2{font-size:21px;margin:34px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:22px 0 6px}
+  p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  a{color:var(--blue)}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:0}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}
+  canvas{display:block;width:100%;border:0;border-radius:8px;background:var(--paper)}
+  .stage{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  .pointStage{touch-action:pan-y}
+  .drawing canvas{height:clamp(270px,25vw,340px)}
+  .tall canvas{height:clamp(400px,33vw,470px)}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:10px 16px;margin:20px 0}
+  .before h2{font-size:15px;border:0;margin:0 0 3px;padding:0}
+  .remember{border:2px solid var(--indigo);border-radius:10px;background:var(--paper);padding:12px 20px;margin:14px 0 8px}
+  .remember p{font-size:20px;margin:6px 0}
+  .before ul{margin:4px 0;padding-left:20px}.before li{font-size:14.5px;margin:3px 0}
+  #tip{position:fixed;z-index:60;width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip.open{display:block}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip p{font-size:13.5px;margin:6px 0}
+  #tip .numbers b{color:var(--tipHi)}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .ptdot{position:absolute;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #111827;cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{width:17px;height:17px;cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.xs{width:9px;height:9px;border-color:#111827}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+  .ptlab{position:absolute;z-index:4;transform:translate(-50%,-50%);white-space:nowrap;font:600 14px/1.25 system-ui,sans-serif;min-width:24px;
+    padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}
+  table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  table.cmp td{font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  table.cmp td{white-space:nowrap}table.cmp th{white-space:nowrap}
+  .tableWrap{overflow-x:auto;max-width:100%}
+  pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink)}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:56px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}
+  .btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+  .btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:14px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}
+  details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+  .navfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}
+  .small{font-size:14px;color:var(--cap)}[hidden]{display:none!important}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,32px);align-items:start}
+  .pair>*{min-width:0}
+  .panel{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:14px 16px}
+  .panel h3{margin:0 0 8px;font-size:19px;line-height:1.3}
+  .panel p:first-child{margin-top:0}
+  .numbers{margin:10px 0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .numbers div{padding:2px 0;overflow-wrap:anywhere}
+  .numbers b{display:inline-block;font:650 13px/1.4 system-ui;color:var(--cap);margin-right:6px;min-width:9.5em}
+  .numbers .g{color:var(--glass)}.numbers .s42{color:var(--d42)}.numbers .s29{color:var(--d29)}.numbers .s21{color:var(--d21)}.numbers .st{color:var(--stiff)}.numbers .fa{color:var(--fast)}
+  .info{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;padding:0;border:1px solid var(--blue);border-radius:50%;background:var(--tint);color:var(--blue);font:650 13px system-ui;cursor:pointer;vertical-align:middle}
+  .result{border-left:3px solid var(--indigo);padding:6px 10px;background:var(--tint);margin:10px 0 0}
+  .readout{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);margin:6px 0;font-variant-numeric:tabular-nums}
+  .rangeLabel{display:flex;justify-content:space-between;font-weight:650;gap:6px;margin:12px 0 2px}
+  .rangeBox{padding:6px 12px 8px;background:var(--soft);border:1px solid var(--line);border-radius:8px}
+  .rangeBox .rangeLabel{margin-top:2px}
+  input[type=range]{width:100%;margin:0;accent-color:var(--blue)}
+  .rangeEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--cap)}
+  .kl{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:3px;margin:0 4px 0 2px}
+  .kl.g{background:var(--glass)}.kl.s42{background:var(--d42)}.kl.s29{background:var(--d29)}.kl.s21{background:var(--d21)}.kl.st{background:var(--stiff)}.kl.fa{background:var(--fast)}
+  .kl.dash{background:repeating-linear-gradient(90deg,var(--fast) 0 5px,transparent 5px 8px)}
+  .choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .verdict{font-weight:650;margin:8px 0 0}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .exq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin:12px 0 26px}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .twoRanges{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
+  label.check{display:inline-flex;gap:7px;align-items:center;font-size:14.5px;cursor:pointer}
+  button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media(max-width:860px){.pair,.exq,.twoRanges{grid-template-columns:minmax(0,1fr)}.wrap{max-width:640px}}
+  @media(max-width:520px){.wrap{padding-inline:12px}.stepCard{padding:6px;min-height:54px}.numbers b{min-width:0;display:block}.panel{padding:11px}.btn{padding-inline:9px}}
+</style></head><body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../liquid-glass-course.html">Course home</a>
+  <a href="../plan.md">Plan</a>
+  <a href="../cheatsheet.html">Cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 11 — Stiffness and damping</h1>
+<p class="lead">The spring that moves the glass has two numbers. This is all you need to remember:</p>
+<div class="remember">
+  <p><b>Stiffness pulls.</b> More stiffness: the glass is faster.</p>
+  <p><b>Damping slows down.</b> Too little damping: the glass goes too far and comes back.</p>
+</div>
+
+<h2>See it</h2>
+<p>Choose a spring and press Play. Gray is Safari’s menu, so you can compare.</p>
+<div class="ctl" role="group" aria-label="Choose a spring">
+  <button class="btn" type="button" data-spring="safari">Safari’s menu</button>
+  <button class="btn" type="button" data-spring="less">Less damping</button>
+  <button class="btn" type="button" data-spring="stiff">More stiffness</button>
+  <button class="btn" type="button" data-spring="both">More of both</button>
+  <button class="btn" id="play" type="button">▶ Play at 1/10 speed</button>
+</div>
+<p class="result" id="says" aria-live="polite" style="margin-bottom:12px"></p>
+<div class="pair">
+  <figure>
+    <div class="stage drawing pointStage" id="map"><canvas role="img" aria-label="The glass at the chosen moment, and the edge of the open menu"></canvas></div>
+    <figcaption>Purple: the glass. Gray dashes: the open menu, where the glass should stop.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage drawing pointStage" id="graph"><canvas role="img" aria-label="How far the glass has come, against time"></canvas></div>
+    <figcaption>How far the glass has come: 0 is the button, 1 is the open menu. Above 1, it has gone too far. Purple: your spring. Gray: Safari’s menu. Drag <b>F</b> to choose a moment.</figcaption>
+  </figure>
+</div>
+
+<h2>In code</h2>
+<pre class="code" id="swift"></pre>
+<p>To change the motion, change these two numbers. We chose 441 and 35.7 because the glass then moves like in the recording of Safari’s menu. They are not Apple’s numbers.</p>
+<p><b>Next.</b> Lesson 12 adds a second, stiffer spring. It makes the glass rise a little on its way, as in Safari.</p>
+
+<div class="navfoot"><a href="10-a-spring-in-seconds.html">← Lesson 10 · A spring in seconds</a><a href="../plan.md">Next · Lesson 12 · A quick spring ahead of a slow one →</a></div>
+</main>
+<div id="tip" role="dialog" aria-label="Details"><button class="tclose" id="tipClose" type="button" aria-label="Close details">×</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const KN=x=>`<span class="kn">${x}</span>`;
+const DARKC={'#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848','#cbd5e1':'#44516a','#94a3b8':'#6f7d92','#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc',
+  'rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)',
+  '#f3e8ff':'#33264d','#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)',
+  '#1e40af':'#93c5fd','#be123c':'#fda4af','#dc2626':'#f87171','#d97706':'#fbbf24','#c2410c':'#fb923c','#0e7490':'#22d3ee','#4d7c0f':'#a3e635',
+  'rgba(16,185,129,0.14)':'rgba(52,211,153,0.15)','#047857':'#34d399','rgba(100,116,139,0.10)':'rgba(148,163,184,0.10)'};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const C=c=>isDark()?(DARKC[c]||c):c;
+const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+
+/* ---------- tooltips and point popups (lesson kit) ---------- */
+const tip=$('tip');
+let tipOwner;
+function openTip(button,title,content){
+  $('tipBody').replaceChildren(content);
+  tip.setAttribute('aria-label',title);
+  tipOwner?.setAttribute('aria-expanded','false');
+  tipOwner=button;
+  button.setAttribute('aria-expanded','true');
+  tip.classList.add('open');
+  const rect=button.getBoundingClientRect();
+  tip.style.left=`${clamp(rect.left,8,innerWidth-tip.offsetWidth-8)}px`;
+  tip.style.top=`${rect.bottom+10+tip.offsetHeight<=innerHeight?rect.bottom+10:Math.max(8,rect.top-tip.offsetHeight-10)}px`;
+}
+function closeTip(restoreFocus=false){
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded','false');
+  if(restoreFocus)tipOwner?.focus({preventScroll:true});
+  tipOwner=undefined;
+}
+$('tipClose').onclick=()=>closeTip(true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tipOwner)closeTip(true)});
+document.addEventListener('click',e=>{if(!e.target.closest('#tip, .ptdot, .ptlab, .info'))closeTip()});
+window.addEventListener('resize',()=>closeTip());
+document.addEventListener('click',e=>{
+  const button=e.target.closest('.info');
+  if(!button)return;
+  if(button===tipOwner){closeTip();return}
+  openTip(button,button.getAttribute('aria-label'),button.nextElementSibling.content.cloneNode(true));
+});
+
+function canvasBackground(canvas){
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=C('#ffffff');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return ctx;
+}
+function keepCanvasInPlace(canvas,draw){
+  const top=canvas.getBoundingClientRect().top;
+  draw();
+  const shift=canvas.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>=.5)window.scrollBy({top:shift,behavior:'instant'});
+}
+function mark(stage,key,xy,details,fill,offset=[0,-23],move,nudge){
+  stage.points??=new Map();
+  let controls=stage.points.get(key);
+  if(!controls){
+    const dotButton=document.createElement('button');
+    const label=document.createElement('button');
+    let suppressDragClick=false;
+    for(const button of [dotButton,label]){
+      button.type='button';
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','dialog');
+      const open=event=>{
+        if(button===dotButton&&event?.detail&&suppressDragClick)return;
+        const box=document.createElement('div');box.textContent=controls.details.join(' · ');
+        openTip(button,'Point '+controls.details[0],box);
+      };
+      button.onclick=open;
+      button.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();open()});
+      stage.append(button);
+    }
+    label.className='ptlab';
+    label.textContent=key;
+    controls={dotButton,label,details,move};
+    stage.points.set(key,controls);
+    dotButton.addEventListener('pointerdown',start=>{
+      if(!start.isPrimary||start.button!==0||!controls.move)return;
+      start.preventDefault();
+      dotButton.focus({preventScroll:true});
+      suppressDragClick=false;
+      const canvas=stage.querySelector('canvas');
+      const dragEvents=new AbortController();
+      const options={signal:dragEvents.signal};
+      let moved=false,pendingFrame=0,latestMove;
+      const drawMove=()=>{
+        pendingFrame=0;const event=latestMove;latestMove=undefined;
+        closeTip();controls.move(...canvasPoint(canvas,event));
+      };
+      try{dotButton.setPointerCapture(start.pointerId)}catch{}
+      dotButton.addEventListener('pointermove',event=>{
+        if(event.pointerId!==start.pointerId)return;
+        if(!moved){
+          if(Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3)return;
+          moved=true;document.documentElement.classList.add('point-dragging');
+        }
+        latestMove=event;
+        if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>keepCanvasInPlace(canvas,drawMove));
+      },options);
+      const end=event=>{
+        if(event.pointerId!==start.pointerId)return;
+        dragEvents.abort();
+        if(pendingFrame)cancelAnimationFrame(pendingFrame);
+        if(moved){
+          suppressDragClick=true;
+          keepCanvasInPlace(canvas,()=>{if(latestMove)drawMove()});
+          document.documentElement.classList.remove('point-dragging');
+        }
+      };
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])dotButton.addEventListener(type,end,options);
+    });
+    dotButton.addEventListener('keydown',e=>{
+      const by={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+      if(!by||!controls.nudge)return;
+      e.preventDefault();controls.nudge(...by);
+      requestAnimationFrame(()=>stage.points.get(key)?.dotButton.focus({preventScroll:true}));
+    });
+  }
+  Object.assign(controls,{details,move,nudge});
+  controls.used=true;
+  const {dotButton,label}=controls;
+  dotButton.className=move?'ptdot drag':'ptdot xs';
+  const cv=stage.querySelector('canvas');
+  const [x,y]=xy;
+  const left=`${100*x/cv.width}%`,top=`${100*y/cv.height}%`;
+  dotButton.style.left=left;dotButton.style.top=top;dotButton.style.background=fill;
+  label.style.left=`clamp(17px, calc(${left} + ${offset[0]}px), calc(100% - 17px))`;
+  label.style.top=`clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  label.style.color=fill;label.style.borderColor=fill;
+  for(const button of [dotButton,label]){button.hidden=false;button.setAttribute('aria-label',details.join(', '))}
+}
+function beginPoints(stage){stage.points?.forEach(p=>p.used=false)}
+function endPoints(stage){stage.points?.forEach(p=>{if(!p.used)p.dotButton.hidden=p.label.hidden=true})}
+const canvasPoint=(canvas,e)=>{
+  const box=canvas.getBoundingClientRect();
+  return [(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height];
+};
+
+/* ---------- numbers ---------- */
+/* rnd: round half away from 0 at d decimals; fx: the same, written with a real minus sign */
+const rnd=(v,d)=>{const m=10**d;return Math.sign(v)*Math.round(Math.abs(v)*m+1e-7)/m};
+const fx=(v,d)=>{const r=rnd(v,d);return (Object.is(r,-0)||r===0?0:r).toFixed(d).replace('-','−')};
+const n=(v,d=4)=>String(Number(v.toFixed(d))).replace('-','−');
+/* num: the shortest exact form when the value has at most d decimals, else d decimals */
+const isExact=(v,d)=>Math.abs(v-rnd(v,d))<1e-9;
+const num=(v,d)=>isExact(v,d)?n(v,d):fx(v,d);
+const eq=(v,d)=>isExact(v,d)?'=':'≈';
+const point=(x,y)=>({x,y});
+const coord=p=>'('+fx(p.x,2)+', '+fx(p.y,2)+')';
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=(end,f)=>{const t=clamp(f/end,0,1);return t*t*(3-2*t)};
+
+/* ---------- the glass of Lesson 9 ---------- */
+const B=point(342.3,809.6),M=point(238.8,742.6);
+const buttonRadius=25,menuHalf=point(130.5,94),menuRadius=36;
+const blendEnd=.08,circleEnd=.22,cornerEnd=.30,blendMax=12;
+const TRIP=Math.hypot(B.x-M.x,B.y-M.y), TRIP2=rnd(TRIP,2);
+const ink={glass:'#6b21a8',d42:'#1e40af',d29:'#c2410c',d21:'#be123c',stiff:'#0e7490',fast:'#4d7c0f',probe:'#d97706',quiet:'#64748b',red:'#dc2626',travel:'#1e40af'};
+function frameAt(f){
+  const center=point(mix(B.x,M.x,f),mix(B.y,M.y,f));
+  const w=mix(buttonRadius,menuHalf.x,f),h=mix(buttonRadius,menuHalf.y,f);
+  const short=Math.min(w,h),cornerShare=ease(cornerEnd,f),circleShare=1-ease(circleEnd,f);
+  const proposed=mix(short,menuRadius,cornerShare);
+  return {f,center,w,h,r:Math.min(proposed,short),drop:buttonRadius*circleShare,k:blendMax*ease(blendEnd,f)};
+}
+function bodyReading(P,g){
+  const qx=Math.abs(P.x-g.center.x)-(g.w-g.r),qy=Math.abs(P.y-g.center.y)-(g.h-g.r);
+  return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-g.r;
+}
+function joined(P,g){
+  const a=bodyReading(P,g);
+  if(g.drop===0)return a;
+  const b=Math.hypot(P.x-B.x,P.y-B.y)-g.drop,plain=Math.min(a,b),gap=Math.abs(a-b);
+  const remaining=Math.max(0,g.k-gap);
+  return plain-(g.k>0?remaining*remaining/(4*g.k):0);
+}
+function zeroOnRay(g,angle){
+  let inside=0,outside=405;const dx=Math.cos(angle),dy=Math.sin(angle);
+  for(let i=0;i<30;i++){const m=(inside+outside)/2;if(joined(point(B.x+m*dx,B.y+m*dy),g)<=0)inside=m;else outside=m}
+  return point(B.x+dx*inside,B.y+dy*inside);
+}
+const outlines=new Map();
+function contour(g){
+  const key=g.f.toFixed(9);
+  if(!outlines.has(key)){
+    if(outlines.size>=80)outlines.delete(outlines.keys().next().value);
+    outlines.set(key,Array.from({length:720},(_,i)=>zeroOnRay(g,i*2*Math.PI/720)));
+  }
+  return outlines.get(key);
+}
+/* the lower part of the screen, with room for a glass that has passed the menu */
+const crop={left:50,right:392,top:598,bottom:862};
+
+/* ---------- the spring of Lesson 10, run for 1.2 s ---------- */
+const DT=1/960,RUN=1152;
+function spring(k,c){
+  let x=0,v=0;const run=[{i:0,t:0,x,v}];
+  for(let i=1;i<=RUN;i++){v+=(k*(1-x)-c*v)*DT;x+=v*DT;run.push({i,t:i*DT,x,v})}
+  const peak=run.reduce((a,b)=>b.x>a.x?b:a);
+  return {run,sq:Math.sqrt(k),peak,osPt:(peak.x-1)*TRIP};   /* osPt: how many pt too far */
+}
+const SAFARI=spring(441,35.7);
+/* ---------- drawing kit (Lesson 10, with charts that share one canvas) ---------- */
+const hit=(r,q,m=0)=>r.x0<q.x1+m&&r.x1>q.x0-m&&r.y0<q.y1+m&&r.y1>q.y0-m;
+const near=(p,r,m)=>p[0]>r.x0-m&&p[0]<r.x1+m&&p[1]>r.y0-m&&p[1]<r.y1+m;
+function sized(id){
+  const stage=$(id),canvas=stage.querySelector('canvas'),box=canvas.getBoundingClientRect();
+  const width=Math.max(1,Math.round(box.width)),height=Math.max(1,Math.round(box.height));
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  const ctx=canvasBackground(canvas);
+  beginPoints(stage);
+  return {stage,canvas,ctx,width,height,pins:[],rects:[],avoid:[]};
+}
+function stroke(ctx,path,color,w=2.2,dash=[]){
+  ctx.save();ctx.setLineDash(dash);ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.lineWidth=w+1.6;ctx.stroke(path);
+  ctx.strokeStyle=C(color);ctx.lineWidth=w;ctx.stroke(path);ctx.restore();
+}
+function dot(v,x,y,r,color,ring=false){
+  const ctx=v.ctx;ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+  if(ring){ctx.lineWidth=3.2;ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=C(color);ctx.stroke()}
+  else{ctx.fillStyle=C(color);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.stroke()}
+  ctx.restore();v.avoid.push([x,y]);
+}
+function text(v,s,x,y,color='#475569',align='left',weight=600){
+  const ctx=v.ctx;ctx.save();ctx.font=weight+' 14px '+FT;ctx.fillStyle=C(color);ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y);
+  const w=ctx.measureText(s).width,x0=align==='left'?x:align==='right'?x-w:x-w/2;
+  v.rects.push({x0,y0:y-9,x1:x0+w,y1:y+9});ctx.restore();
+}
+/* fit: the full text when it fits in max px, else the short form */
+function fit(v,full,short,max){return short&&plateW(v,full)>max?short:full}
+function plateW(v,s){v.ctx.save();v.ctx.font='600 14px '+FT;const w=Math.ceil(v.ctx.measureText(s).width)+14;v.ctx.restore();return w}
+/* plate: a label in a box near an anchor, at the first free place */
+function plate(v,s,ax,ay,color,prefer=[0,-20],opt={}){
+  const ctx=v.ctx;ctx.save();ctx.font='600 14px '+FT;
+  const w=Math.ceil(ctx.measureText(s).width)+14,h=23;
+  const tries=[prefer,[0,-22],[0,22],[w/2+12,0],[-w/2-12,0],[w/2+10,-20],[-w/2-10,-20],[w/2+10,20],[-w/2-10,20],[0,-46],[0,46],[w/2+12,-44],[-w/2-12,-44],[w/2+12,44],[-w/2-12,44],[0,-70],[0,70],[w/2+12,-70],[-w/2-12,-70],[w/2+40,-96],[0,-100]];
+  let best,low=Infinity;
+  const top=opt.top??3,bottom=opt.bottom??v.height-3,left=opt.left??3,right=opt.right??v.width-3;
+  for(const [dx,dy] of tries){
+    const cx=clamp(ax+dx,left+w/2,right-w/2),cy=clamp(ay+dy,top+h/2,bottom-h/2);
+    const r={x0:cx-w/2,y0:cy-h/2,x1:cx+w/2,y1:cy+h/2};
+    let s2=0;
+    for(const q of v.rects)if(hit(r,q,2))s2+=1000;
+    for(const p of v.pins)if(near(p.xy,r,10))s2+=700;
+    for(const p of v.avoid)if(near(p,r,3))s2+=120;
+    s2+=Math.hypot(cx-(ax+prefer[0]),cy-(ay+prefer[1]))*.3;
+    if(s2<low){low=s2;best=r}
+  }
+  v.rects.push(best);
+  const cx=(best.x0+best.x1)/2,cy=(best.y0+best.y1)/2;
+  if(opt.leader!==false&&Math.hypot(cx-ax,cy-ay)>h){
+    const ex=clamp(ax,best.x0,best.x1),ey=clamp(ay,best.y0,best.y1);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ex,ey);ctx.lineWidth=1;ctx.strokeStyle=C(color);ctx.stroke();
+  }
+  ctx.beginPath();ctx.roundRect(best.x0,best.y0,w,h,5);ctx.fillStyle=C('rgba(255,255,255,0.94)');ctx.fill();
+  ctx.lineWidth=1.3;ctx.strokeStyle=C(color);ctx.stroke();
+  ctx.fillStyle=C(opt.ink??color);ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(s,cx,cy+.5);
+  ctx.restore();return best;
+}
+/* pin: a lettered point with a popup; opts.ax picks the chart it belongs to */
+function pin(v,key,p,role,color,opts={}){
+  const ax=opts.ax??v;
+  v.pins.push({key,p,role,color,...opts,xy:ax.xy(p),where:opts.where??(ax.describe?ax.describe(p):'')});
+}
+function finish(v){
+  const ctx=v.ctx;
+  v.pins.forEach(o=>{
+    const {key,role,color,move,nudge,prefer=[0,-23],xy,where}=o;
+    ctx.save();ctx.font='600 14px system-ui,sans-serif';const w=ctx.measureText(key).width+16,h=24;ctx.restore();
+    const [x,y]=xy;
+    const tries=o.fixed?[o.fixed]:[prefer,[0,-24],[22,-17],[-23,-17],[22,16],[-24,16],[0,26],[30,0],[-30,0],[45,-28],[-44,30],[0,48],[0,-48],[40,-44],[-40,-44],[60,0],[0,-72],[70,-60],[-70,-60],[0,72],[60,40],[-60,40],[90,0],[-90,0],[90,50],[-90,50]];
+    let chosen,low=Infinity;
+    for(const [dx,dy] of tries){
+      const lx=clamp(x+dx,w/2+2,v.width-w/2-2),ly=clamp(y+dy,h/2+2,v.height-h/2-2);
+      const r={x0:lx-w/2,y0:ly-h/2,x1:lx+w/2,y1:ly+h/2};
+      let s=0;
+      for(const q of v.rects)if(q.own!==key&&hit(r,q,2))s+=1000;
+      for(const q of v.pins)if(q!==o&&near(q.xy,r,9))s+=800;
+      if(near(xy,r,7))s+=800;
+      s+=Math.hypot(dx-prefer[0],dy-prefer[1])*.25;
+      if(s<low){low=s;chosen={lx,ly,r}}
+    }
+    if(!o.fixed)v.rects.push(chosen.r);
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(chosen.lx,chosen.ly);ctx.lineWidth=1;ctx.strokeStyle=C(color);ctx.stroke();
+    const ax=o.ax??v;
+    mark(v.stage,key,xy,[key,role,where],C(color),[chosen.lx-x,chosen.ly-y],
+      move?(px,py)=>move(ax.world(px,py)):undefined,nudge);
+    v.stage.points.get(key).dotButton.style.zIndex=move?'7':'5';
+  });
+  endPoints(v.stage);
+}
+
+/* ---------- the screen map of Lesson 9 ---------- */
+function mapView(id){
+  const v=sized(id),{ctx,width,height}=v,b=crop;
+  const scale=Math.min((width-38)/(b.right-b.left),(height-70)/(b.bottom-b.top));
+  const ox=width/2-(b.left+b.right)*scale/2,oy=height/2+13-(b.top+b.bottom)*scale/2;
+  v.xy=p=>[ox+p.x*scale,oy+p.y*scale];v.world=(x,y)=>point((x-ox)/scale,(y-oy)/scale);v.scale=scale;
+  v.describe=p=>coord(p)+' screen pt';
+  const spacing=[5,10,20,50,100].find(s=>s*scale>=32)??100;
+  ctx.lineWidth=1;ctx.strokeStyle=C('#e2e8f0');ctx.beginPath();
+  const o=v.world(0,36);
+  for(let x=Math.ceil(o.x/spacing)*spacing;v.xy(point(x,0))[0]<width;x+=spacing){const px=v.xy(point(x,0))[0];ctx.moveTo(px,36);ctx.lineTo(px,height)}
+  for(let y=Math.ceil(o.y/spacing)*spacing;v.xy(point(0,y))[1]<height;y+=spacing){const py=v.xy(point(0,y))[1];ctx.moveTo(0,py);ctx.lineTo(width,py)}
+  ctx.stroke();
+  const unit=spacing*scale;
+  ctx.strokeStyle=C('#475569');ctx.beginPath();ctx.moveTo(width-12-unit,13);ctx.lineTo(width-12-unit,20);ctx.lineTo(width-12,20);ctx.lineTo(width-12,13);ctx.stroke();
+  text(v,n(spacing)+' pt',width-19-unit,20,'#475569','right');
+  return v;
+}
+function glassPath(v,g){
+  const path=new Path2D();
+  if(g.drop===0){const tl=point(g.center.x-g.w,g.center.y-g.h);path.roundRect(...v.xy(tl),2*g.w*v.scale,2*g.h*v.scale,g.r*v.scale);return path}
+  contour(g).forEach((p,i)=>{const q=v.xy(p);if(i===0)path.moveTo(...q);else path.lineTo(...q)});
+  path.closePath();return path;
+}
+function drawMap(id,f){
+  const v=mapView(id),{ctx}=v;
+  const menu=frameAt(1);
+  ctx.save();ctx.beginPath();ctx.rect(0,34,v.width,v.height-34);ctx.clip();
+  stroke(ctx,glassPath(v,menu),ink.quiet,1.6,[5,5]);
+  const g=frameAt(f),gp=glassPath(v,g);
+  ctx.fillStyle=C('rgba(233,213,255,0.62)');ctx.fill(gp);stroke(ctx,gp,ink.glass,2.4);
+  ctx.restore();
+  const [x0,y0]=v.xy(point(g.center.x-g.w,g.center.y-g.h)),[x1,y1]=v.xy(point(g.center.x+g.w,g.center.y+g.h));
+  if(x0<0||y0<34||x1>v.width||y1>v.height)plate(v,'Part of the glass is outside this view',v.width/2,v.height-16,'#475569',[0,0],{leader:false});
+  finish(v);
+  return v;
+}
+
+/* ---------- charts: one or two in a canvas ---------- */
+function ticks(a,b,step){const out=[];for(let i=Math.ceil(a/step-1e-9);i*step<=b+1e-9;i++)out.push(rnd(i*step,6));return out}
+/* axes: a chart inside box {x0,y0,x1,y1} of view v */
+function axes(v,box,o){
+  const {ctx}=v;
+  const L=box.x0+(o.left??54),R=box.x1-(o.right??16),T=box.y0+(o.top??38),Bt=box.y1-(o.bottom??50);
+  const W=R-L,H=Bt-T;
+  const X=t=>L+(t-o.t0)/(o.t1-o.t0)*W,Y=y=>T+(o.y1-y)/(o.y1-o.y0)*H;
+  const a={X,Y,xy:p=>[X(p.x),Y(p.y)],world:(px,py)=>point(o.t0+(px-L)/W*(o.t1-o.t0),o.y1-(py-T)/H*(o.y1-o.y0)),plot:{L,T,W,H},describe:o.describe,o};
+  ctx.lineWidth=1;ctx.strokeStyle=C('#e2e8f0');ctx.beginPath();
+  for(const t of ticks(o.t0,o.t1,o.tStep)){ctx.moveTo(X(t),T);ctx.lineTo(X(t),T+H)}
+  for(const y of ticks(o.y0,o.y1,o.yStep)){ctx.moveTo(L,Y(y));ctx.lineTo(L+W,Y(y))}
+  ctx.stroke();
+  ctx.strokeStyle=C('#64748b');ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,T+H);ctx.lineTo(L+W,T+H);ctx.stroke();
+  for(const t of ticks(o.t0,o.t1,o.tLabel??o.tStep)){
+    const s=o.tFmt(t);ctx.save();ctx.font='500 14px '+FT;const w=ctx.measureText(s).width;ctx.restore();
+    const r={x0:X(t)-w/2,y0:T+H+6,x1:X(t)+w/2,y1:T+H+24};
+    if(r.x0<box.x0+2||r.x1>box.x1-2||v.rects.some(q=>hit(r,q,4)))continue;
+    text(v,s,X(t),T+H+15,'#475569','center',500);
+  }
+  for(const y of ticks(o.y0,o.y1,o.yLabel??o.yStep)){
+    const s=o.yFmt(y);ctx.save();ctx.font='500 14px '+FT;const w=ctx.measureText(s).width;ctx.restore();
+    if(v.rects.some(q=>hit({x0:L-7-w,y0:Y(y)-9,x1:L-7,y1:Y(y)+9},q,2)))continue;
+    text(v,s,L-7,Y(y),'#475569','right',500);
+  }
+  text(v,fit(v,o.tName,o.tShort,W),L+W/2,T+H+36,'#334155','center');
+  text(v,fit(v,o.yName,o.yShort,box.x1-box.x0-16),box.x0+8,box.y0+17,'#334155','left');
+  v.rects.push({x0:box.x0,y0:box.y0,x1:L-2,y1:box.y1,gutter:true},{x0:box.x0,y0:T+H+3,x1:box.x1,y1:box.y1,gutter:true});
+  return a;
+}
+function chart(id,o){const v=sized(id);Object.assign(v,axes(v,{x0:0,y0:0,x1:v.width,y1:v.height},o));return v}
+function clipPlot(v,a){const {L,T,W,H}=a.plot;v.ctx.save();v.ctx.beginPath();v.ctx.rect(L+1,T-6,W+4,H+6);v.ctx.clip()}
+function line(v,pts,color,w=2.2,dash=[]){
+  const p=new Path2D();pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));stroke(v.ctx,p,color,w,dash);
+}
+/* where a run's time step sits on a chart: seconds, or time scales (seconds × √stiffness) */
+const tOf=(sp,s,scaled)=>scaled?s.t*sp.sq:s.t;
+/* fChart: f against time for one or more springs.
+   o: {t1, y0, y1, scaled, band, curves:[{sp,color,w,dash}], cursor} */
+function fChart(v,box,o){
+  const scaled=!!o.scaled;
+  const t0=o.t0??0;
+  const a=axes(v,box,{t0,t1:o.t1,y0:o.y0??0,y1:o.y1??1.1,tStep:o.tStep??(scaled?1:0.05),tLabel:o.tLabel??(scaled?1:0.1),yStep:o.yStep??0.2,yLabel:o.yLabel??0.2,
+    left:o.left,right:o.right,top:o.top,bottom:o.bottom,
+    tFmt:t=>n(t,2),yFmt:y=>n(y,2),
+    tName:scaled?'time in time scales: seconds × √stiffness':'time since the glass started to move (s)',tShort:scaled?'time scales':'time (s)',
+    yName:o.yName??'f · share of the trip',
+    describe:p=>(scaled?fx(p.x,2)+' time scales':'t = '+fx(p.x,4)+' s')+' · f ≈ '+fx(p.y,4)});
+  const {X,Y}=a,ctx=v.ctx;
+  clipPlot(v,a);
+  if(o.band){ctx.fillStyle=C('rgba(16,185,129,0.14)');ctx.fillRect(a.plot.L,Y(1.02),a.plot.W,Y(0.98)-Y(1.02))}
+  const target=new Path2D();target.moveTo(X(t0),Y(1));target.lineTo(X(o.t1),Y(1));
+  ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle=C('#94a3b8');ctx.lineWidth=1.3;ctx.stroke(target);ctx.restore();
+  if(o.cursor!=null){const c=new Path2D();c.moveTo(X(o.cursor),a.plot.T);c.lineTo(X(o.cursor),a.plot.T+a.plot.H);
+    ctx.save();ctx.setLineDash([3,4]);ctx.strokeStyle=C('#475569');ctx.lineWidth=1.4;ctx.stroke(c);ctx.restore()}
+  for(const cv of o.curves||[]){
+    const pts=[];
+    for(const s of cv.sp.run){const t=tOf(cv.sp,s,scaled);if(t>o.t1+1e-9)break;pts.push([X(t),Y(clamp(s.x,(o.y0??0)-0.5,(o.y1??1.1)+0.5))])}
+    line(v,pts,cv.color,cv.w??2.4,cv.dash??[]);
+  }
+  ctx.restore();
+  if(o.menuLabel!==false&&1>=(o.y0??0)&&1<=(o.y1??1.1))text(v,'1 · menu',a.plot.L+6,Y(1)+12,'#64748b','left',500);
+  return a;
+}
+/* ---------- the lesson ---------- */
+const SPRINGS={
+  safari:{sp:SAFARI,says:'Stiffness 441, damping 35.7. The glass stops at the open menu.'},
+  less:{sp:spring(441,21),says:'Stiffness 441, damping 21. The glass goes about 20 pt too far, then comes back.'},
+  stiff:{sp:spring(1764,35.7),says:'Stiffness 1764, damping 35.7. Much faster, but the glass goes about 28 pt too far: a stronger pull needs more damping.'},
+  both:{sp:spring(1764,71.4),says:'Stiffness 1764, damping 71.4. Twice as fast as Safari’s menu, and the glass stops at the open menu.'}};
+const LAST=54;   /* frames at 120 Hz: 0.45 s */
+const view={key:'less',frame:21};
+let playId=0,playStart=0,playFrom=0;
+function draw(){
+  const {sp,says}=SPRINGS[view.key],t=view.frame/120,f=sp.run[view.frame*8].x;
+  drawMap('map',f);
+  const v=sized('graph'),same=sp===SAFARI;
+  const a=fChart(v,{x0:0,y0:0,x1:v.width,y1:v.height},{t1:0.45,y1:1.3,cursor:t,yName:'how far the glass has come',
+    curves:[{sp:SAFARI,color:'#94a3b8',w:2.4}].concat(same?[]:[{sp,color:ink.glass,w:2.8}])});
+  Object.assign(v,a);
+  if(same)fChartLine(v,a,sp);
+  const move=j=>{stop();view.frame=clamp(j,0,LAST);draw()};
+  pin(v,'F',point(t,f),'the moment shown on the left',ink.probe,{move:p=>move(Math.round(p.x*120)),nudge:(dx,dy)=>move(view.frame+(dx||-dy)),prefer:[-24,-24]});
+  if(sp.osPt>1){dot(v,a.X(sp.peak.t),a.Y(sp.peak.x),4.5,ink.glass);plate(v,'about '+fx(sp.osPt,0)+' pt too far',a.X(sp.peak.t),a.Y(sp.peak.x),ink.glass,[96,-14])}
+  finish(v);
+  $('says').textContent=says;
+  document.querySelectorAll('[data-spring]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.spring===view.key)));
+}
+/* Safari’s own curve in purple, when it is the chosen spring */
+function fChartLine(v,a,sp){clipPlot(v,a);line(v,sp.run.filter(s=>s.t<=0.45+1e-9).map(s=>[a.X(s.t),a.Y(s.x)]),ink.glass,2.8);v.ctx.restore()}
+function stop(){if(playId)cancelAnimationFrame(playId);playId=0;$('play').textContent='▶ Play at 1/10 speed'}
+function tick(now){
+  const j=Math.min(LAST,Math.floor((playFrom+(now-playStart)/10000)*120+1e-9));
+  if(j!==view.frame){view.frame=j;draw()}
+  if(j>=LAST){stop();return}
+  playId=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+  if(playId){stop();return}
+  if(view.frame>=LAST)view.frame=0;
+  $('play').textContent='❚❚ Pause';playFrom=view.frame/120;playStart=performance.now();draw();playId=requestAnimationFrame(tick);
+};
+document.querySelectorAll('[data-spring]').forEach(b=>b.onclick=()=>{
+  stop();view.key=b.dataset.spring;const sp=SPRINGS[view.key].sp;
+  view.frame=clamp(Math.round(sp.peak.t*120),0,LAST);draw();
+});
+$('swift').textContent='var travel = GlassSpring(value: 0, target: 1, stiffness: 441, damping: 35.7)';
+window.onThemeChange=draw;
+let resizeTimer=0;
+window.addEventListener('resize',()=>{cancelAnimationFrame(resizeTimer);resizeTimer=requestAnimationFrame(draw)});
+draw();
+</script></body></html>

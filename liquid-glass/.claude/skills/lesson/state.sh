@@ -16,18 +16,17 @@ echo "Last commits:"
 git log -5 --format='%h %ad %s' --date=short
 
 echo
-echo "Part-two lessons that have a page:"
-find part-two -name 'lesson-*.html' | sort | sed 's/^/  /'
+echo "Lessons that have a page:"
+find lessons -name '[0-9][0-9]-*.html' | sort | sed 's/^/  /'
 echo
 made=0; total=0; next=
-# the plan lists each lesson as **13.3 — Title.**
+# the plan lists each lesson as 12. **Title.**
 while read -r number title; do
   total=$((total + 1))
-  file=$(printf '%02d-%02d' "${number%.*}" "${number#*.}")
-  if ls part-two/chapter-*/lesson-"$file"-*.html > /dev/null 2>&1; then made=$((made + 1))
-  elif [ -z "$next" ]; then next="$number $title"; fi
+  if ls lessons/"$(printf '%02d' "$number")"-*.html > /dev/null 2>&1; then made=$((made + 1))
+  elif [ -z "$next" ]; then next="Lesson $number — $title"; fi
 done <<EOF
-$(grep -oE '^[0-9]+\. \*\*[0-9]+\.[0-9]+ — [^*]*' plan.md | sed -E 's/^[0-9]+\. \*\*//')
+$(grep -oE '^[0-9]+\. \*\*[^*]*' plan.md | sed -E 's/^([0-9]+)\. \*\*/\1 /')
 EOF
-echo "Part two: $made of $total lessons made. Next: ${next:-none, all are made}"
+echo "$made of $total lessons made. Next: ${next:-none, all are made}"
 exit 0

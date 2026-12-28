@@ -7,7 +7,7 @@ Read this only when a lesson, card or answer contains a proof or a derivation. I
 - **The proof finds the answer.** Do not draw the result first and argue about it. Do not use points or lines that are not in the picture.
 - **“Smallest”, “largest” or “only one”** is proved by comparing two lengths that are drawn and named, with the reason. First show what a change of that length does to the result the reader wants. Then show where the two are equal, and why only there.
 
-  > **Before (11.3):** “If it had two, a line a little further left would still cross the rim between them.” That line was only imagined.
+  > **Before (Lesson 6):** “If it had two, a line a little further left would still cross the rim between them.” That line was only imagined.
   >
   > **After:** |KH| compared with |KP|, both drawn, both starting at K.
 
