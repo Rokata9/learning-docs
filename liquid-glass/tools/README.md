@@ -1,6 +1,6 @@
 # Tools for checking a page
 
-They check HTML pages only. They do not build or run `/Users/rosen/Code/LiquidGlassLab-iOS`.
+They check HTML pages only. They do not build or run `/Users/rosen/Code/liquid-glass`.
 
 ## Check a lesson or the cheatsheet
 

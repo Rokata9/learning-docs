@@ -11,7 +11,7 @@ The lab's code names are in brackets; a lesson uses them only in code.
 - **push:** how far from itself a pixel reads the picture. **Push at the outline** (`edgePush`): the largest push.
 - **glass picture:** the flat picture the glass reads: the blurred page, the tint over it, the menu's rows on top.
 - **slow spring** (`travel`), **quick spring** (`lead`), **in-flight amount** (`unsettled`): Lessons 10–14.
-- **lab model:** the finished menu in the lab, `LiquidGlassLab/shortcut/` (screen 100 in the lesson picker).
+- **lab model:** the finished menu in the lab, `liquid-glass/shortcut/` (screen 100 in the lesson picker).
 
 ## What this breakdown rests on
 

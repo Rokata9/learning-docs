@@ -12,9 +12,9 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 
 ## The lab
 
-- `/Users/rosen/Code/LiquidGlassLab-iOS`, on the learner's Mac only. A lesson with code to run has its own screen: Lessons 3, 4, 7 and 9 so far. Its files are in `LiquidGlassLab/lessonNN/`, with `LessonNNScreen.swift`. In `LabHost.swift` it has a line in the list `screens` and a `case`, and `latestLesson` names the newest one. `shader/` has `ShaderRect` and the check that marks differences from an answer key red. Xcode picks up new files under `LiquidGlassLab/` by itself: never edit `project.pbxproj` for them. `./check-lab.sh 9` builds the lab and takes pictures of the screen of Lesson 9 in light and dark.
-- The learner's finished shader functions are together in `LiquidGlassLab/MenuGlass.h`. The builds up to Lesson 9 are finished.
-- `LiquidGlassLab/shortcut/` is a finished model of the whole menu, screen 100 in the lesson picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds in Lessons 14 and 16–19.
+- `/Users/rosen/Code/liquid-glass`, on the learner's Mac only. It is a project of its own, with the same name as the folder of this course. Its source files are in `liquid-glass/` inside it, and the paths below start there. A lesson with code to run has its own screen: Lessons 3, 4, 7 and 9 so far. Its files are in `liquid-glass/lessonNN/`, with `LessonNNScreen.swift`. In `LabHost.swift` it has a line in the list `screens` and a `case`, and `latestLesson` names the newest one. `shader/` has `ShaderRect` and the check that marks differences from an answer key red. Xcode picks up new files under `liquid-glass/` by itself: never edit `project.pbxproj` for them. `./check-lab.sh 9` builds the lab and takes pictures of the screen of Lesson 9 in light and dark.
+- The learner's finished shader functions are together in `liquid-glass/MenuGlass.h`. The builds up to Lesson 9 are finished.
+- `liquid-glass/shortcut/` is a finished model of the whole menu, screen 100 in the lesson picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds in Lessons 14 and 16–19.
 
 ## Lesson 1 — Which way is out? (`C`)
 
