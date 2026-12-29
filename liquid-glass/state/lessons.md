@@ -78,6 +78,10 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 - For Lesson 12: the quick spring (600, 34.3) is ahead because it is stiffer. Its highest f is ≈ 1.043449.
 - Words: there is one piece of glass, and it becomes the open menu. While f is above 1, “C is past M”; never “the glass passes the menu”. Time 0 is when the glass “starts to move”; never “leaves the button”, because the glass is the button at that moment.
 
-## Lesson 12 — checked before the lesson is made
+## Lesson 12 — A quick spring ahead of a slow one (`C`)
 
-- The runs of the two springs in steps of 1/960 s: the largest gap is 0.174961 at time step 97 (0.10104 s), as in the plan. Near 0.113 s (time step 108) the gap is 0.171796, the amount ≈ 0.95442 and the rise ≈ 34.36 pt.
+- Gives `MenuOpening.center(at:)`: gap = |quick − slow|, amount = min(1, gap ÷ 0.18), rise = 36 × amount, and the center moves up by the rise. In code the slow spring is `travel` (441, 35.7) and the quick one `lead` (600, 34.3). The lab model calls the amount `unsettled`.
+- The example is at 0.1 s (time step 96), with 3 decimals: slow 0.688, quick 0.863, gap 0.175 (the largest), amount 0.972, rise 34.992 pt, center (271.092, 728.512). At 0.113 s (time step 108) the rise is 34.36 pt.
+- Chosen: 0.18. Fitted to the recording: 600, 34.3 and 36 pt. With them, C is at most 6.5 pt away from Safari’s center in the seven recorded frames.
+- Names: C is the center of our glass, S the center of Safari’s, L the place on the straight line from B to M.
+- For Lesson 13: the page says that on closing both springs run from 1 to 0 and the glass swings up too. We know that only from older notes on the recording.
