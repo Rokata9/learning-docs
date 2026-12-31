@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 13 — A tap in mid-flight: nothing jumps</title>
+<script>
+/* Theme block of the lesson pages: no selector. The system's light or dark setting is used, and follows it when it changes.
+   <html data-theme> is "light" or "dark". */
+(function(){var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null,root=document.documentElement;
+  function apply(){root.dataset.theme=mq&&mq.matches?'dark':'light';if(window.onThemeChange)window.onThemeChange()}
+  if(mq){if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply)}
+  apply()})();
+</script>
+<style>
+  /* Theme block: every color of the page is one of these variables. Dark: off-white text on a dark blue-gray; no pure white, no pure black. */
+  :root{--bg:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#d1d5db;--soft:#f6f7f9;--green:#059669;--indigo:#4338ca;--amber:#d97706;--blue:#1e40af;--red:#dc2626;
+    --cap:#4b5563;--tint:#eef2ff;--tintLine:#a5b4fc;--btnBg:#ffffff;--btnOn:#ffffff;--noteBg:#fffbeb;--newRow:#f0fdf4;--knBg:#dcfce7;--knInk:#14532d;--dot:#111827;
+    --tipBg:#111827;--tipInk:#f9fafb;--tipBox:#1f2937;--tipLine:#374151;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#ffffff;
+    --glass:#6b21a8;--orange:#c2410c;--rose:#be123c;--cyan:#0e7490;--lime:#4d7c0f;--rowHi:#fff7ed}
+  :root[data-theme=dark]{--bg:#161d27;--ink:#ccd2dc;--muted:#9aa5b5;--line:#374253;--soft:#1e2733;--green:#34d399;--indigo:#a5b4fc;--amber:#fbbf24;--blue:#93c5fd;--red:#f87171;
+    --cap:#b6c0cd;--tint:#1f2a44;--tintLine:#4c5c8a;--btnBg:#1b2431;--btnOn:#0f172a;--noteBg:#2a2416;--newRow:#16281f;--knBg:#1f4d33;--knInk:#bbf7d0;--dot:#ccd2dc;
+    --tipBg:#2a3545;--tipInk:#ccd2dc;--tipBox:#1b2431;--tipLine:#4a586c;--tipHi:#fde68a;--tipKnBg:#1f4d33;--tipKnInk:#bbf7d0;--paper:#1b2431;
+    --glass:#d8b4fe;--orange:#fb923c;--rose:#fda4af;--cyan:#22d3ee;--lime:#a3e635;--rowHi:#2e2517}
+  *{box-sizing:border-box}
+  html{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+  html.point-dragging{overflow-anchor:none}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1230px;margin:0 auto;padding:0 24px 50px}
+  header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;border-bottom:1px solid var(--line);padding:14px 24px;max-width:1230px;margin:0 auto}
+  header.top a,.navfoot a{color:var(--blue);text-decoration:none;font-size:14px}
+  header.top a:hover,.navfoot a:hover{text-decoration:underline}
+  .crumb{color:var(--muted);font-size:14px}
+  h1{letter-spacing:-.025em;font-size:clamp(25px,3vw,38px);line-height:1.15;margin:22px 0 10px}
+  h2{font-size:21px;margin:34px 0 8px;border-top:2px solid var(--line);padding-top:22px}
+  h2 .tag{display:block;font-size:13px;color:var(--muted);margin-bottom:2px;font-weight:600}
+  h3{font-size:16.5px;margin:22px 0 6px}
+  p{font-size:15.5px;max-width:92ch;margin:8px 0}p.lead{font-size:17px;max-width:96ch}li{font-size:15.5px}
+  a{color:var(--blue)}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  figure{margin:0}
+  figcaption{font-size:14px;color:var(--cap);max-width:100ch;margin-top:8px}
+  canvas{display:block;width:100%;border:0;border-radius:8px;background:var(--paper)}
+  .stage{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+  .pointStage{touch-action:pan-y}
+  .viewBar{gap:6px;margin:8px 0}.viewBar .btn{padding-inline:9px}
+  .drawing canvas{height:clamp(270px,25vw,340px)}
+  .tall canvas{height:clamp(400px,33vw,470px)}
+  .before{border:1px solid var(--tintLine);background:var(--tint);border-radius:10px;padding:10px 16px;margin:20px 0}
+  .before h2{font-size:15px;border:0;margin:0 0 3px;padding:0}
+  .formulas{border:2px solid var(--indigo);border-radius:10px;background:var(--paper);padding:14px 18px 10px;margin:26px 0}
+  .formulas h2{border:0;margin:0 0 4px;padding:0}
+  .formulas table{width:100%;border-collapse:collapse;margin:8px 0 4px}
+  .formulas th{text-align:left;font-size:13px;color:var(--cap);padding:10px 14px 4px 0;font-weight:650}
+  .formulas td{padding:5px 14px 5px 0;font-size:15px;vertical-align:baseline}
+  .formulas td:first-child{font:650 16.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+  .formulas td:last-child{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cap);padding-right:0}
+  @media(max-width:860px){.formulas thead{display:none}.formulas tr,.formulas td,.formulas th{display:block}.formulas td{padding:1px 0}.formulas td:first-child{padding-top:9px}}
+  .before ul{margin:4px 0;padding-left:20px}.before li{font-size:14.5px;margin:3px 0}
+  #tip{position:fixed;z-index:60;width:min(440px,calc(100vw - 16px));max-height:calc(100vh - 20px);overflow:auto;background:var(--tipBg);color:var(--tipInk);border:1px solid var(--tipLine);border-radius:8px;padding:10px 34px 10px 12px;font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.28);display:none}
+  #tip.open{display:block}
+  #tip .tclose{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:2px 4px}
+  #tip b{color:var(--tipHi)}#tip code{background:var(--tipBox);border-color:var(--tipLine);color:var(--tipInk)}#tip p{font-size:13.5px;margin:6px 0}
+  #tip .numbers b{color:var(--tipHi)}#tip .kn{background:var(--tipKnBg);color:var(--tipKnInk)}
+  .ptdot{position:absolute;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #111827;cursor:pointer;padding:0;z-index:5;touch-action:none}
+  .ptdot.drag{width:17px;height:17px;cursor:grab}.ptdot.drag:active{cursor:grabbing}.ptdot.xs{width:9px;height:9px;border-color:#111827}
+  .ptdot:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
+  .ptlab{position:absolute;z-index:4;transform:translate(-50%,-50%);white-space:nowrap;font:600 14px/1.25 system-ui,sans-serif;min-width:24px;
+    padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .ptlab:focus-visible{outline:2px solid var(--indigo);outline-offset:1px}
+  table.trace{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}
+  table.trace th,table.trace td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+  table.trace th{background:var(--soft);font-size:13.5px}table.trace td.f{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  table.cmp td{font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  table.cmp td{white-space:nowrap}table.cmp th{white-space:nowrap}
+  .tableWrap{overflow-x:auto;max-width:100%}
+  pre.code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:8px 0 12px;overflow-x:auto;color:var(--ink)}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0}.ctlname{font-size:13.5px;font-weight:700;color:var(--muted);min-width:56px}
+  .btn{font-size:14px;padding:6px 14px;border-radius:7px;border:1.5px solid var(--blue);background:var(--btnBg);color:var(--blue);cursor:pointer}
+  .btn:hover{background:var(--tint)}.btn[aria-pressed=true]{background:var(--blue);color:var(--btnOn);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+  .btn:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}.btn:disabled{opacity:.45;cursor:default}
+  .note{border-left:4px solid var(--amber);background:var(--noteBg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:110ch;margin:12px 0}
+  details{border:1px solid var(--line);border-radius:8px;margin:14px 0;background:var(--bg)}details>summary{cursor:pointer;padding:10px 14px;font-size:15px;font-weight:600}
+  details>summary:hover{background:var(--soft)}details .body{padding:4px 14px 14px}
+  .stepnav{margin:18px 0 14px}
+  .stepControls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .stepControls .btn{min-height:36px}
+  .stepCount{color:var(--cap);font-size:14px;font-weight:650}
+  .stepCards{display:grid;grid-template-columns:repeat(var(--shown-steps,5),minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+  .stepCard{width:100%;height:100%;min-height:64px;padding:8px 10px;text-align:left;line-height:1.25;overflow-wrap:anywhere;color:var(--ink);border-color:var(--line)}
+  .stepCard .stepNumber{display:block;margin-bottom:4px;color:var(--muted);font-size:12px;font-weight:650}
+  .stepCard[aria-current=step]{color:var(--blue);border-color:var(--blue);background:var(--tint);box-shadow:inset 0 -3px 0 var(--blue);font-weight:650}
+  .stepCard[aria-current=step] .stepNumber{color:inherit}
+  .navfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;border-top:1px solid var(--line);margin-top:50px;padding-top:16px;font-size:14px}
+  .small{font-size:14px;color:var(--cap)}[hidden]{display:none!important}
+  .kn{background:var(--knBg);color:var(--knInk);border-radius:3px;padding:0 2px}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vw,32px);align-items:start}
+  .pair>*{min-width:0}
+  .panel{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:14px 16px}
+  .panel h3{margin:0 0 8px;font-size:19px;line-height:1.3}
+  .panel p:first-child{margin-top:0}
+  .numbers{margin:10px 0;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .numbers div{padding:2px 0;overflow-wrap:anywhere}
+  .numbers b{display:inline-block;font:650 13px/1.4 system-ui;color:var(--cap);margin-right:6px;min-width:9.5em}
+  .numbers .glass{color:var(--glass)}.numbers .blue{color:var(--blue)}.numbers .orange{color:var(--orange)}.numbers .rose{color:var(--rose)}.numbers .cyan{color:var(--cyan)}.numbers .lime{color:var(--lime)}
+  .info{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:6px;padding:0;border:1px solid var(--blue);border-radius:50%;background:var(--tint);color:var(--blue);font:650 13px system-ui;cursor:pointer;vertical-align:middle}
+  .result{border-left:3px solid var(--indigo);padding:6px 10px;background:var(--tint);margin:10px 0 0}
+  .readout{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);margin:6px 0;font-variant-numeric:tabular-nums}
+  .rangeLabel{display:flex;justify-content:space-between;font-weight:650;gap:6px;margin:12px 0 2px}
+  .rangeBox{padding:6px 12px 8px;background:var(--soft);border:1px solid var(--line);border-radius:8px}
+  .rangeBox .rangeLabel{margin-top:2px}
+  input[type=range]{width:100%;margin:0;accent-color:var(--blue)}
+  .rangeEnds{display:flex;justify-content:space-between;font-size:13px;color:var(--cap)}
+  .kl{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:3px;margin:0 4px 0 2px}
+  .kl.glass{--k:var(--glass)}.kl.blue{--k:var(--blue)}.kl.orange{--k:var(--orange)}.kl.rose{--k:var(--rose)}.kl.cyan{--k:var(--cyan)}.kl.lime{--k:var(--lime)}
+  .kl{background:var(--k)}.kl.dash{background:repeating-linear-gradient(90deg,var(--k) 0 5px,transparent 5px 8px)}
+  .choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .verdict{font-weight:650;margin:8px 0 0}.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+  .exq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin:12px 0 26px}
+  .codebar{display:flex;gap:12px;align-items:center;margin:10px 0}
+  .twoRanges{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
+  label.check{display:inline-flex;gap:7px;align-items:center;font-size:14.5px;cursor:pointer}
+  button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  @media(max-width:860px){.pair,.exq,.twoRanges{grid-template-columns:minmax(0,1fr)}.wrap{max-width:640px}}
+  @media(max-width:520px){.wrap{padding-inline:12px}.stepCard{padding:6px;min-height:54px}.numbers b{min-width:0;display:block}.panel{padding:11px}.btn{padding-inline:9px}}
+  .screen canvas{height:clamp(300px,36vw,450px)}
+  @media(max-width:860px){.screen canvas{height:clamp(270px,72vw,450px)}}
+  .code .why{color:var(--cap)}
+  .code .new{background:var(--tint);box-shadow:0 0 0 2px var(--tint);border-radius:2px;color:var(--blue);font-weight:600}
+</style></head><body>
+<header class="top">
+  <span class="crumb">Liquid Glass course</span>
+  <a href="../liquid-glass-course.html">Course home</a>
+  <a href="../plan.md">Plan</a>
+  <a href="../cheatsheet.html">Cheatsheet</a>
+</header>
+<main class="wrap">
+<h1>Lesson 13 — A tap in mid-flight: nothing jumps</h1>
+<p class="lead">You tap “⋯”, and the menu starts to open. Before it is fully open, you change your mind and tap next to it. Now the menu must turn around and shrink back into the button. In this lesson, you make it turn without a jump.</p>
+
+<div class="pair">
+  <figure>
+    <div class="stage screen" id="heroJump"><canvas role="img" aria-label="The simple way. One frame after the tap, the menu is suddenly almost fully open."></canvas></div>
+    <figcaption><b>The simple way.</b> Purple is the menu. The tap starts a closing animation. This animation begins with a fully open menu, so the menu first jumps there.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage screen" id="heroTurn"><canvas role="img" aria-label="The way of this lesson. One frame after the tap, the menu has moved only a little."></canvas></div>
+    <figcaption><b>The way of this lesson.</b> The menu turns around where it is.</figcaption>
+  </figure>
+</div>
+<div class="ctl"><button class="btn" id="heroPlay" type="button">▶ Play at 1/10 speed</button></div>
+<label class="rangeLabel" for="heroFrame">Frame at 120 Hz <output id="heroOut" for="heroFrame"></output></label>
+<input id="heroFrame" type="range" min="0" max="48" step="1" value="13">
+<p class="result" id="heroReadout" aria-live="polite"></p>
+<p>Both pictures show our own menu. We have no recording of a tap while Safari’s menu is still opening, so Safari’s menu may turn around in another way.</p>
+
+<h2 id="s1"><span class="tag">Section 1 · Swift</span>The code</h2>
+<p>This is the type of Lesson 12. The marked lines are new. The comments explain the steps of <code>close(at:)</code>.</p>
+<div class="codebar"><button class="btn" type="button" data-copy="code">Copy the code</button><span class="small" role="status"></span></div>
+<pre class="code" id="code">struct MenuMotion {
+    let start: Double      // clock time when the menu started to open, in seconds
+
+    var slow = GlassSpring(value: 0, target: 1, stiffness: 441, damping: 35.7)
+    var quick = GlassSpring(value: 0, target: 1, stiffness: 600, damping: 34.3)
+    <span class="new">var fullGap = 0.18</span>
+    var clock = StepClock()
+
+    var amount: Double { min(1, abs(quick.value - slow.value) / <span class="new">fullGap</span>) }
+
+    <span class="new">mutating func close(at now: Double) {</span>
+        <span class="new">guard slow.target == 1 else { return }</span>
+
+        <span class="why">// 1. The last frame was drawn a little before the tap.</span>
+        <span class="new">run(to: now)</span>
+
+        <span class="why">// 2. amount is calculated again every time we read it, and step 4 changes fullGap. So we save</span>
+        <span class="why">//    its value now, for step 5.</span>
+        <span class="why">//    gap:    0.863 - 0.688 = 0.175</span>
+        <span class="why">//    amount: 0.175 / 0.18 ≈ 0.972</span>
+        <span class="new">let amountAtTap = amount</span>
+
+        <span class="new">slow.target = 0</span>
+        <span class="new">quick.target = 0</span>
+
+        <span class="why">// 3. Give both springs new numbers, because Safari's menu does not close the way it opens.</span>
+        <span class="why">//    You tap next to the open menu. It first moves up a little, and only then shrinks down into</span>
+        <span class="why">//    the button.</span>
+        <span class="new">slow.stiffness = 144</span>      <span class="why">// before: 441</span>
+        <span class="new">slow.damping = 16.8</span>       <span class="why">// before: 35.7</span>
+
+        <span class="why">//    More stiffness: the quick spring runs away from the slow one faster, so the gap grows</span>
+        <span class="why">//    faster. The gap lifts the menu. That is why the menu moves up right after the tap.</span>
+        <span class="new">quick.stiffness = 2304</span>    <span class="why">// before: 600</span>
+        <span class="new">quick.damping = 144</span>       <span class="why">// before: 34.3</span>
+
+        <span class="why">// 4. With the new stiffness and damping, the gap would grow much larger than before, being 0.238</span>
+        <span class="why">//    (way over 0.18) after just 3 frames. That looks like a jump. With 0.40, the menu gets its</span>
+        <span class="why">//    full rise of 36 pt after 6 frames. We chose 0.40 because it is a little less than 0.442,</span>
+        <span class="why">//    the largest gap now.</span>
+        <span class="new">fullGap = 0.40</span>
+
+        <span class="why">// 5. On the way to the menu (1), the quick spring was ahead at 0.863. On the way back to the</span>
+        <span class="why">//    button (0), it is only ahead when it is below the slow spring, which is at 0.688.</span>
+        <span class="why">//    The menu must not jump, so amount must still be 0.972. With fullGap = 0.40, that takes</span>
+        <span class="why">//    a gap of 0.972 * 0.40 = 0.3888. So we put the quick spring at 0.688 - 0.3888 = 0.2992.</span>
+        <span class="new">quick.value = slow.value - amountAtTap * fullGap</span>
+    <span class="new">}</span>
+
+    <span class="new">mutating func run(to now: Double) {</span>
+        for _ in 0..&lt;clock.steps(at: now - start) {
+            slow.step(StepClock.dt)
+            quick.step(StepClock.dt)
+        }
+    <span class="new">}</span>
+
+    mutating func center(at now: Double) -&gt; CGPoint {
+        <span class="new">run(to: now)</span>
+        let rise = 36 * amount
+        return CGPoint(
+            x: 342.3 + (238.8 - 342.3) * slow.value,
+            y: 809.6 + (742.6 - 809.6) * slow.value - rise
+        )
+    }
+}</pre>
+<details><summary>Not changed: <code>GlassSpring</code> and <code>StepClock</code> from Lesson 10</summary><div class="body">
+<div class="codebar"><button class="btn" type="button" data-copy="codeBase">Copy these two types</button><span class="small" role="status"></span></div>
+<pre class="code" id="codeBase">/// The spring of Lesson 10: value moves toward target, in seconds.
+struct GlassSpring {
+    var value: Double
+    var velocity: Double = 0
+    var target: Double
+    var stiffness: Double
+    var damping: Double
+
+    /// One small step of dt seconds.
+    mutating func step(_ dt: Double) {
+        let springForce = stiffness * (target - value)
+        let dampingForce = -damping * velocity
+        velocity += (springForce + dampingForce) * dt
+        value += velocity * dt
+    }
+}
+
+/// Counts the steps since the menu started to open.
+struct StepClock {
+    static let stepsPerSecond = 960.0
+    static let dt = 1 / stepsPerSecond
+    private(set) var stepsDone = 0
+
+    /// How many steps this frame must run. elapsed: seconds since the menu started to open.
+    mutating func steps(at elapsed: Double) -&gt; Int {
+        let due = Int((elapsed * Self.stepsPerSecond).rounded())
+        let count = max(due - stepsDone, 0)
+        stepsDone += count
+        return count
+    }
+}</pre></div></details>
+<h2 id="s2"><span class="tag">Section 2 · try it</span>What the menu does with and without step 5</h2>
+<p>Press Play and watch the menu on the right. Then choose “Leave it where it is”, press Play again, and watch it drop.</p>
+<div class="ctl" role="group" aria-label="What we do with the quick spring at the tap"><b>What do we do with the quick spring at the tap?</b>
+  <button class="btn" type="button" data-how="side" aria-pressed="true">Put it ahead again</button><button class="btn" type="button" data-how="keep" aria-pressed="false">Leave it where it is</button></div>
+<div class="pair">
+  <figure>
+    <div class="stage screen" id="springs"><canvas role="img" aria-label="The two springs against time, before and after the tap. The gap between them is colored."></canvas></div>
+    <figcaption>The two springs. The thick bar is the gap at this moment.</figcaption>
+  </figure>
+  <figure>
+    <div class="stage screen pointStage" id="map"><canvas role="img" aria-label="The menu at the same moment, with an arrow for the rise."></canvas></div>
+    <figcaption>The menu at the same moment. <b>C</b> is its center. The arrow is the rise: it lifts the menu by this much.</figcaption>
+  </figure>
+</div>
+<div class="ctl"><button class="btn" id="play" type="button">▶ Play at 1/10 speed</button></div>
+<div class="twoRanges" style="margin:0">
+  <div><label class="rangeLabel" for="frame">Frame at 120 Hz <output id="frameOut" for="frame"></output></label>
+  <input id="frame" type="range" min="0" max="48" step="1" value="12"></div>
+  <div><label class="rangeLabel" for="tapAt">Moment of the tap <output id="tapOut" for="tapAt"></output></label>
+  <input id="tapAt" type="range" min="3" max="22" step="1" value="12"></div>
+</div>
+<p class="result" id="says" aria-live="polite"></p>
+
+<h2 id="s3"><span class="tag">Section 3 · check yourself</span>Two questions</h2>
+<div class="exq">
+  <figure>
+    <div class="stage screen pointStage" id="q1Pic"><canvas role="img" aria-label="The slow spring against time while the menu closes, up to the tap"></canvas></div>
+    <figcaption id="q1Caption"></figcaption>
+  </figure>
+  <div>
+    <h3 style="margin-top:0">The menu is closing, and you tap “⋯” again. Where does the menu go first?</h3>
+    <p>At the tap, slow is <span class="kn">0.4</span> and its velocity is <span class="kn">−4.9</span> per second. The target changes back to <span class="kn">1</span>, and the slow spring gets its opening numbers again: stiffness <span class="kn">441</span> and damping <span class="kn">35.7</span>.</p>
+    <div class="choices" role="group" aria-label="Question 1 choices">
+      <button class="btn" type="button" data-q1="menu">It starts to open at once</button>
+      <button class="btn" type="button" data-q1="right">It closes a little more first</button>
+      <button class="btn" type="button" data-q1="button">It closes completely first</button>
+    </div>
+    <div id="q1Answer" role="status"></div>
+  </div>
+</div>
+<div class="exq">
+  <figure>
+    <div class="stage screen pointStage" id="q2Pic"><canvas role="img" aria-label="The two springs while the menu opens, up to a late tap"></canvas></div>
+    <figcaption id="q2Caption"></figcaption>
+  </figure>
+  <div>
+    <h3 style="margin-top:0">Where do we put the quick spring at the tap?</h3>
+    <p>This time, you tap late in the opening. At the tap, slow is <span class="kn">0.95</span> and quick is <span class="kn">1.04</span>. The full rise needs a gap of <span class="kn">0.18</span> while the menu opens and <span class="kn">0.40</span> while it closes.</p>
+    <div class="choices" role="group" aria-label="Question 2 choices">
+      <button class="btn" type="button" data-q2="right">0.75</button>
+      <button class="btn" type="button" data-q2="same">0.86</button>
+      <button class="btn" type="button" data-q2="above">1.15</button>
+    </div>
+    <div id="q2Answer" role="status"></div>
+  </div>
+</div>
+
+<div class="navfoot"><a href="12-a-quick-spring-ahead.html">← Lesson 12 · A quick spring ahead of a slow one</a><a href="14-the-menus-motion.html">Next · Lesson 14 · Build: the menu’s motion →</a></div>
+</main>
+<div id="tip" role="dialog" aria-label="Details"><button class="tclose" id="tipClose" type="button" aria-label="Close details">×</button><div id="tipBody"></div></div>
+<script>
+'use strict';
+/* ==================== KIT · the shared parts, the same in every new lesson ==================== */
+const $=id=>document.getElementById(id);
+const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
+const KN=x=>`<span class="kn">${x}</span>`;
+/* DARKC: light canvas color → dark one. Name colors by their light value and draw with C(color). A new color needs a row here */
+const DARKC={'#4f46e5':'#a5b4fc','#fbbf24':'#fcd34d','#ffffff':'#1b2431','#f8fafc':'#222c3a','#f1f5f9':'#232d3b','#e2e8f0':'#2d3848',
+  '#cbd5e1':'#44516a','#e0e7ff':'#2f3b63','#eef2ff':'#1f2a44','#c4b5fd':'#7c6bd6','#f9fafb':'#ccd2dc','#94a3b8':'#6f7d92',
+  '#64748b':'#8f9bab','#475569':'#aab4c2','#334155':'#c3ccd8','#111827':'#ccd2dc','#2563eb':'#60a5fa','#f97316':'#fdba74',
+  '#14b8a6':'#5eead4','#f43f5e':'#fda4af','rgba(255,255,255,0.94)':'rgba(22,29,39,0.94)','rgba(255,255,255,0.96)':'rgba(22,29,39,0.96)','rgba(17,24,39,0.92)':'rgba(8,12,18,0.92)','#f3e8ff':'#33264d',
+  '#a855f7':'#c084fc','#6b21a8':'#d8b4fe','rgba(233,213,255,0.62)':'rgba(140,105,205,0.34)','rgba(168,85,247,0.45)':'rgba(192,132,252,0.5)','rgba(221,214,254,0.86)':'rgba(72,56,112,0.9)','#3730a3':'#c7d2fe',
+  '#0f766e':'#5eead4','#92400e':'#fcd34d','#9d174d':'#f9a8d4','#854d0e':'#fde047','#1e40af':'#93c5fd','#1d4ed8':'#93c5fd',
+  '#be123c':'#fda4af','#155e75':'#67e8f9','#dc2626':'#f87171','#3f6212':'#bef264','#9a3412':'#fdba74','#075985':'#7dd3fc',
+  '#d97706':'#fbbf24','#047857':'#34d399','#6d28d9':'#c4b5fd','rgba(245,165,190,0.65)':'rgba(190,93,135,0.62)','#c2410c':'#fb923c','#0e7490':'#22d3ee',
+  '#4d7c0f':'#a3e635','#a16207':'#facc15','#facc15':'#a16207','rgba(250,204,21,0.25)':'rgba(250,204,21,0.18)','rgba(194,65,12,0.14)':'rgba(251,146,60,0.16)','rgba(14,116,144,0.14)':'rgba(34,211,238,0.14)',
+  'rgba(16,185,129,0.14)':'rgba(52,211,153,0.15)','rgba(100,116,139,0.10)':'rgba(148,163,184,0.10)'};
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const C=c=>isDark()?(DARKC[c]||c):c;
+const FT='-apple-system,"Segoe UI",Roboto,sans-serif';
+
+/* ---------- tooltips and point popups (lesson kit) ---------- */
+const tip=$('tip');
+let tipOwner;
+function openTip(button,title,content){
+  $('tipBody').replaceChildren(content);
+  tip.setAttribute('aria-label',title);
+  tipOwner?.setAttribute('aria-expanded','false');
+  tipOwner=button;
+  button.setAttribute('aria-expanded','true');
+  tip.classList.add('open');
+  const rect=button.getBoundingClientRect();
+  tip.style.left=`${clamp(rect.left,8,innerWidth-tip.offsetWidth-8)}px`;
+  tip.style.top=`${rect.bottom+10+tip.offsetHeight<=innerHeight?rect.bottom+10:Math.max(8,rect.top-tip.offsetHeight-10)}px`;
+}
+function closeTip(restoreFocus=false){
+  tip.classList.remove('open');
+  tipOwner?.setAttribute('aria-expanded','false');
+  if(restoreFocus)tipOwner?.focus({preventScroll:true});
+  tipOwner=undefined;
+}
+$('tipClose').onclick=()=>closeTip(true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tipOwner)closeTip(true)});
+document.addEventListener('click',e=>{if(!e.target.closest('#tip, .ptdot, .ptlab, .info'))closeTip()});
+window.addEventListener('resize',()=>closeTip());
+document.addEventListener('click',e=>{
+  const button=e.target.closest('.info');
+  if(!button)return;
+  if(button===tipOwner){closeTip();return}
+  openTip(button,button.getAttribute('aria-label'),button.nextElementSibling.content.cloneNode(true));
+});
+
+function canvasBackground(canvas){
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=C('#ffffff');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  return ctx;
+}
+function keepCanvasInPlace(canvas,draw){
+  const top=canvas.getBoundingClientRect().top;
+  draw();
+  const shift=canvas.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>=.5)window.scrollBy({top:shift,behavior:'instant'});
+}
+function mark(stage,key,xy,details,fill,offset=[0,-23],move,nudge){
+  stage.points??=new Map();
+  let controls=stage.points.get(key);
+  if(!controls){
+    const dotButton=document.createElement('button');
+    const label=document.createElement('button');
+    let suppressDragClick=false;
+    for(const button of [dotButton,label]){
+      button.type='button';
+      button.setAttribute('aria-expanded','false');
+      button.setAttribute('aria-haspopup','dialog');
+      const open=event=>{
+        if(button===dotButton&&event?.detail&&suppressDragClick)return;
+        const box=document.createElement('div');box.textContent=controls.details.join(' · ');
+        openTip(button,'Point '+controls.details[0],box);
+      };
+      button.onclick=open;
+      button.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();open()});
+      stage.append(button);
+    }
+    label.className='ptlab';
+    label.textContent=key;
+    controls={dotButton,label,details,move};
+    stage.points.set(key,controls);
+    dotButton.addEventListener('pointerdown',start=>{
+      if(!start.isPrimary||start.button!==0||!controls.move)return;
+      start.preventDefault();
+      dotButton.focus({preventScroll:true});
+      suppressDragClick=false;
+      const canvas=stage.querySelector('canvas');
+      const dragEvents=new AbortController();
+      const options={signal:dragEvents.signal};
+      let moved=false,pendingFrame=0,latestMove;
+      const drawMove=()=>{
+        pendingFrame=0;const event=latestMove;latestMove=undefined;
+        closeTip();controls.move(...canvasPoint(canvas,event));
+      };
+      try{dotButton.setPointerCapture(start.pointerId)}catch{}
+      dotButton.addEventListener('pointermove',event=>{
+        if(event.pointerId!==start.pointerId)return;
+        if(!moved){
+          if(Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)<3)return;
+          moved=true;document.documentElement.classList.add('point-dragging');
+        }
+        latestMove=event;
+        if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>keepCanvasInPlace(canvas,drawMove));
+      },options);
+      const end=event=>{
+        if(event.pointerId!==start.pointerId)return;
+        dragEvents.abort();
+        if(pendingFrame)cancelAnimationFrame(pendingFrame);
+        if(moved){
+          suppressDragClick=true;
+          keepCanvasInPlace(canvas,()=>{if(latestMove)drawMove()});
+          document.documentElement.classList.remove('point-dragging');
+        }
+      };
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])dotButton.addEventListener(type,end,options);
+    });
+    dotButton.addEventListener('keydown',e=>{
+      const by={ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowRight:[1,0],ArrowDown:[0,1]}[e.key];
+      if(!by||!controls.nudge)return;
+      e.preventDefault();controls.nudge(...by);
+      requestAnimationFrame(()=>stage.points.get(key)?.dotButton.focus({preventScroll:true}));
+    });
+  }
+  Object.assign(controls,{details,move,nudge});
+  controls.used=true;
+  const {dotButton,label}=controls;
+  dotButton.className=move?'ptdot drag':'ptdot xs';
+  const cv=stage.querySelector('canvas');
+  const [x,y]=xy;
+  const left=`${100*x/cv.width}%`,top=`${100*y/cv.height}%`;
+  dotButton.style.left=left;dotButton.style.top=top;dotButton.style.background=fill;
+  label.style.left=`clamp(17px, calc(${left} + ${offset[0]}px), calc(100% - 17px))`;
+  label.style.top=`clamp(16px, calc(${top} + ${offset[1]}px), calc(100% - 16px))`;
+  label.style.color=fill;label.style.borderColor=fill;
+  for(const button of [dotButton,label]){button.hidden=false;button.setAttribute('aria-label',details.join(', '))}
+}
+function beginPoints(stage){stage.points?.forEach(p=>p.used=false)}
+function endPoints(stage){stage.points?.forEach(p=>{if(!p.used)p.dotButton.hidden=p.label.hidden=true})}
+const canvasPoint=(canvas,e)=>{
+  const box=canvas.getBoundingClientRect();
+  return [(e.clientX-box.left)*canvas.width/box.width,(e.clientY-box.top)*canvas.height/box.height];
+};
+
+/* ---------- numbers ---------- */
+/* rnd: round half away from 0 at d decimals; fx: the same, written with a real minus sign */
+const rnd=(v,d)=>{const m=10**d;return Math.sign(v)*Math.round(Math.abs(v)*m+1e-7)/m};
+const fx=(v,d)=>{const r=rnd(v,d);return (Object.is(r,-0)||r===0?0:r).toFixed(d).replace('-','−')};
+const n=(v,d=4)=>String(Number(v.toFixed(d))).replace('-','−');
+/* num: the shortest exact form when the value has at most d decimals, else d decimals */
+const isExact=(v,d)=>Math.abs(v-rnd(v,d))<1e-9;
+const num=(v,d)=>isExact(v,d)?n(v,d):fx(v,d);
+const eq=(v,d)=>isExact(v,d)?'=':'≈';
+const point=(x,y)=>({x,y});
+const coord=p=>'('+fx(p.x,2)+', '+fx(p.y,2)+')';
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=(end,f)=>{const t=clamp(f/end,0,1);return t*t*(3-2*t)};
+
+/* ink: the colors of things. The same names are classes for worked lines (.numbers) and color keys (.kl) */
+const ink={glass:'#6b21a8',blue:'#1e40af',orange:'#c2410c',rose:'#be123c',cyan:'#0e7490',lime:'#4d7c0f',probe:'#d97706',quiet:'#64748b',red:'#dc2626'};
+
+/* ---------- the glass between button and menu (Lesson 9), and its spring (Lesson 10) ---------- */
+const B=point(342.3,809.6),M=point(238.8,742.6);   /* button center, menu center, screen pt */
+const buttonRadius=25,menuHalf=point(130.5,94),menuRadius=36;
+const blendEnd=.08,circleEnd=.22,cornerEnd=.30,blendMax=12;
+const TRIP=Math.hypot(B.x-M.x,B.y-M.y),TRIP2=rnd(TRIP,2);
+function frameAt(f){
+  const center=point(mix(B.x,M.x,f),mix(B.y,M.y,f));
+  const w=mix(buttonRadius,menuHalf.x,f),h=mix(buttonRadius,menuHalf.y,f);
+  const short=Math.min(w,h),cornerShare=ease(cornerEnd,f),circleShare=1-ease(circleEnd,f);
+  const proposed=mix(short,menuRadius,cornerShare);
+  return {f,center,w,h,r:Math.min(proposed,short),drop:buttonRadius*circleShare,k:blendMax*ease(blendEnd,f)};
+}
+function bodyReading(P,g){
+  const qx=Math.abs(P.x-g.center.x)-(g.w-g.r),qy=Math.abs(P.y-g.center.y)-(g.h-g.r);
+  return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-g.r;
+}
+function joined(P,g){
+  const a=bodyReading(P,g);
+  if(g.drop===0)return a;
+  const b=Math.hypot(P.x-B.x,P.y-B.y)-g.drop,plain=Math.min(a,b),gap=Math.abs(a-b);
+  const remaining=Math.max(0,g.k-gap);
+  return plain-(g.k>0?remaining*remaining/(4*g.k):0);
+}
+function zeroOnRay(g,angle){
+  let inside=0,outside=405;const dx=Math.cos(angle),dy=Math.sin(angle);
+  for(let i=0;i<30;i++){const m=(inside+outside)/2;if(joined(point(B.x+m*dx,B.y+m*dy),g)<=0)inside=m;else outside=m}
+  return point(B.x+dx*inside,B.y+dy*inside);
+}
+const outlines=new Map();
+function contour(g){
+  const key=[g.center.x,g.center.y,g.w,g.h,g.r,g.drop,g.k].map(q=>q.toFixed(4)).join();
+  if(!outlines.has(key)){
+    if(outlines.size>=80)outlines.delete(outlines.keys().next().value);
+    outlines.set(key,Array.from({length:720},(_,i)=>zeroOnRay(g,i*2*Math.PI/720)));
+  }
+  return outlines.get(key);
+}
+/* runSpring: list[i] is the state after i time steps. Lesson 10's numbers: stiffness 441, damping 35.7, 960 steps a second */
+const DT=1/960;
+function runSpring(k,c,{count=480,dt=DT,x=0,v=0,target=1}={}){
+  const list=[{i:0,t:0,x,v}];
+  for(let i=1;i<=count;i++){const v1=v+(k*(target-x)-c*v)*dt,x1=x+v1*dt;list.push({i,t:i*dt,x:x1,v:v1});x=x1;v=v1}
+  return list;
+}
+
+/* ---------- drawing ----------
+   v=sized(id) → draw with v → finish(v). v.xy(p) gives canvas px, v.world(px,py) goes back. Labels find a free place by themselves:
+   draw lines first, then plates, then pins, then finish. */
+const hit=(r,q,m=0)=>r.x0<q.x1+m&&r.x1>q.x0-m&&r.y0<q.y1+m&&r.y1>q.y0-m;
+const near=(p,r,m)=>p[0]>r.x0-m&&p[0]<r.x1+m&&p[1]>r.y0-m&&p[1]<r.y1+m;
+function sized(id){
+  const stage=$(id),canvas=stage.querySelector('canvas'),box=canvas.getBoundingClientRect();
+  const width=Math.max(1,Math.round(box.width)),height=Math.max(1,Math.round(box.height));
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  const ctx=canvasBackground(canvas);
+  beginPoints(stage);
+  return {stage,canvas,ctx,width,height,pins:[],rects:[],avoid:[]};
+}
+function stroke(ctx,path,color,w=2.2,dash=[]){
+  ctx.save();ctx.setLineDash(dash);ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.lineWidth=w+1.6;ctx.stroke(path);
+  ctx.strokeStyle=C(color);ctx.lineWidth=w;ctx.stroke(path);ctx.restore();
+}
+function arrowPath(x0,y0,x1,y1,head=10){
+  const a=Math.atan2(y1-y0,x1-x0),len=Math.hypot(x1-x0,y1-y0),h=Math.min(head,len*.55);
+  const p=new Path2D();p.moveTo(x0,y0);p.lineTo(x1,y1);
+  p.moveTo(x1-h*Math.cos(a-.45),y1-h*Math.sin(a-.45));p.lineTo(x1,y1);p.lineTo(x1-h*Math.cos(a+.45),y1-h*Math.sin(a+.45));
+  return p;
+}
+function arrow(v,x0,y0,x1,y1,color,w=2.6,head=10){
+  stroke(v.ctx,arrowPath(x0,y0,x1,y1,head),color,w);
+  for(let i=0;i<=8;i++)v.avoid.push([mix(x0,x1,i/8),mix(y0,y1,i/8)]);   /* labels keep off the arrow */
+}
+function dot(v,x,y,r,color,ring=false){
+  const ctx=v.ctx;ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+  if(ring){ctx.lineWidth=3.2;ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=C(color);ctx.stroke()}
+  else{ctx.fillStyle=C(color);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=C('rgba(17,24,39,0.92)');ctx.stroke()}
+  ctx.restore();v.avoid.push([x,y]);
+}
+function text(v,s,x,y,color='#475569',align='left',weight=600){
+  const ctx=v.ctx;ctx.save();ctx.font=weight+' 14px '+FT;ctx.fillStyle=C(color);ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y);
+  const w=ctx.measureText(s).width,x0=align==='left'?x:align==='right'?x-w:x-w/2;
+  v.rects.push({x0,y0:y-9,x1:x0+w,y1:y+9});ctx.restore();
+}
+/* fit: the full text when it fits in max px, else the short form */
+function fit(v,full,short,max){return short&&plateW(v,full)>max?short:full}
+function plateW(v,s){v.ctx.save();v.ctx.font='600 14px '+FT;const w=Math.ceil(v.ctx.measureText(s).width)+14;v.ctx.restore();return w}
+/* plate: a label in a box near an anchor, at the first free place */
+function plate(v,s,ax,ay,color,prefer=[0,-20],opt={}){
+  const ctx=v.ctx;ctx.save();ctx.font='600 14px '+FT;
+  const w=Math.ceil(ctx.measureText(s).width)+14,h=23;
+  const tries=[prefer,[0,-22],[0,22],[w/2+12,0],[-w/2-12,0],[w/2+10,-20],[-w/2-10,-20],[w/2+10,20],[-w/2-10,20],[0,-46],[0,46],[w/2+12,-44],[-w/2-12,-44],[w/2+12,44],[-w/2-12,44],[0,-70],[0,70],[w/2+12,-70],[-w/2-12,-70],[w/2+40,-96],[0,-100]];
+  let best,low=Infinity;
+  const top=opt.top??3,bottom=opt.bottom??v.height-3,left=opt.left??3,right=opt.right??v.width-3;
+  for(const [dx,dy] of tries){
+    const cx=clamp(ax+dx,left+w/2,right-w/2),cy=clamp(ay+dy,top+h/2,bottom-h/2);
+    const r={x0:cx-w/2,y0:cy-h/2,x1:cx+w/2,y1:cy+h/2};
+    let s2=0;
+    for(const q of v.rects)if(hit(r,q,2))s2+=1000;
+    for(const p of v.pins)if(near(p.xy,r,10))s2+=700;
+    for(const p of v.avoid)if(near(p,r,3))s2+=120;
+    s2+=Math.hypot(cx-(ax+prefer[0]),cy-(ay+prefer[1]))*.3;
+    if(s2<low){low=s2;best=r}
+  }
+  v.rects.push(best);
+  const cx=(best.x0+best.x1)/2,cy=(best.y0+best.y1)/2;
+  if(opt.leader!==false&&Math.hypot(cx-ax,cy-ay)>h){
+    const ex=clamp(ax,best.x0,best.x1),ey=clamp(ay,best.y0,best.y1);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ex,ey);ctx.lineWidth=1;ctx.strokeStyle=C(color);ctx.stroke();
+  }
+  ctx.beginPath();ctx.roundRect(best.x0,best.y0,w,h,5);ctx.fillStyle=C('rgba(255,255,255,0.94)');ctx.fill();
+  ctx.lineWidth=1.3;ctx.strokeStyle=C(color);ctx.stroke();
+  ctx.fillStyle=C(opt.ink??color);ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(s,cx,cy+.5);
+  ctx.restore();return best;
+}
+/* pin: a lettered point with a popup; opts.ax picks the chart it belongs to */
+function pin(v,key,p,role,color,opts={}){
+  const ax=opts.ax??v;
+  v.pins.push({key,p,role,color,...opts,xy:ax.xy(p),where:opts.where??(ax.describe?ax.describe(p):'')});
+}
+function finish(v){
+  const ctx=v.ctx;
+  v.pins.forEach(o=>{
+    const {key,role,color,move,nudge,prefer=[0,-23],xy,where}=o;
+    ctx.save();ctx.font='600 14px system-ui,sans-serif';const w=ctx.measureText(key).width+16,h=24;ctx.restore();
+    const [x,y]=xy;
+    const tries=o.fixed?[o.fixed]:[prefer,[0,-24],[22,-17],[-23,-17],[22,16],[-24,16],[0,26],[30,0],[-30,0],[45,-28],[-44,30],[0,48],[0,-48],[40,-44],[-40,-44],[60,0],[0,-72],[70,-60],[-70,-60],[0,72],[60,40],[-60,40],[90,0],[-90,0],[90,50],[-90,50]];
+    let chosen,low=Infinity;
+    for(const [dx,dy] of tries){
+      const lx=clamp(x+dx,w/2+2,v.width-w/2-2),ly=clamp(y+dy,h/2+2,v.height-h/2-2);
+      const r={x0:lx-w/2,y0:ly-h/2,x1:lx+w/2,y1:ly+h/2};
+      let s=0;
+      for(const q of v.rects)if(q.own!==key&&hit(r,q,2))s+=1000;
+      for(const q of v.pins)if(q!==o&&near(q.xy,r,9))s+=800;
+      if(near(xy,r,7))s+=800;
+      s+=Math.hypot(dx-prefer[0],dy-prefer[1])*.25;
+      if(s<low){low=s;chosen={lx,ly,r}}
+    }
+    if(!o.fixed)v.rects.push(chosen.r);
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(chosen.lx,chosen.ly);ctx.lineWidth=1;ctx.strokeStyle=C(color);ctx.stroke();
+    const ax=o.ax??v;
+    mark(v.stage,key,xy,[key,role,where],C(color),[chosen.lx-x,chosen.ly-y],
+      move?(px,py)=>move(ax.world(px,py)):undefined,nudge);
+    v.stage.points.get(key).dotButton.style.zIndex=move?'7':'5';
+  });
+  endPoints(v.stage);
+}
+
+/* ---------- the screen map ---------- */
+const lowerScreen={left:50,right:392,top:598,bottom:862};   /* the part of the screen that a map shows, pt */
+function mapView(id,b=lowerScreen){
+  const v=sized(id),{ctx,width,height}=v;
+  const scale=Math.min((width-38)/(b.right-b.left),(height-70)/(b.bottom-b.top));
+  const ox=width/2-(b.left+b.right)*scale/2,oy=height/2+13-(b.top+b.bottom)*scale/2;
+  v.xy=p=>[ox+p.x*scale,oy+p.y*scale];v.world=(x,y)=>point((x-ox)/scale,(y-oy)/scale);v.scale=scale;
+  v.describe=p=>coord(p)+' screen pt';
+  const spacing=[5,10,20,50,100].find(s=>s*scale>=32)??100;
+  ctx.lineWidth=1;ctx.strokeStyle=C('#e2e8f0');ctx.beginPath();
+  const o=v.world(0,36);
+  for(let x=Math.ceil(o.x/spacing)*spacing;v.xy(point(x,0))[0]<width;x+=spacing){const px=v.xy(point(x,0))[0];ctx.moveTo(px,36);ctx.lineTo(px,height)}
+  for(let y=Math.ceil(o.y/spacing)*spacing;v.xy(point(0,y))[1]<height;y+=spacing){const py=v.xy(point(0,y))[1];ctx.moveTo(0,py);ctx.lineTo(width,py)}
+  ctx.stroke();
+  text(v,'Screen pt · x →  y ↓',12,20);
+  const unit=spacing*scale;
+  ctx.strokeStyle=C('#475569');ctx.beginPath();ctx.moveTo(width-12-unit,13);ctx.lineTo(width-12-unit,20);ctx.lineTo(width-12,20);ctx.lineTo(width-12,13);ctx.stroke();
+  text(v,n(spacing)+' pt',width-19-unit,20,'#475569','right');
+  return v;
+}
+function glassPath(v,g){
+  const path=new Path2D();
+  if(g.drop===0){const tl=point(g.center.x-g.w,g.center.y-g.h);path.roundRect(...v.xy(tl),2*g.w*v.scale,2*g.h*v.scale,g.r*v.scale);return path}
+  contour(g).forEach((p,i)=>{const q=v.xy(p);if(i===0)path.moveTo(...q);else path.lineTo(...q)});
+  path.closePath();return path;
+}
+/* drawMap: the glass at share f of the trip, with B, M and its center C. g: another shape or place for that moment */
+function drawMap(id,f,g=frameAt(f)){
+  const v=mapView(id),{ctx}=v;
+  const menu=frameAt(1);
+  ctx.save();ctx.beginPath();ctx.rect(0,34,v.width,v.height-34);ctx.clip();
+  stroke(ctx,glassPath(v,menu),ink.quiet,1.6,[5,5]);
+  const gp=glassPath(v,g);
+  ctx.fillStyle=C('rgba(233,213,255,0.62)');ctx.fill(gp);stroke(ctx,gp,ink.glass,2.4);
+  const path=new Path2D();path.moveTo(...v.xy(B));path.lineTo(...v.xy(f>1?g.center:M));stroke(ctx,path,ink.blue,2,[2,6]);
+  ctx.restore();
+  const f4=rnd(f,4),past=rnd((f4-1)*TRIP2,2);
+  pin(v,'B',B,'button center · f = 0',ink.quiet,{prefer:[22,18]});
+  pin(v,'M',M,'menu center · f = 1',ink.quiet,{prefer:[24,18]});
+  pin(v,'C',g.center,'glass center · f ≈ '+fx(f4,4)+(f4>1?' · '+fx(past,2)+' pt past M':' · '+fx(f4*TRIP2,2)+' pt along the trip from B'),ink.probe,{prefer:[-22,-24]});
+  const [x0,y0]=v.xy(point(g.center.x-g.w,g.center.y-g.h)),[x1,y1]=v.xy(point(g.center.x+g.w,g.center.y+g.h));
+  if(x0<0||y0<34||x1>v.width||y1>v.height)plate(v,'Part of the glass is outside this view',v.width/2,v.height-16,'#475569',[0,0],{leader:false});
+  finish(v);
+  return v;
+}
+
+/* ---------- charts: one or two in a canvas ---------- */
+function ticks(a,b,step){const out=[];for(let i=Math.ceil(a/step-1e-9);i*step<=b+1e-9;i++)out.push(rnd(i*step,6));return out}
+/* axes: a chart inside box {x0,y0,x1,y1} of view v */
+function axes(v,box,o){
+  const {ctx}=v;
+  const L=box.x0+(o.left??54),R=box.x1-(o.right??16),T=box.y0+(o.top??38),Bt=box.y1-(o.bottom??50);
+  const W=R-L,H=Bt-T;
+  const X=t=>L+(t-o.t0)/(o.t1-o.t0)*W,Y=y=>T+(o.y1-y)/(o.y1-o.y0)*H;
+  const a={X,Y,xy:p=>[X(p.x),Y(p.y)],world:(px,py)=>point(o.t0+(px-L)/W*(o.t1-o.t0),o.y1-(py-T)/H*(o.y1-o.y0)),plot:{L,T,W,H},describe:o.describe,o};
+  ctx.lineWidth=1;ctx.strokeStyle=C('#e2e8f0');ctx.beginPath();
+  for(const t of ticks(o.t0,o.t1,o.tStep)){ctx.moveTo(X(t),T);ctx.lineTo(X(t),T+H)}
+  for(const y of ticks(o.y0,o.y1,o.yStep)){ctx.moveTo(L,Y(y));ctx.lineTo(L+W,Y(y))}
+  ctx.stroke();
+  ctx.strokeStyle=C('#64748b');ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(L,T);ctx.lineTo(L,T+H);ctx.lineTo(L+W,T+H);ctx.stroke();
+  for(const t of ticks(o.t0,o.t1,o.tLabel??o.tStep)){
+    const s=o.tFmt(t);ctx.save();ctx.font='500 14px '+FT;const w=ctx.measureText(s).width;ctx.restore();
+    const r={x0:X(t)-w/2,y0:T+H+6,x1:X(t)+w/2,y1:T+H+24};
+    if(r.x0<box.x0+2||r.x1>box.x1-2||v.rects.some(q=>hit(r,q,4)))continue;
+    text(v,s,X(t),T+H+15,'#475569','center',500);
+  }
+  for(const y of ticks(o.y0,o.y1,o.yLabel??o.yStep)){
+    const s=o.yFmt(y);ctx.save();ctx.font='500 14px '+FT;const w=ctx.measureText(s).width;ctx.restore();
+    if(v.rects.some(q=>hit({x0:L-7-w,y0:Y(y)-9,x1:L-7,y1:Y(y)+9},q,2)))continue;
+    text(v,s,L-7,Y(y),'#475569','right',500);
+  }
+  text(v,fit(v,o.tName,o.tShort,W),L+W/2,T+H+36,'#334155','center');
+  text(v,fit(v,o.yName,o.yShort,box.x1-box.x0-16),box.x0+8,box.y0+17,'#334155','left');
+  v.rects.push({x0:box.x0,y0:box.y0,x1:L-2,y1:box.y1,gutter:true},{x0:box.x0,y0:T+H+3,x1:box.x1,y1:box.y1,gutter:true});
+  return a;
+}
+function chart(id,o){const v=sized(id);Object.assign(v,axes(v,{x0:0,y0:0,x1:v.width,y1:v.height},o));return v}
+function clipPlot(v,a){const {L,T,W,H}=a.plot;v.ctx.save();v.ctx.beginPath();v.ctx.rect(L+1,T-6,W+4,H+6);v.ctx.clip()}
+function line(v,pts,color,w=2.2,dash=[]){
+  const p=new Path2D();pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));stroke(v.ctx,p,color,w,dash);
+}
+/* timeGraph: values against time, in seconds. o: {t1, y0, y1, yName, target, cursor, band:[low, high],
+   curves:[{run, y:s=>s.x, color, w, dash}]}, and every option of axes */
+function timeGraph(v,box,o){
+  const y0=o.y0??0,y1=o.y1??1.1;
+  const a=axes(v,box,{t0:0,tStep:0.05,tLabel:0.1,yStep:0.2,tFmt:t=>n(t,2),yFmt:y=>n(y,2),
+    tName:'time since the glass started to move (s)',tShort:'time (s)',yName:'f · share of the trip',
+    describe:p=>'t = '+fx(p.x,4)+' s · f ≈ '+fx(p.y,4),...o,y0,y1});
+  const {X,Y,plot:{L,T,W,H}}=a,ctx=v.ctx;
+  const guide=(xa,ya,xb,yb,color,dash)=>{ctx.save();ctx.setLineDash(dash);ctx.strokeStyle=C(color);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(xa,ya);ctx.lineTo(xb,yb);ctx.stroke();ctx.restore()};
+  clipPlot(v,a);
+  if(o.band){ctx.fillStyle=C('rgba(16,185,129,0.14)');ctx.fillRect(L,Y(o.band[1]),W,Y(o.band[0])-Y(o.band[1]))}
+  if(o.target!=null)guide(L,Y(o.target),L+W,Y(o.target),'#94a3b8',[6,5]);
+  if(o.cursor!=null)guide(X(o.cursor),T,X(o.cursor),T+H,'#475569',[3,4]);
+  for(const cv of o.curves||[]){
+    const y=cv.y??(s=>s.x);
+    line(v,cv.run.filter(s=>s.t>=(o.t0??0)-DT&&s.t<=o.t1+1e-9).map(s=>[X(s.t),Y(clamp(y(s),y0-(y1-y0),y1+(y1-y0)))]),cv.color,cv.w??2.4,cv.dash??[]);
+  }
+  ctx.restore();
+  return a;
+}
+
+/* ---------- a 3D view that turns ----------
+   turnable(id, {target:{x,y,z}, span, draw:v=>…, note}) draws into the canvas of #id and puts the view
+   buttons into the .viewBar of the same figure. x to the right and y toward the bottom, as on the screen; z is the height
+   over the screen. It opens with the x axis horizontal and keeps the reader's view between redraws.
+   span: how many pt fit across. With 1.5 × the width of a square floor, centered on target, the whole floor stays in sight from
+   every side. In draw(v): pin, plate, dot and arrow work as in a flat view, with v.xy({x,y,z}); floor3, solid3 and line3 are below. */
+function turnable(id,o){
+  const start={yaw:0,pitch:48,zoom:1},cam={...start},canvas=$(id).querySelector('canvas');
+  const render=()=>{
+    const v=sized(id),a=cam.yaw*Math.PI/180,b=cam.pitch*Math.PI/180,{target}=o;
+    const scale=cam.zoom*Math.min(v.width,v.height-30)/o.span,cx=v.width/2,cy=v.height/2+15;
+    const look=p=>{
+      const dx=p.x-target.x,dy=p.y-target.y,dz=(p.z??0)-target.z;
+      const away=dx*Math.sin(a)+dy*Math.cos(a);
+      return {x:cx+(dx*Math.cos(a)-dy*Math.sin(a))*scale,y:cy-(dz*Math.cos(b)-away*Math.sin(b))*scale,depth:away*Math.cos(b)+dz*Math.sin(b)};
+    };
+    v.cam=cam;v.scale=scale;v.look=look;
+    v.xy=p=>{const q=look(p);return [q.x,q.y]};
+    /* world: the place on the screen (height 0) under a canvas position. When the view is almost from the side, y is lost: null */
+    v.world=(x,y)=>{
+      if(cam.pitch<12)return null;
+      const across=(x-cx)/scale,away=((y-cy)/scale-target.z*Math.cos(b))/Math.sin(b);
+      return point(target.x+across*Math.cos(a)+away*Math.sin(a),target.y-across*Math.sin(a)+away*Math.cos(a));
+    };
+    v.describe=p=>coord(p)+' pt · height '+fx(p.z??0,2)+' pt';
+    text(v,fit(v,o.note??'Lengths and heights in pt','pt',v.width-20),12,17);
+    o.draw(v);finish(v);
+  };
+  const view=(yaw,pitch,zoom=cam.zoom)=>{closeTip();Object.assign(cam,{yaw,pitch,zoom:clamp(zoom,.6,2)});render()};
+  let from=null;
+  canvas.style.cursor='grab';canvas.style.touchAction='none';
+  canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;from={x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch};try{canvas.setPointerCapture(e.pointerId)}catch{}canvas.style.cursor='grabbing'});
+  canvas.addEventListener('pointermove',e=>{if(from)view(from.yaw-(e.clientX-from.x)*.45,clamp(from.pitch+(e.clientY-from.y)*.45,0,90))});
+  for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{from=null;canvas.style.cursor='grab'});
+  canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();view(cam.yaw,cam.pitch,cam.zoom*Math.exp(-e.deltaY*.0015))},{passive:false});
+  const bar=$(id).closest('figure').querySelector('.viewBar');
+  for(const [name,action] of [['Angled',()=>view(0,48)],['Screen x–y',()=>view(0,90)],['x–height',()=>view(0,0)],['y–height',()=>view(-90,0)],
+    ['Zoom in',()=>view(cam.yaw,cam.pitch,cam.zoom*1.25)],['Zoom out',()=>view(cam.yaw,cam.pitch,cam.zoom*.8)],['Reset view',()=>view(start.yaw,start.pitch,start.zoom)]]){
+    const button=document.createElement('button');button.className='btn';button.type='button';button.textContent=name;button.onclick=action;bar.append(button);
+  }
+  return {render,view,cam};
+}
+function line3(v,pts,color,w=2.2,dash=[]){line(v,pts.map(v.xy),color,w,dash)}
+/* solid3: filled faces [{pts, fill}], the far ones first */
+function solid3(v,faces){
+  const mid=f=>f.pts.reduce((s,p)=>s+v.look(p).depth,0)/f.pts.length;
+  for(const {pts,fill} of faces.map(f=>({...f,d:mid(f)})).sort((p,q)=>p.d-q.d)){
+    v.ctx.beginPath();pts.forEach((p,i)=>i?v.ctx.lineTo(...v.xy(p)):v.ctx.moveTo(...v.xy(p)));v.ctx.closePath();v.ctx.fillStyle=C(fill);v.ctx.fill();
+  }
+}
+/* floor3: the screen as a grid, box {x0,y0,x1,y1}. axes3: the three directions in words, from the corner (x0, y0); call it before the plates */
+function floor3(v,{x0,y0,x1,y1},step){
+  solid3(v,[{pts:[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}],fill:'#f1f5f9'}]);
+  v.ctx.strokeStyle=C('#cbd5e1');v.ctx.lineWidth=1;v.ctx.beginPath();
+  for(const x of ticks(x0,x1,step)){v.ctx.moveTo(...v.xy({x,y:y0}));v.ctx.lineTo(...v.xy({x,y:y1}))}
+  for(const y of ticks(y0,y1,step)){v.ctx.moveTo(...v.xy({x:x0,y}));v.ctx.lineTo(...v.xy({x:x1,y}))}
+  v.ctx.stroke();
+}
+function axes3(v,{x0,y0},length){
+  const o={x:x0,y:y0,z:0},[ox,oy]=v.xy(o);
+  for(const [name,p] of [['x · right',{...o,x:x0+length}],['y · toward the bottom',{...o,y:y0+length}],['height',{...o,z:length}]]){
+    const [x,y]=v.xy(p);if(Math.hypot(x-ox,y-oy)<6)continue;   /* this axis points at the reader */
+    arrow(v,ox,oy,x,y,ink.quiet,2);plate(v,name,x,y,ink.quiet,[x>ox+3?44:x<ox-3?-44:-50,y<oy-3?-14:14],{leader:false});
+  }
+}
+
+/* ---------- writing the worked lines ---------- */
+/* row(name, expression, color class, text of its i button) · rows(row(…), …) · KN(x) marks a known input green */
+const row=(name,expression,cls='',explanation)=>'<div><b>'+name+'</b> <span class="'+cls+'">'+expression+'</span>'+(explanation?
+  ' <button class="info" type="button" aria-label="'+name+': how it was found" aria-haspopup="dialog" aria-expanded="false">i</button><template>'+explanation+'</template>':'')+'</div>';
+const rows=(...lines)=>'<div class="numbers">'+lines.join('')+'</div>';
+const para=s=>'<p>'+s+'</p>';
+const result=s=>'<p class="result">'+s+'</p>';
+const title=s=>'<h3>'+s+'</h3>';
+
+/* ---------- page parts ---------- */
+/* stepper: fills a nav.stepnav with one card for each title. draw(i) draws step i. Returns {step, set, draw}; call draw() in redrawAll */
+function stepper(nav,titles,draw){
+  const find=s=>nav.querySelector(s),list=find('.stepCards'),self={step:0};
+  const cards=titles.map((t,i)=>{
+    const li=document.createElement('li'),button=document.createElement('button');
+    button.className='btn stepCard';button.type='button';button.innerHTML='<span class="stepNumber">Step '+(i+1)+'</span>'+t;
+    button.onclick=()=>self.set(i);li.append(button);list.append(li);return button;
+  });
+  self.draw=()=>{
+    const count=Math.min(titles.length,innerWidth<650?3:5),first=clamp(self.step-1,0,titles.length-count);
+    list.style.setProperty('--shown-steps',count);
+    find('.stepCount').textContent='Step '+(self.step+1)+' of '+titles.length;
+    cards.forEach((b,i)=>{b.parentElement.hidden=i<first||i>=first+count;if(i===self.step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+    find('.stepBack').disabled=self.step===0;find('.stepNext').disabled=self.step===titles.length-1;
+    draw(self.step);
+  };
+  self.set=i=>{closeTip();self.step=clamp(i,0,titles.length-1);self.draw()};
+  find('.stepBack').onclick=()=>self.set(self.step-1);
+  find('.stepNext').onclick=()=>self.set(self.step+1);
+  nav.onkeydown=e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();self.set(self.step+(e.key==='ArrowRight'?1:-1));cards[self.step].focus()};
+  return self;
+}
+/* player: a play button over frames 0 … last(). get() and set(frame) read and draw the frame; call stop() when the reader moves it */
+function player(button,{last,get,set,rate=120,slow=10}){
+  const label='▶ Play at 1/'+slow+' speed';let id=0,from=0,start=0;
+  const stop=()=>{if(id)cancelAnimationFrame(id);id=0;button.textContent=label};
+  const tick=now=>{
+    const frame=Math.min(last(),Math.floor(from+(now-start)/1000/slow*rate+1e-9));
+    if(frame>get())set(frame);
+    if(frame>=last())stop();else id=requestAnimationFrame(tick);
+  };
+  button.onclick=()=>{
+    if(id){stop();return}
+    if(get()>=last())set(0);
+    from=get();start=performance.now();button.textContent='❚❚ Pause';id=requestAnimationFrame(tick);
+  };
+  stop();return {stop};
+}
+/* choices: buttons with data-<name>="…". answer(choice) runs after each press */
+function choices(name,answer){
+  const all=[...document.querySelectorAll('[data-'+name+']')];
+  all.forEach(b=>b.onclick=()=>{all.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));answer(b.dataset[name])});
+}
+/* a button with data-copy="id" copies the text of #id and reports in the element after it */
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+  const value=$(b.dataset.copy).textContent;
+  try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(value);b.nextElementSibling.textContent='Copied.'}
+  catch{const field=document.createElement('textarea');field.value=value;document.body.append(field);field.select();const ok=document.execCommand('copy');field.remove();b.focus();
+    b.nextElementSibling.textContent=ok?'Copied.':'Select the text to copy it.'}
+});
+/* startPage: draws the page now, and again when the theme or the window changes */
+function startPage(redrawAll){
+  window.onThemeChange=redrawAll;
+  let timer=0;window.addEventListener('resize',()=>{cancelAnimationFrame(timer);timer=requestAnimationFrame(redrawAll)});
+  redrawAll();
+}
+
+/* ==================== THE LESSON ==================== */
+/* The part of the screen that every map of this lesson shows, pt */
+const REGION={left:92,right:392,top:622,bottom:846};
+const FULL_RISE=36,OPEN_GAP=0.18,CLOSE_GAP=0.40;
+const slowRun=runSpring(441,35.7),quickRun=runSpring(600,34.3);
+/* chain: every line starts from the number shown in the line above it. The pictures use the same numbers */
+function chain(slow,quick,full){
+  const s=rnd(slow,3),q=rnd(quick,3),gap=Math.abs(rnd(q-s,3)),amount=Math.min(1,rnd(gap/full,3)),rise=rnd(FULL_RISE*amount,3);
+  return {slow:s,quick:q,gap,full,amount,rise,L:point(mix(B.x,M.x,s),mix(B.y,M.y,s)),C:point(mix(B.x,M.x,s),mix(B.y,M.y,s)-rise)};
+}
+/* motion: opening up to the time step `tap`, then closing. how: 'side' = the quick spring is put ahead of the slow one again, 'keep' = it keeps its value
+   and velocity, 'start' = the closing animation begins at the open menu. moment(i) is the state after i time steps; at i = tap the tap has happened */
+function motion(tap,how){
+  const s=slowRun[tap],q=quickRun[tap],amount=Math.min(1,Math.abs(q.x-s.x)/OPEN_GAP);
+  const from={side:[s,{x:s.x-amount*CLOSE_GAP,v:q.v}],keep:[s,q],start:[{x:1,v:0},{x:1,v:0}]}[how];
+  const slow=runSpring(144,16.8,{x:from[0].x,v:from[0].v,target:0}),quick=runSpring(2304,144,{x:from[1].x,v:from[1].v,target:0});
+  const state=i=>i<tap?{t:i*DT,slow:slowRun[i].x,quick:quickRun[i].x,v:slowRun[i].v}:{t:i*DT,slow:slow[i-tap].x,quick:quick[i-tap].x,v:slow[i-tap].v};
+  const before=chain(s.x,q.x,OPEN_GAP),gap=rnd(before.amount*CLOSE_GAP,4),atTap={...before,quick:rnd(before.slow-gap,4),gap,full:CLOSE_GAP};
+  return {tap,how,state,before,
+    moment:i=>{if(i===tap&&how==='side')return atTap;const m=state(i);return chain(m.slow,m.quick,i<tap?OPEN_GAP:CLOSE_GAP)}};
+}
+
+/* glassMap: the open menu (the only dashed line), the button, and the glass at the moment m. o: {rise: draw C and its rise, moved: pt in this frame, far: it is a jump} */
+function glassMap(id,m,o={}){
+  const v=mapView(id,REGION);
+  v.ctx.save();v.ctx.beginPath();v.ctx.rect(0,34,v.width,v.height-34);v.ctx.clip();
+  stroke(v.ctx,glassPath(v,frameAt(1)),ink.quiet,1.6,[5,5]);
+  const glass=glassPath(v,{...frameAt(Math.max(0,m.slow)),center:m.C});
+  v.ctx.fillStyle=C('rgba(233,213,255,0.62)');v.ctx.fill(glass);
+  stroke(v.ctx,glassPath(v,frameAt(0)),ink.quiet,1.4);
+  stroke(v.ctx,glass,ink.glass,2.4);
+  v.ctx.restore();
+  const label=(s,p,dx=0)=>{const [x,y]=v.xy(p);plate(v,s,x+dx,y,ink.quiet,[0,0],{leader:false})};
+  label('button',point(B.x+buttonRadius,B.y),38);label('open menu',point(M.x-menuHalf.x+52,M.y+menuHalf.y-14));
+  if(o.rise){
+    const [x,y]=v.xy(m.L),[,top]=v.xy(m.C);
+    if(m.rise>2){arrow(v,x,y,x,top,ink.cyan,3.4);plate(v,'rise '+eq(m.rise,1)+' '+num(m.rise,1)+' pt',x,(y+top)/2,ink.cyan,[74,0],{leader:false})}
+    pin(v,'C',m.C,'center of the menu',ink.glass,{prefer:[-22,-22]});
+  }
+  if(o.moved!=null){const [x,y]=v.xy(m.C);plate(v,(o.far?'jumped ':'moved ')+o.moved+' pt in this frame',x,y,o.far?ink.red:ink.glass,[0,0],{leader:false})}
+  finish(v);return v;
+}
+
+/* ---------- opening: a tap at frame 12, 0.1 s ---------- */
+const TAP=96,jumpRun=motion(TAP,'start'),turnRun=motion(TAP,'side');
+const hero={frame:13};
+const heroPlayer=player($('heroPlay'),{last:()=>48,get:()=>hero.frame,set:i=>{hero.frame=i;drawHero()}});
+/* the glass that frame j shows. The frame of the tap still shows the glass before the tap */
+const shown=(run,j)=>j*8===run.tap?run.before:run.moment(j*8);
+function drawHero(){
+  const j=hero.frame,after=j-TAP/8;
+  const moves=[jumpRun,turnRun].map(run=>{
+    const m=shown(run,j),p=shown(run,Math.max(0,j-1)),moved=rnd(Math.hypot(m.C.x-p.C.x,m.C.y-p.C.y),0);
+    glassMap(run===jumpRun?'heroJump':'heroTurn',m,{moved:after===1?moved:null,far:run===jumpRun});return moved;
+  });
+  $('heroFrame').value=j;$('heroOut').value=j+' of 48 · '+(after<0?'before the tap':after===0?'the tap':after+(after===1?' frame':' frames')+' after the tap');
+  $('heroReadout').textContent=after<0?'The menu is opening. Both pictures are the same.':
+    after===0?'You tap now. Both pictures are still the same.':
+    after===1?'The first frame after the tap. On the left, the center of the menu jumped '+fx(moves[0],0)+' pt, and the menu is suddenly almost fully open. On the right, it moved '+fx(moves[1],0)+' pt, about as much as in the frame before the tap.':
+    after<=4?'On the left, the menu closes now, but it began in the wrong place. On the right, it still opens a little, more and more slowly.':
+    after<30?'Both menus shrink back into the button. On the right, nothing has jumped.':'The menu is almost the button again.';
+}
+$('heroFrame').oninput=e=>{heroPlayer.stop();hero.frame=+e.target.value;drawHero()};
+
+/* ---------- Section 2 ---------- */
+const view={frame:12,tap:12,how:'side'};
+const lastFrame=()=>view.tap+36;
+const viewPlayer=player($('play'),{last:lastFrame,get:()=>view.frame,set:i=>{view.frame=i;drawView()}});
+const setView=i=>{viewPlayer.stop();view.frame=clamp(i,0,lastFrame());drawView()};
+const springAxes={tName:'time since the menu started to open (s)',t1:0.5,y0:-0.1,y1:1.2,yName:'value of each spring · 0 = button, 1 = open menu',yShort:'0 = button, 1 = open menu',curves:[],describe:p=>'t = '+fx(p.x,3)+' s · value '+num(p.y,4)};
+/* springCurves: both springs with the gap between them, from step 0 to `end`; the quick curve breaks at the tap */
+function springCurves(v,a,run,end){
+  const list=Array.from({length:end+1},(_,i)=>run.state(i)),{tap}=run,q0=quickRun[tap],s0=slowRun[tap];
+  const parts=tap<=end?[[...list.slice(0,tap),{t:q0.t,slow:s0.x,quick:q0.x}],list.slice(tap)]:[list];
+  clipPlot(v,a);
+  for(const part of parts){
+    const band=new Path2D();
+    part.forEach((s,i)=>{const p=a.xy(point(s.t,s.slow));if(i)band.lineTo(...p);else band.moveTo(...p)});
+    [...part].reverse().forEach(s=>band.lineTo(...a.xy(point(s.t,s.quick))));band.closePath();
+    v.ctx.fillStyle=C('rgba(14,116,144,0.14)');v.ctx.fill(band);
+  }
+  line(v,list.map(s=>a.xy(point(s.t,s.slow))),ink.glass,2.6);
+  for(const part of parts)line(v,part.map(s=>a.xy(point(s.t,s.quick))),ink.orange,2.6);
+  v.ctx.restore();
+}
+function tapLine(v,a,t,name='tap'){
+  const {T,H}=a.plot,ctx=v.ctx;ctx.save();ctx.strokeStyle=C(ink.probe);ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(a.X(t),T);ctx.lineTo(a.X(t),T+H);ctx.stroke();ctx.restore();
+  plate(v,name,a.X(t),T+14,ink.probe,[0,0],{leader:false});
+}
+function drawSprings(run,m){
+  const t=view.frame/120,tapT=run.tap*DT,end=lastFrame()*8;
+  const v=sized('springs'),a=timeGraph(v,{x0:0,y0:0,x1:v.width,y1:v.height},springAxes);
+  springCurves(v,a,run,end);
+  tapLine(v,a,tapT);
+  const x=a.X(t),ySlow=a.Y(m.slow),yQuick=a.Y(m.quick);
+  if(run.how==='side'){const x0=a.X(tapT);arrow(v,x0,a.Y(run.before.quick)+3,x0,a.Y(run.moment(run.tap).quick)-3,ink.orange,2)}
+  if(m.gap>0.004)line(v,[[x,ySlow],[x,yQuick]],ink.cyan,5);
+  for(let k=0;k<=6;k++)v.avoid.push([x,mix(ySlow,yQuick,k/6)]);
+  dot(v,x,yQuick,5.5,ink.orange);dot(v,x,ySlow,5.5,ink.glass);
+  const late=run.state(run.tap+150);
+  plate(v,'slow spring',a.X(late.t),a.Y(late.slow),ink.glass,[58,-18]);
+  plate(v,'quick spring',a.X(late.t),a.Y(late.quick),ink.orange,[-20,-30]);
+  if(m.gap>=0.01)plate(v,'gap '+fx(m.gap,3),x,(ySlow+yQuick)/2,ink.cyan,[58,0],{leader:false});
+  finish(v);
+}
+function drawView(){
+  const run=motion(view.tap*8,view.how),j=view.frame,after=j-view.tap,m=run.moment(j*8);
+  drawSprings(run,m);
+  glassMap('map',m,{rise:true});
+  $('frame').max=lastFrame();$('frame').value=j;$('frameOut').value=j+' of '+lastFrame()+' · '+fx(j/120,3)+' s';
+  $('tapAt').value=view.tap;$('tapOut').value='frame '+view.tap+' · '+fx(view.tap/120,3)+' s';
+  document.querySelectorAll('[data-how]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.how===view.how)));
+  const still=run.state(j*8).v>0,keep=view.how==='keep';
+  $('says').textContent=j===0?'The menu is still the button. Both springs are at 0.':after<0?'Both springs run to the open menu (1). The quick one is ahead, so its curve is higher.':
+    after===0?(keep?'The tap. Now both springs run to the button (0), and the quick one is behind. The full rise needs a gap of 0.40 now, so the same gap gives less rise, and the menu drops.':'The tap. Now both springs run to the button (0). We put the quick one ahead again, so its curve goes on below the slow one. The rise stays the same.'):
+    keep&&after<=5?'The quick spring overtakes the slow one. Where the two curves cross, the gap is 0, so the rise is 0 too. The menu drops, and then it shoots up again.':
+    still?'The slow spring still climbs, but more and more slowly. So the menu still opens a little.':
+    after<30?'The slow spring falls: the menu shrinks back into the button. The quick spring is ahead, nearer to the button (0).':
+    'Both springs are almost at 0. The menu is almost the button again.';
+}
+$('frame').oninput=e=>setView(+e.target.value);
+$('tapAt').oninput=e=>{viewPlayer.stop();view.tap=+e.target.value;view.frame=view.tap;drawView()};
+document.querySelectorAll('[data-how]').forEach(b=>b.onclick=()=>{viewPlayer.stop();view.how=b.dataset.how;view.frame=view.tap+2;drawView()});
+
+/* ---------- Section 3 ---------- */
+let q1=null,q2=null;
+const closing=runSpring(144,16.8,{x:1,target:0}),Q1T=0.1375;   /* the closing spring passes 0.4 at about 0.1375 s, with a velocity of about −4.9 */
+function drawQ1(){
+  const v=sized('q1Pic'),back=runSpring(441,35.7,{x:0.4,v:-4.9});
+  const a=timeGraph(v,{x0:0,y0:0,x1:v.width,y1:v.height},{t0:0.1,t1:0.18,y0:0.25,y1:0.65,tStep:0.01,tLabel:0.02,yStep:0.1,tName:'time since the menu started to close (s)',tShort:'time (s)',yName:'slow · 0 = button, 1 = open menu',yShort:'slow',curves:[]});
+  clipPlot(v,a);
+  line(v,closing.filter(s=>s.t>=0.1&&s.t<Q1T).map(s=>a.xy(point(s.t,s.x))).concat([a.xy(point(Q1T,0.4))]),ink.glass,2.6);
+  if(q1)line(v,back.filter(s=>s.t<=0.18-Q1T).map(s=>a.xy(point(Q1T+s.t,s.x))),ink.glass,2.6);
+  v.ctx.restore();
+  tapLine(v,a,Q1T);
+  if(q1)plate(v,'still falling',a.X(Q1T+0.008),a.Y(0.374),ink.red,[30,34]);
+  else plate(v,'and then?',a.X(Q1T),a.Y(0.4),ink.red,[70,0]);
+  dot(v,a.X(Q1T),a.Y(0.4),5.5,ink.glass);plate(v,'slow 0.4',a.X(Q1T),a.Y(0.4),ink.glass,[-46,18],{leader:false});
+  finish(v);
+  $('q1Caption').textContent=q1?'The slow spring falls a little more. Then it turns and climbs to the open menu (1).':'The slow spring while the menu closes. This is a close-up: the vertical axis shows only the values from 0.25 to 0.65.';
+}
+choices('q1',choice=>{
+  q1=choice;
+  $('q1Answer').innerHTML={right:'<p class="verdict ok">Yes.</p>',
+    menu:'<p class="verdict no">Not quite.</p><p>The target changes at once, but the velocity does not. The menu first has to lose the velocity that it has.</p>',
+    button:'<p class="verdict no">Not quite.</p><p>The menu turns around where it is. It does not have to become the button first.</p>'}[choice]+
+    para('The velocity stays at the tap. Here is the first step after it:')+
+    rows(row('to the target',KN('1')+' − '+KN('0.4')+' = 0.6'),row('spring force',KN('441')+' × 0.6 = 264.6'),row('damping force','−'+KN('35.7')+' × ('+KN('−4.9')+') = 174.93'),row('both together','264.6 + 174.93 = 439.53'),
+      row('in one step','439.53 ÷ '+KN('960')+' ≈ 0.458'),row('new velocity',KN('−4.9')+' + 0.458 = −4.442 per s','glass'))+
+    para('The velocity is still below 0, so slow still falls. That means the menu still closes, but more slowly. After about 14 steps, the velocity is 0, and the menu starts to open again.');
+  drawQ1();
+});
+function drawQ2(){
+  const v=sized('q2Pic'),t=0.175,tap=168;
+  const a=timeGraph(v,{x0:0,y0:0,x1:v.width,y1:v.height},{...springAxes,t1:0.25,y0:0,y1:1.2});
+  clipPlot(v,a);
+  line(v,slowRun.slice(0,tap).map(s=>a.xy(point(s.t,s.x))).concat([a.xy(point(t,0.95))]),ink.glass,2.6);
+  line(v,quickRun.slice(0,tap).map(s=>a.xy(point(s.t,s.x))).concat([a.xy(point(t,1.04))]),ink.orange,2.6);
+  v.ctx.restore();
+  const x=a.X(t);
+  tapLine(v,a,t);
+  plate(v,'slow spring',a.X(0.06),a.Y(slowRun[58].x),ink.glass,[62,24]);
+  plate(v,'quick spring',a.X(0.06),a.Y(quickRun[58].x),ink.orange,[-64,-20]);
+  if(q2){
+    line(v,[[x,a.Y(0.95)],[x,a.Y(0.75)]],ink.cyan,5);plate(v,'new gap 0.2',x,a.Y(0.85),ink.cyan,[60,0],{leader:false});
+    dot(v,x,a.Y(0.75),5.5,ink.orange);plate(v,'new quick 0.75',x,a.Y(0.75),ink.orange,[-66,12],{leader:false});
+  }else plate(v,'new quick = ?',x,a.Y(0.6),ink.red,[0,0],{leader:false});
+  dot(v,x,a.Y(0.95),5.5,ink.glass);dot(v,x,a.Y(1.04),5.5,ink.orange);
+  plate(v,'slow 0.95',x,a.Y(0.95),ink.glass,[50,8],{leader:false});plate(v,'quick 1.04',x,a.Y(1.04),ink.orange,[54,-10],{leader:false});
+  finish(v);
+  $('q2Caption').textContent=q2?'At 0.75, the quick spring is 0.2 nearer to the button (0) than the slow one. So it is ahead again.':'Both springs up to the tap, 0.175 s after the menu started to open.';
+}
+choices('q2',choice=>{
+  q2=choice;
+  $('q2Answer').innerHTML={right:'<p class="verdict ok">Yes.</p>',
+    same:'<p class="verdict no">Not quite.</p><p>0.95 − 0.09 = 0.86 keeps the old gap. But while the menu closes, the full rise needs a gap of 0.40, not 0.18. With a gap of 0.09, the rise would be smaller, and the menu would drop.</p>',
+    above:'<p class="verdict no">Not quite.</p><p>0.95 + 0.2 = 1.15 has the right gap. But both springs now run to the button (0), so at 1.15 the quick spring is behind the slow one. It would overtake the slow one, and the menu would drop.</p>'}[choice]+
+    rows(row('gap',KN('1.04')+' − '+KN('0.95')+' = 0.09','cyan'),row('amount','0.09 ÷ '+KN('0.18')+' = 0.5'),row('new gap','0.5 × '+KN('0.40')+' = 0.2','cyan'),row('new quick',KN('0.95')+' − 0.2 = 0.75','orange'))+
+    para('The amount is 0.5 before and after the tap. So the menu keeps its rise of 18 pt, half of the full 36 pt.');
+  drawQ2();
+});
+
+/* ---------- everything ---------- */
+startPage(()=>{drawHero();drawView();drawQ1();drawQ2()});
+</script></body></html>

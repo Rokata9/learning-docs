@@ -44,7 +44,7 @@ Near the opening stands a short **Where this is used**: the first later lesson t
 - One self-contained HTML file that works from `file://`. Its path is `lessons/NN-<short-name>.html`, with NN from 01 to 21. The header links to the course home, the plan and the cheatsheet.
 - Light and dark follow the system, with no switch. Every page starts as a copy of the [starter](../../../tools/starter.html), which has the theme, the colors and the drawing kit.
 - The stepper is the titled carousel from [Lesson 2](../../../lessons/02-the-rim-line.html#s1), above the pictures: short clickable titles, **Back**, **Next**, “Step X of Y”, arrow keys. No step that only shows the object: the first step already says something.
-- **Questions:** a plain question as the title, in words the lesson has used, about its main idea in a new case. The lesson’s own picture with a red marker, and the starting values beside it. 2–4 choices, with the right one in varying places. The answer follows the steps of the worked example, draws the reason, and says which step leads to each likely mistake.
+- **Questions:** a plain question as the title, in words the lesson has used, about its main idea in a new case. The lesson’s own picture with a red marker, and beside it the starting values and the formula. Ask only for the step that shows the main idea, and give the results of the steps before it. 2–4 choices, with the right one in varying places. The answer follows the steps of the worked example, draws the reason, and says which step leads to each likely mistake.
 
 ## Lab
 

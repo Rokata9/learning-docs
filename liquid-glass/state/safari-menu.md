@@ -10,7 +10,7 @@ The lab's code names are in brackets; a lesson uses them only in code.
 - **rim:** the curved edge of the glass: seen from the side, a quarter circle. **Rim width** (`bevel`): how far the rim reaches in from the outline.
 - **push:** how far from itself a pixel reads the picture. **Push at the outline** (`edgePush`): the largest push.
 - **glass picture:** the flat picture the glass reads: the blurred page, the tint over it, the menu's rows on top.
-- **slow spring** (`travel`), **quick spring** (`lead`), **in-flight amount** (`unsettled`): Lessons 10–14.
+- **slow spring** (`slow` in the lessons, `travel` in the lab), **quick spring** (`quick`, in the lab `lead`), **in-flight amount** (`unsettled`): Lessons 10–14.
 - **lab model:** the finished menu in the lab, `liquid-glass/shortcut/` (screen 100 in the lesson picker).
 
 ## What this breakdown rests on
@@ -196,7 +196,7 @@ Each layer lists what is seen, what is a guess, what Apple says in public (where
 1. **Build exercises.** A build generally follows two or three lessons that give something to build. The build in Lesson 9 follows a single new lesson because Lessons 10–14 need its changing outline.
 2. **The frames are the target:** iOS 26, Safari with its one-row bar at the bottom (the layout that iOS 26 calls Compact, as far as I can tell), dark mode, iPhone 16 Pro.
 3. **The light points to the top left:** L = (−0.48, −0.60, 0.64). This rests on one frame.
-4. **The lab model** serves as the answer key of the builds in Lessons 14 and 16–19: `SafariMenuMotion.swift` for the motion, `SafariMenuGlass.metal` for the glass.
+4. **The lab model** serves as the answer key of the builds in Lessons 16–19: `SafariMenuMotion.swift` for the motion, `SafariMenuGlass.metal` for the glass.
 
 ### What I need to see
 

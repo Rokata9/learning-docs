@@ -12,9 +12,9 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 
 ## The lab
 
-- `/Users/rosen/Code/liquid-glass`, on the learner's Mac only. It is a project of its own, with the same name as the folder of this course. Its source files are in `liquid-glass/` inside it, and the paths below start there. A lesson with code to run has its own screen: Lessons 3, 4, 7 and 9 so far. Its files are in `liquid-glass/lessonNN/`, with `LessonNNScreen.swift`. In `LabHost.swift` it has a line in the list `screens` and a `case`, and `latestLesson` names the newest one. `shader/` has `ShaderRect` and the check that marks differences from an answer key red. Xcode picks up new files under `liquid-glass/` by itself: never edit `project.pbxproj` for them. `./check-lab.sh 9` builds the lab and takes pictures of the screen of Lesson 9 in light and dark.
-- The learner's finished shader functions are together in `liquid-glass/MenuGlass.h`. The builds up to Lesson 9 are finished.
-- `liquid-glass/shortcut/` is a finished model of the whole menu, screen 100 in the lesson picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds in Lessons 14 and 16–19.
+- `/Users/rosen/Code/liquid-glass`, on the learner's Mac only. It is a project of its own, with the same name as the folder of this course. Its source files are in `liquid-glass/` inside it, and the paths below start there. A lesson with code to run has its own screen: Lessons 3, 4, 7, 9 and 14 so far. Its files are in `liquid-glass/lessonNN/`, with `LessonNNScreen.swift`. In `LabHost.swift` it has a line in the list `screens` and a `case`, and `latestLesson` names the newest one. `shader/` has `ShaderRect` and the check that marks differences from an answer key red. Xcode picks up new files under `liquid-glass/` by itself: never edit `project.pbxproj` for them. `./check-lab.sh 9` builds the lab and takes pictures of the screen of Lesson 9 in light and dark.
+- The learner's finished shader functions are together in `liquid-glass/MenuGlass.h`. The builds up to Lesson 9 are finished. `MenuSprings.swift` holds `GlassSpring` and `StepClock` of Lesson 10, for the lessons and for screen 100.
+- `liquid-glass/shortcut/` is a finished model of the whole menu, screen 100 in the lesson picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds in Lessons 16–19. Lesson 14 has a key of its own.
 
 ## Lesson 1 — Which way is out? (`C`)
 
@@ -76,12 +76,28 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 - Kept very short at the learner’s ask on 2026-12-27. It teaches two sentences only: more stiffness makes the glass faster; too little damping makes it go too far and come back. No time scale, no damping ratio, no √stiffness: later lessons do not use them either.
 - The glass’s spring (441, 35.7) comes to rest after about 0.20 s and goes about 0.65 pt too far, which nobody sees.
 - For Lesson 12: the quick spring (600, 34.3) is ahead because it is stiffer. Its highest f is ≈ 1.043449.
-- Words: there is one piece of glass, and it becomes the open menu. While f is above 1, “C is past M”; never “the glass passes the menu”. Time 0 is when the glass “starts to move”; never “leaves the button”, because the glass is the button at that moment.
+- Words (Lessons 9 to 11): there is one piece of glass, and it becomes the open menu. From Lesson 12 on, that shape is called “the menu”: the learner did not know what “the glass” meant. While f is above 1, “C is past M”; never “the glass passes the menu”. Time 0 is when the glass “starts to move”; never “leaves the button”, because the glass is the button at that moment.
 
 ## Lesson 12 — A quick spring ahead of a slow one (`C`)
 
-- Gives `MenuOpening.center(at:)`: gap = |quick − slow|, amount = min(1, gap ÷ 0.18), rise = 36 × amount, and the center moves up by the rise. In code the slow spring is `travel` (441, 35.7) and the quick one `lead` (600, 34.3). The lab model calls the amount `unsettled`.
+- Gives `MenuOpening.center(at:)`: gap = |quick − slow|, amount = min(1, gap ÷ 0.18), rise = 36 × amount, and the center moves up by the rise. In code the springs are `slow` (441, 35.7) and `quick` (600, 34.3), and later lessons keep these names. The lab model still calls them `travel` and `lead`, and the amount `unsettled`.
 - The example is at 0.1 s (time step 96), with 3 decimals: slow 0.688, quick 0.863, gap 0.175 (the largest), amount 0.972, rise 34.992 pt, center (271.092, 728.512). At 0.113 s (time step 108) the rise is 34.36 pt.
 - Chosen: 0.18. Fitted to the recording: 600, 34.3 and 36 pt. With them, C is at most 6.5 pt away from Safari’s center in the seven recorded frames.
 - Names: C is the center of our glass, S the center of Safari’s, L the place on the straight line from B to M.
 - For Lesson 13: the page says that on closing both springs run from 1 to 0 and the glass swings up too. We know that only from older notes on the recording.
+
+## Lesson 13 — A tap in mid-flight: nothing jumps (`C`)
+
+- Gives `MenuMotion`: `MenuOpening` with `close(at:)`, `run(to:)`, `amount` and `fullGap`. Closing springs: slow 144 and 16.8, quick 2304 and 144 (fitted to an older recording). Full rise at a gap of 0.18 while opening, 0.40 while closing (chosen).
+- At the tap, the slow spring keeps its value and velocity. The quick one is put ahead of it again. Both now run to the button (0), so ahead means a smaller value: new quick = slow − amount × 0.40. Its velocity stays, too: copying the one of the slow spring makes no visible difference. So the rise stays the same, and the glass turns after about 0.04 s.
+- The example is a tap at 0.1 s: amount 0.972, new gap 0.3888, new quick 0.2992, rise about 35 pt before and after. For the closing numbers, the page uses the fully open menu 24 steps (3 frames) after the tap: slow 0.959, quick 0.721, gap 0.238, rise 21.42 pt with 0.40 and 36 pt with 0.18. The largest gap is 0.442, after 72 steps.
+- Settled, do not ask the learner: Lessons 14 and 19 build this rule. `plan.md` (entry 13) and `SafariMenuMotion.swift` still let the quick spring keep its value too. Then the gap passes through 0, and at a tap at 0.1 s the glass drops 19 pt in one frame and comes back up. For tapping “⋯” while closing, the same rule with 0.18 is new quick = slow + amount × 0.18.
+- Not taught here: easing a dial, 1/14.4 of the way in every step. The rise does not need it now. The lab model still eases the rows’ blur and opacity and the shape while closing, so Lesson 19 has to explain it.
+
+## Lesson 14 — Build: the menu’s motion (`B`)
+
+- Gives the Swift type `MenuMotion`: `open(at:)`, `close(at:)`, `shape(at:)` and `amount`. `shape(at:)` returns a `MenuShape` with `center`, `halfSize` and `cornerRadius`: a plain rounded rectangle, without the small circle on the button and without the rounder shape in flight. Lesson 17 adds both.
+- The learner writes `open(at:)` and the size in `shape(at:)`, in the lab’s `lesson14/MenuMotionExercise.swift`. The key and the check of four runs are beside it. Not done yet.
+- The example is a tap on “⋯” 0.175 s (168 steps) after the menu started to close: slow 0.238, quick 0.048, amount 0.475, new quick 0.3235, half sizes 50.109 × 41.422 pt, corner radius 36.596 pt.
+- At the end of the closing, slow goes down to −0.045, and the menu is about 41 pt wide for a moment, less than the button. The page says that we do not know if Safari’s menu does this.
+- Open, for Lesson 15: `run(to:)` makes up for every step since the last frame. One hour without a frame costs about 0.27 s at the next tap (measured in a debug build on the Mac). When the menu rests and the frame clock stops, the step clock must start again.

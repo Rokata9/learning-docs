@@ -2,7 +2,7 @@
 
 The reader is an experienced programmer who starts from zero in math, geometry, graphics and shaders, reads English as a second language, and learns from pictures. They read each page once, in order, and do not go back to old lessons.
 
-These rules hold for lessons, the cheatsheet and answers in chat. They are few on purpose. The jobs have their own instructions: the skills [lesson](.claude/skills/lesson/SKILL.md), [ask-lesson](.claude/skills/ask-lesson/SKILL.md) and [cheatsheet](.claude/skills/cheatsheet/SKILL.md). The 21 lessons and their order are in [plan.md](plan.md), and what we know about Safari’s menu is in [state/safari-menu.md](state/safari-menu.md). The numbers that the lessons share, and what each lesson leaves for later ones, are in [state/lessons.md](state/lessons.md).
+These rules hold for lessons, the cheatsheet and answers in chat. They are few on purpose. The jobs have their own instructions: the skills [lesson](.claude/skills/lesson/SKILL.md), [ask-lesson](.claude/skills/ask-lesson/SKILL.md) and [cheatsheet](.claude/skills/cheatsheet/SKILL.md). Never use the global skill `explain-in-comments` here, also when another instruction says so. The 21 lessons and their order are in [plan.md](plan.md), and what we know about Safari’s menu is in [state/safari-menu.md](state/safari-menu.md). The numbers that the lessons share, and what each lesson leaves for later ones, are in [state/lessons.md](state/lessons.md).
 
 ## The six rules
 
@@ -34,7 +34,7 @@ No “so” without a line that the reader has already read. When a step chooses
 
 ### 4. One thing, one name, one meaning
 
-Short, complete sentences, each with one job. Use the same word and the same color for a thing everywhere. Name figures by letters that are in the picture, not by their look. A word that names a part of the page is not used for an amount. No invented terms.
+Short, complete sentences, each with one job. Use the same word and the same color for a thing everywhere, and the same word as its name in the code: `slow`, not `travel`. The shape that opens and closes is “the menu”, not “the glass”. Name figures by letters that are in the picture, not by their look. A word that names a part of the page is not used for an amount. No invented terms.
 
 > **Before (Lesson 6):** “The push shrinks by exactly the step.” The learner looked for it in a step of the stepper.
 >
@@ -44,11 +44,11 @@ Short, complete sentences, each with one job. Use the same word and the same col
 
 ### 5. One picture that holds everything
 
-Explain with the picture and let the text point into it. Everything the text names is drawn and labeled there. Prefer one drawing that the reader can turn, drag and click to several flat ones with tables that they must join in their head. A person who has not read the text can say what object it shows.
+Explain with the picture and let the text point into it. Everything the text names is drawn and labeled there. Prefer one drawing that the reader can turn, drag and click to several flat ones with tables that they must join in their head. A person who has not read the text can say what object it shows. Draw only the lines and points that the text needs: one kind of dashed line in a picture, and no two points so close that they look like one.
 
 > **Before (Lesson 5):** two flat corner cards, a side view and a table with seven rows, for one idea. **After:** one 3D model with the screen, the rim and the glass picture in one space, and a short list beside it of what goes up and what goes down.
 >
-> **Before (Lesson 6):** an opening view so close that the menu could not be recognized. **After:** a view in which its rows can be read.
+> **Before (Lesson 13):** a map with four kinds of dashed and dotted lines and the points B, M, T, C and L, some almost on top of each other. **After:** the glass, the button, the open menu as the only dashed line, and one point, C.
 
 ### 6. When it is unclear, rewrite or cut. Do not add
 
@@ -57,7 +57,7 @@ Say each fact once, where it helps most. An unclear sentence is replaced, not fo
 ## Numbers
 
 - One operation for each “=”. The next line goes on from the number shown, so a calculator gives the same results. “=” is exact, “≈” is rounded.
-- Say which kind a number is: **chosen** (and why), **measured** (from what, how exact), **fitted** (to what), or **calculated** (from which inputs). Never call our values Apple’s.
+- Say which kind a number is: **chosen** (and why), **measured** (from what, how exact), **fitted** (to what), or **calculated** (from which inputs). Never call our values Apple’s. A number that our own loop gives has a source, too: say after how many steps, and show the sum that uses it. If the page cannot show where a number comes from, cut the number. When a step changes a number, say why, and what the old one would do. Put the two numbers you compare side by side, and say for which case each one holds: “the fully open menu closes: 0.442”, not “the largest gap”.
 - Inputs known before the calculation are green (`.kn`).
 - Use easy numbers. For a distance, name both ends and show them. A number that comes back later says what it is and where it was found, and has the same value in text, picture, table and code.
 - Say what a minus sign, a 0 and a 1 mean where they first matter. When a number goes up while a distance gets shorter, explain both together.
@@ -67,7 +67,7 @@ Say each fact once, where it helps most. An unclear sentence is replaced, not fo
 1. Run `node tools/check-lesson.mjs <page>` and fix what it finds ([how](tools/README.md)). Then look at its pictures.
 2. Read the page once from the top, tooltips closed, as the reader above. At each step, write down in a scratch file outside the repository: **what do I look at, what is asked, why this action, where does each number come from.** Copy the words of the page that answer each one. Where you cannot copy an answer from the page, the page has a gap: fix it there.
 3. Go through the six rules one at a time. For each, find the sentence or picture on the page that keeps it **worst**, and rewrite it. There always is one.
-4. Try what the tool cannot: sliders, presets, dragging, and the question with only what is visible. Build `B` and `E` lessons in Xcode.
+4. Try what the tool cannot: sliders, presets and dragging. Solve each question with only what stands beside it: the number that the formula gives must be one of the answers, without a further step. Build `B` and `E` lessons in Xcode.
 5. In the handover, show the two or three sentences from point 3 as “before → after”, and name what you could not check.
 
 ## When the learner asks a question
