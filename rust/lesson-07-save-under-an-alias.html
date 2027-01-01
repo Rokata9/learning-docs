@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task 7: Save under an alias</title>
+<style>
+/* Shared look of the Rust course pages. Follows the system's light or dark setting. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1c1a17);--ink:light-dark(#1f1c17,#e4dfd6);--muted:light-dark(#635c50,#aaa293);
+  --line:light-dark(#ddd6c8,#3c372e);--code:light-dark(#f7f4ec,#25221d);--band:light-dark(#b7472a,#8c3a20);--bandInk:light-dark(#fff8f4,#fff1ea);
+  --link:light-dark(#9c3717,#ffab8a);--hot:light-dark(#ffe1d3,#4d2b1c);--ok:light-dark(#1d6b3a,#7fd19b);--bad:light-dark(#b3261e,#ff9a8f);
+  --kw:light-dark(#9a3412,#ffa36b);--str:light-dark(#2f6b2f,#a5d68f);--num:light-dark(#1f5fa8,#8fc1ff);--com:light-dark(#756d5e,#9c9484);--fn:light-dark(#6b3fa0,#cdb0ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{background:var(--band);color:var(--bandInk);padding:30px max(5vw,16px) 26px}
+.band a{color:inherit}.band p{margin:8px 0 0;font-size:18px;max-width:62ch}
+main{padding:8px max(5vw,16px) 70px;max-width:1240px;margin:auto}.band>div{max-width:1100px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:6px 0 0;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.2;margin:52px 0 10px}h3{font-size:18px;margin:26px 0 6px}
+p,li{max-width:70ch}p{margin:10px 0}a{color:var(--link)}li{margin:5px 0}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{font-size:13.5px;line-height:1.6;background:var(--code);border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;tab-size:4}
+pre code{all:unset}pre.out{border:1px solid var(--line);background:none}
+.box{position:relative}.box>.copy{position:absolute;top:8px;right:8px}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}.b{color:var(--fn)}
+button{font:inherit;font-size:14.5px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--hot)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--band);color:var(--bandInk);border-color:transparent;font-weight:600}
+button.copy{min-height:32px;padding:3px 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--num);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none;margin:3px 0 0}
+label.check{display:flex;gap:12px;padding:8px 0;cursor:pointer;max-width:74ch}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}.small{font-size:14.5px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+  .play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin:14px 0}
+  .flow{border:1px solid var(--line);border-radius:8px;padding:4px 14px;font-size:15px}
+  .step{display:grid;grid-template-columns:22px minmax(0,1.1fr) minmax(0,1fr);gap:8px;padding:11px 0;min-height:52px;align-items:center;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:0}.step b{color:var(--muted);font-weight:600}.step code{background:none;padding:0}.step.wait{color:var(--muted)}.step.off{opacity:.42}
+  .step.now{background:var(--hot);margin:0 -14px;padding-left:14px;padding-right:14px;color:var(--ink)}.step.now b{color:inherit}
+  .state h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--muted)}.state pre{margin:0 0 12px;border:1px solid var(--line);background:none;padding:9px 12px;white-space:pre}
+  #term{min-height:84px}#vec{min-height:62px}#file{min-height:232px}
+  .state .on{background:var(--hot)}#say{border-left:4px solid var(--band);background:var(--code);border-radius:0 8px 8px 0;padding:10px 14px;min-height:72px;max-width:none}
+  kbd{font:inherit;color:var(--num);font-weight:700}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:8px;align-items:center;max-width:760px}.pair>span{text-align:center;color:var(--muted);font-size:22px}
+  td code{white-space:nowrap}td.wrap code{white-space:normal}ol>li{margin:10px 0}
+  @media(max-width:860px){.play{grid-template-columns:minmax(0,1fr);gap:12px}.pair{grid-template-columns:minmax(0,1fr)}.pair>span{transform:rotate(90deg)}.scroll table{min-width:640px}#file{min-height:0}}
+</style>
+</head>
+<body>
+<header class="band"><div>
+  <a href="rust-course.html">All tasks</a>
+  <h1>Task 7: Save under an alias</h1>
+  <p>After the menu, fav asks for an alias and writes the project into <code style="background:none;padding:0">projects.json</code>.</p>
+</div></header>
+<main>
+<h2>What you build</h2>
+<p>Until now you wrote <code>projects.json</code> by hand. After this task, fav writes it. The blue text is what you type:</p>
+<pre class="out">$ fav ls
+Pick a project. Up/Down move  Enter: save  Esc: quit
+
+    Xcode              /Users/you/Code/Glass.xcodeproj
+  &gt; Emacs              /Users/you/Code/site
+
+Alias: <kbd>site</kbd>
+Saved. Open it with: fav site</pre>
+<p>This page first shows a small finished program, <code>desks</code>. It does the same kind of work with other data. Then you write the same for fav.</p>
+
+<h2>The example: desks</h2>
+<p>An office has desks with names, such as “window” and “door”. <code>desks Ana</code> asks which desk Ana wants, and saves the answer in the file <code>data/desks.json</code>. There are 3 rules:</p>
+<ol>
+  <li>Nobody can sit in the kitchen, so the answer <code>kitchen</code> is refused.</li>
+  <li>A desk is for one person.</li>
+  <li>A person gets one desk.</li>
+</ol>
+<p>Here are 5 runs, one after the other. The file does not exist before the first one.</p>
+<pre class="out" data-example-session="desks">$ desks Ana
+Desk: <kbd>window</kbd>
+Saved. Ana sits at window.
+$ desks Bo
+Desk: <kbd>kitchen</kbd>
+desks: "kitchen" is not a desk
+$ desks Bo
+Desk: <kbd>window</kbd>
+desks: Ana sits at this desk already
+$ desks Ana
+Desk: <kbd>door</kbd>
+desks: this person has the desk "window" already
+$ desks Bo
+Desk: <kbd>door</kbd>
+Saved. Bo sits at door.</pre>
+
+<h2>What happens in one run</h2>
+<p>The list of desks is in two places: as a <code>Vec</code> in memory, and as text in the file. Choose a run, then press Next, and watch when each of the two changes.</p>
+<div class="row" id="runs"></div>
+<p id="say" aria-live="polite"></p>
+<div class="row"><button type="button" id="back">Back</button><button type="button" id="next" class="main">Next</button></div>
+<div class="play">
+  <div class="flow" id="flow"></div>
+  <div class="state">
+    <h4>Terminal</h4><pre id="term"></pre>
+    <h4>seats, the Vec in memory</h4><pre id="vec"></pre>
+    <h4>data/desks.json on the disk</h4><pre id="file"></pre>
+  </div>
+</div>
+
+<h2>The code</h2>
+<p>These are the parts of <code>desks</code> that you need for fav. The comments explain each step at its line.</p>
+
+<h3>1. The four steps</h3>
+<p><code>main</code> calls this function. It is the left side of the picture above.</p>
+<pre class="rust" data-check="part" data-of="example">// Gives one person a desk. Each of the 4 steps can fail. Then the "?" of that step
+// ends give_desk at once and returns the error to main. The later steps do not run.
+fn give_desk(file: &amp;Path, person: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    // Step 1: read the file into a Vec. It is "mut", because step 3 adds a seat.
+    // For a broken file, the error of load is, for example, "expected value at line 1
+    // column 1". That does not say which file. map_err changes an error into another
+    // one, and here it puts the name of the file in front. It does not change an Ok.
+    let mut seats = load(file).map_err(|err| format!("cannot read {}: {err}", file.display()))?;
+
+    // Step 2: ask in the terminal. desk is a String, for example "window".
+    let desk = ask_desk()?;
+
+    // Step 3: check the rules, and add the new seat to the Vec.
+    add(&amp;mut seats, &amp;desk, person)?;
+
+    // Step 4: write the whole Vec into the file.
+    save(file, &amp;seats)?;
+
+    println!("Saved. {person} sits at {desk}.");
+    Ok(())
+}</pre>
+
+<h3>2. Ask a question in the terminal</h3>
+<p><code>pick</code> in fav reads single keys. Here we want a whole word. The terminal can do that without our help: it shows what you type, Backspace deletes a letter, and Enter sends the line to the program.</p>
+<pre class="rust" data-check="part" data-of="example">// Asks which desk the person wants, and returns the answer.
+fn ask_desk() -&gt; io::Result&lt;String&gt; {
+    // print! puts "Desk: " in a buffer, which is a waiting place in memory. Rust
+    // sends the buffer to the terminal at the next line break. There is no line
+    // break here, because you type on the same line. flush sends the buffer now.
+    print!("Desk: ");
+    io::stdout().flush()?;
+
+    // read_line waits until you press Enter. It adds your text to the end of the
+    // String that we give it, so we give it an empty one.
+    let mut line = String::new();
+    io::stdin().read_line(&amp;mut line)?;
+
+    // The Enter is part of the text: line is now "window\n". trim gives us the
+    // text without spaces and line breaks at both ends: "window".
+    Ok(line.trim().to_string())
+}</pre>
+<p>Without <code>trim</code>, the file gets the desk <code>"window\n"</code>. If somebody then asks for <code>"window"</code>, the program does not find it, because the two texts are different.</p>
+
+<h3>3. Change a Vec that belongs to another function</h3>
+<p><code>give_desk</code> owns the Vec <code>seats</code>. <code>add</code> must put a new seat into it, and then <code>give_desk</code> must still have it for <code>save</code>. There are three ways to pass the Vec, and only the last one can do both:</p>
+<div class="scroll"><table>
+  <thead><tr><th>Call</th><th>Type of the parameter</th><th>Can <code>add</code> change the Vec?</th><th>Can <code>give_desk</code> use it after the call?</th></tr></thead>
+  <tbody>
+    <tr><td><code>add(seats, …)</code></td><td><code>Vec&lt;Seat&gt;</code></td><td>yes, if the parameter is <code>mut</code></td><td>no, it gave the Vec away</td></tr>
+    <tr><td><code>add(&amp;seats, …)</code></td><td><code>&amp;[Seat]</code></td><td>no, it can only read</td><td>yes</td></tr>
+    <tr><td><code>add(&amp;mut seats, …)</code></td><td><code>&amp;mut Vec&lt;Seat&gt;</code></td><td>yes</td><td>yes</td></tr>
+  </tbody>
+</table></div>
+<pre class="rust" data-check="part" data-of="example">// One desk, and the person who sits there. Deserialize makes a Seat from JSON, and
+// load needs it. Serialize makes JSON from a Seat, and save needs it.
+#[derive(Deserialize, Serialize)]
+struct Seat {
+    desk: String,
+    person: String,
+}
+
+// Adds a seat to the Vec, or says why it cannot. It does not touch the file.
+fn add(seats: &amp;mut Vec&lt;Seat&gt;, desk: &amp;str, person: &amp;str) -&gt; Result&lt;(), DeskError&gt; {
+    // Rule 1: nobody can sit in the kitchen.
+    if desk == "kitchen" {
+        return Err(DeskError::NotADesk(desk.to_string()));
+    }
+
+    // Rule 2: a desk is for one person. old is the seat that has this desk already.
+    // It belongs to the Vec. The error needs its own text, so clone copies the name.
+    if let Some(old) = seats.iter().find(|seat| seat.desk == desk) {
+        return Err(DeskError::Taken(old.person.clone()));
+    }
+
+    // Rule 3: a person gets one desk. old is the seat that this person has already.
+    if let Some(old) = seats.iter().find(|seat| seat.person == person) {
+        return Err(DeskError::HasDesk(old.desk.clone()));
+    }
+
+    // No rule was broken. This line changes the Vec that give_desk owns.
+    seats.push(Seat {
+        desk: desk.to_string(),
+        person: person.to_string(),
+    });
+    Ok(())
+}</pre>
+
+<h3>4. Your own error type</h3>
+<p><code>add</code> can say no for 3 reasons, and each reason has its own message. In <code>launch.rs</code> you made an error from a text, with <code>format!(…).into()</code>. That would work here too. With an enum, all reasons and their messages stand in one place, and the rules in <code>add</code> stay short.</p>
+<p>You wrote such an enum in task 1: <code>ParseError</code>. There, <code>main</code> prints the message itself. Here, the error goes through <code>?</code> into a <code>Box&lt;dyn Error&gt;</code>, and <code>main</code> only prints <code>{err}</code>. For this, the enum needs two more things: <code>Display</code> and <code>Error</code>.</p>
+<pre class="rust" data-check="part" data-of="example">// The 3 reasons why add says no. Each one keeps the text that its message needs.
+// Debug must be there: Rust allows "impl Error" below only for a type with Debug
+// and Display.
+#[derive(Debug)]
+enum DeskError {
+    // The word that is not a desk, for example "kitchen".
+    NotADesk(String),
+    // The person who sits at this desk already.
+    Taken(String),
+    // The desk that this person has already.
+    HasDesk(String),
+}
+
+// Display says which text Rust prints for a value. When main prints {err}, Rust
+// calls this fmt. f is the place where the text must go, here the eprintln! in main.
+// write! works like print!, but it writes into f.
+impl fmt::Display for DeskError {
+    fn fmt(&amp;self, f: &amp;mut fmt::Formatter) -&gt; fmt::Result {
+        match self {
+            DeskError::NotADesk(word) =&gt; write!(f, "\"{word}\" is not a desk"),
+            DeskError::Taken(person) =&gt; write!(f, "{person} sits at this desk already"),
+            DeskError::HasDesk(desk) =&gt; write!(f, "this person has the desk \"{desk}\" already"),
+        }
+    }
+}
+
+// This line says that DeskError is an error type. give_desk returns a Box&lt;dyn Error&gt;,
+// and without this line the "?" after add cannot put a DeskError into that box. The
+// braces are empty, because Error takes its text from Display, which we wrote above.
+impl Error for DeskError {}</pre>
+
+<h3>5. Write the file</h3>
+<p>In task 2, <code>Deserialize</code> made values from JSON. <code>Serialize</code> goes the other way:</p>
+<div class="pair">
+  <pre class="out">Seat {
+    desk: "window",
+    person: "Ana",
+}</pre><span>→</span>
+  <pre class="out">{
+  "desk": "window",
+  "person": "Ana"
+}</pre>
+</div>
+<pre class="rust" data-check="part" data-of="example">// Writes all seats into the file. The old text of the file is replaced.
+fn save(file: &amp;Path, seats: &amp;[Seat]) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    // fs::write makes a new file, but not a new folder. For "data/desks.json",
+    // parent gives the folder "data". create_dir_all makes it, and it does
+    // nothing if the folder is there already.
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+
+    // to_string_pretty makes JSON with line breaks, so that you can read the file.
+    let text = serde_json::to_string_pretty(seats)?;
+    fs::write(file, text)?;
+    Ok(())
+}</pre>
+<p><code>save</code> writes the whole list each time. That is why a broken file must stop the program in step 1. If <code>load</code> returned an empty Vec for a broken file, <code>save</code> would write a list with only the new seat, and all older seats would be lost.</p>
+
+<details><summary>The whole program, if you want to run it</summary>
+<pre data-copy>cargo new desks &amp;&amp; cd desks &amp;&amp; cargo add serde_json &amp;&amp; cargo add serde --features derive</pre>
+<p>Put this in <code>src/main.rs</code>, then use <code>cargo run -q -- Ana</code>:</p>
+<pre id="code" class="code" tabindex="0" aria-label="Source code of desks" data-copy>use std::error::Error;
+use std::io::{self, ErrorKind, Write};
+use std::path::Path;
+use std::process::ExitCode;
+use std::{env, fmt, fs};
+
+use serde::{Deserialize, Serialize};
+
+fn main() -&gt; ExitCode {
+    let Some(person) = env::args().nth(1) else {
+        eprintln!("Usage: desks &lt;person&gt;");
+        return ExitCode::from(2);
+    };
+
+    // All errors of give_desk end here, so the text is printed in one place only.
+    if let Err(err) = give_desk(Path::new("data/desks.json"), &amp;person) {
+        eprintln!("desks: {err}");
+        return ExitCode::from(1);
+    }
+    ExitCode::SUCCESS
+}
+
+// Gives one person a desk. Each of the 4 steps can fail. Then the "?" of that step
+// ends give_desk at once and returns the error to main. The later steps do not run.
+fn give_desk(file: &amp;Path, person: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    // Step 1: read the file into a Vec. It is "mut", because step 3 adds a seat.
+    // For a broken file, the error of load is, for example, "expected value at line 1
+    // column 1". That does not say which file. map_err changes an error into another
+    // one, and here it puts the name of the file in front. It does not change an Ok.
+    let mut seats = load(file).map_err(|err| format!("cannot read {}: {err}", file.display()))?;
+
+    // Step 2: ask in the terminal. desk is a String, for example "window".
+    let desk = ask_desk()?;
+
+    // Step 3: check the rules, and add the new seat to the Vec.
+    add(&amp;mut seats, &amp;desk, person)?;
+
+    // Step 4: write the whole Vec into the file.
+    save(file, &amp;seats)?;
+
+    println!("Saved. {person} sits at {desk}.");
+    Ok(())
+}
+
+// Asks which desk the person wants, and returns the answer.
+fn ask_desk() -&gt; io::Result&lt;String&gt; {
+    // print! puts "Desk: " in a buffer, which is a waiting place in memory. Rust
+    // sends the buffer to the terminal at the next line break. There is no line
+    // break here, because you type on the same line. flush sends the buffer now.
+    print!("Desk: ");
+    io::stdout().flush()?;
+
+    // read_line waits until you press Enter. It adds your text to the end of the
+    // String that we give it, so we give it an empty one.
+    let mut line = String::new();
+    io::stdin().read_line(&amp;mut line)?;
+
+    // The Enter is part of the text: line is now "window\n". trim gives us the
+    // text without spaces and line breaks at both ends: "window".
+    Ok(line.trim().to_string())
+}
+
+// One desk, and the person who sits there. Deserialize makes a Seat from JSON, and
+// load needs it. Serialize makes JSON from a Seat, and save needs it.
+#[derive(Deserialize, Serialize)]
+struct Seat {
+    desk: String,
+    person: String,
+}
+
+// Adds a seat to the Vec, or says why it cannot. It does not touch the file.
+fn add(seats: &amp;mut Vec&lt;Seat&gt;, desk: &amp;str, person: &amp;str) -&gt; Result&lt;(), DeskError&gt; {
+    // Rule 1: nobody can sit in the kitchen.
+    if desk == "kitchen" {
+        return Err(DeskError::NotADesk(desk.to_string()));
+    }
+
+    // Rule 2: a desk is for one person. old is the seat that has this desk already.
+    // It belongs to the Vec. The error needs its own text, so clone copies the name.
+    if let Some(old) = seats.iter().find(|seat| seat.desk == desk) {
+        return Err(DeskError::Taken(old.person.clone()));
+    }
+
+    // Rule 3: a person gets one desk. old is the seat that this person has already.
+    if let Some(old) = seats.iter().find(|seat| seat.person == person) {
+        return Err(DeskError::HasDesk(old.desk.clone()));
+    }
+
+    // No rule was broken. This line changes the Vec that give_desk owns.
+    seats.push(Seat {
+        desk: desk.to_string(),
+        person: person.to_string(),
+    });
+    Ok(())
+}
+
+// The 3 reasons why add says no. Each one keeps the text that its message needs.
+// Debug must be there: Rust allows "impl Error" below only for a type with Debug
+// and Display.
+#[derive(Debug)]
+enum DeskError {
+    // The word that is not a desk, for example "kitchen".
+    NotADesk(String),
+    // The person who sits at this desk already.
+    Taken(String),
+    // The desk that this person has already.
+    HasDesk(String),
+}
+
+// Display says which text Rust prints for a value. When main prints {err}, Rust
+// calls this fmt. f is the place where the text must go, here the eprintln! in main.
+// write! works like print!, but it writes into f.
+impl fmt::Display for DeskError {
+    fn fmt(&amp;self, f: &amp;mut fmt::Formatter) -&gt; fmt::Result {
+        match self {
+            DeskError::NotADesk(word) =&gt; write!(f, "\"{word}\" is not a desk"),
+            DeskError::Taken(person) =&gt; write!(f, "{person} sits at this desk already"),
+            DeskError::HasDesk(desk) =&gt; write!(f, "this person has the desk \"{desk}\" already"),
+        }
+    }
+}
+
+// This line says that DeskError is an error type. give_desk returns a Box&lt;dyn Error&gt;,
+// and without this line the "?" after add cannot put a DeskError into that box. The
+// braces are empty, because Error takes its text from Display, which we wrote above.
+impl Error for DeskError {}
+
+// Writes all seats into the file. The old text of the file is replaced.
+fn save(file: &amp;Path, seats: &amp;[Seat]) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    // fs::write makes a new file, but not a new folder. For "data/desks.json",
+    // parent gives the folder "data". create_dir_all makes it, and it does
+    // nothing if the folder is there already.
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+
+    // to_string_pretty makes JSON with line breaks, so that you can read the file.
+    let text = serde_json::to_string_pretty(seats)?;
+    fs::write(file, text)?;
+    Ok(())
+}
+
+// Reads all seats from the file. This is the same code as load in fav.
+fn load(file: &amp;Path) -&gt; Result&lt;Vec&lt;Seat&gt;, Box&lt;dyn Error&gt;&gt; {
+    match fs::read_to_string(file) {
+        Ok(text) =&gt; Ok(serde_json::from_str(&amp;text)?),
+        Err(err) if err.kind() == ErrorKind::NotFound =&gt; Ok(Vec::new()),
+        Err(err) =&gt; Err(err.into()),
+    }
+}
+</pre>
+</details>
+
+<h2>From desks to fav</h2>
+<div class="scroll"><table>
+  <thead><tr><th>In desks</th><th>In fav</th><th>What is different in fav</th></tr></thead>
+  <tbody>
+    <tr><td><code>Seat</code></td><td><code>Project</code></td><td>You have it already. It has 3 fields: <code>alias</code>, <code>app</code>, <code>path</code>.</td></tr>
+    <tr><td><code>add</code></td><td><code>add</code> in <code>projects.rs</code></td><td>4 rules, not 3.</td></tr>
+    <tr><td><code>DeskError</code></td><td><code>AddError</code> in <code>projects.rs</code></td><td>4 reasons, not 3.</td></tr>
+    <tr><td><code>save</code></td><td><code>save</code> in <code>projects.rs</code></td><td>Only the names.</td></tr>
+    <tr><td><code>ask_desk</code></td><td><code>ask_alias</code> in <code>main.rs</code></td><td>An empty line before the question.</td></tr>
+    <tr><td><code>give_desk</code></td><td><code>save_project</code> in <code>main.rs</code></td><td>It gets the app and the path that you picked in the menu.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Your task</h2>
+<h3>Step 1. <code>add</code> and <code>AddError</code> in <code>src/projects.rs</code></h3>
+<pre class="rust" data-check="part" data-of="src/projects.rs">pub fn add(projects: &amp;mut Vec&lt;Project&gt;, alias: &amp;str, app: App, path: &amp;str) -&gt; Result&lt;(), AddError&gt; {</pre>
+<p>Check the rules in this order. If one is broken, return its error. If all are fine, push the new project.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Rule</th><th>Message, for example</th><th>Help</th></tr></thead>
+  <tbody>
+    <tr><td>An alias is one word that you can type.</td><td class="wrap"><code>an alias is one word, without spaces or special keys</code></td><td class="wrap"><code>alias.split_whitespace().count()</code> is the number of words: 2 for <code>"my app"</code>, 0 for an empty text. <code>alias.contains(char::is_control)</code> is true when you pressed an arrow key at the question. The key puts an invisible character into the text, and later you could not type this alias.</td></tr>
+    <tr><td><code>ls</code> and <code>help</code> are not aliases.</td><td><code>"ls" is a command, not an alias</code></td><td class="wrap">Like the kitchen. A project with the alias <code>ls</code> could never be opened, because <code>fav ls</code> shows the list.</td></tr>
+    <tr><td>An alias is used only once.</td><td><code>the alias "site" is already used</code></td><td class="wrap">Like rule 2 in desks. You have the function <code>find</code> for this already.</td></tr>
+    <tr><td>A project is saved only once.</td><td><code>this project is already saved as "site"</code></td><td class="wrap">Like rule 3 in desks. It is the same project when the app <b>and</b> the path are the same. The message shows the old alias, not the one that you typed.</td></tr>
+  </tbody>
+</table></div>
+<label class="check"><input type="checkbox" id="l7-add"><span>Write <code>AddError</code> and <code>add</code>. You choose the names in the enum: the tests check only the messages. <code>AddError</code> must be <code>pub</code>, because <code>add</code> is <code>pub</code> and returns it. At the top of the file, add <code>fmt</code> to <code>use std::{…}</code>.</span></label>
+<label class="check"><input type="checkbox" id="l7-test1"><span>Paste these tests at the end of the file, below the tests that are there. <code>cargo test</code> must say <b>29 passed</b>: your 25 and 4 new ones. Warnings about unused code are fine until step 3.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/projects.rs">#[cfg(test)]
+mod add_tests {
+    use super::*;
+
+    fn one_project() -&gt; Vec&lt;Project&gt; {
+        let mut list = Vec::new();
+        add(&amp;mut list, "site", App::VsCode, "/code/site").unwrap();
+        list
+    }
+
+    #[test]
+    fn adds_a_project() {
+        let list = one_project();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].alias, "site");
+        assert_eq!(list[0].app, App::VsCode);
+        assert_eq!(list[0].path, "/code/site");
+    }
+
+    #[test]
+    fn refuses_a_bad_alias() {
+        let mut list = one_project();
+        let one_word = "an alias is one word, without spaces or special keys";
+        for (alias, message) in [
+            ("", one_word),
+            ("my site", one_word),
+            ("si\u{1b}[Dte", one_word), // the Left key was pressed after "si"
+            ("ls", "\"ls\" is a command, not an alias"),
+            ("help", "\"help\" is a command, not an alias"),
+            ("site", "the alias \"site\" is already used"),
+        ] {
+            let err = add(&amp;mut list, alias, App::Emacs, "/code/fav").unwrap_err();
+            assert_eq!(err.to_string(), message);
+        }
+        assert_eq!(list.len(), 1);
+    }
+
+    #[test]
+    fn refuses_a_saved_project() {
+        let mut list = one_project();
+        let err = add(&amp;mut list, "web", App::VsCode, "/code/site").unwrap_err();
+        assert_eq!(err.to_string(), "this project is already saved as \"site\"");
+    }
+
+    #[test]
+    fn same_folder_in_another_app_is_fine() {
+        let mut list = one_project();
+        add(&amp;mut list, "web", App::Emacs, "/code/site").unwrap();
+        assert_eq!(list.len(), 2);
+    }
+}</pre>
+
+<h3>Step 2. <code>save</code> in <code>src/projects.rs</code></h3>
+<pre class="rust" data-check="part" data-of="src/projects.rs">pub fn save(path: &amp;Path, projects: &amp;[Project]) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {</pre>
+<label class="check"><input type="checkbox" id="l7-save"><span>Import <code>Serialize</code> next to <code>Deserialize</code>. Add it to the <code>derive</code> of <code>Project</code> and also to <code>App</code>, because a <code>Project</code> has an <code>App</code> inside. Your line <code>#[serde(rename_all = "lowercase")]</code> works in this direction too: <code>VsCode</code> becomes <code>"vscode"</code>.</span></label>
+<label class="check"><input type="checkbox" id="l7-test2"><span>Write <code>save</code>, and paste this test at the end of the file. It saves a project in a new folder, and loads it again. Now <b data-passed>30 passed</b>.</span></label>
+<pre class="rust" data-copy data-check="project" data-tests="src/projects.rs">#[cfg(test)]
+mod save_tests {
+    use super::*;
+
+    #[test]
+    fn load_reads_what_save_wrote() {
+        // A folder that does not exist yet, so save has to make it.
+        let folder = std::env::temp_dir().join(format!("fav-test-{}", std::process::id()));
+        let file = folder.join("fav/projects.json");
+
+        let mut list = Vec::new();
+        add(&amp;mut list, "site", App::VsCode, "/code/site").unwrap();
+        save(&amp;file, &amp;list).unwrap();
+
+        let text = fs::read_to_string(&amp;file).unwrap();
+        let again = load(&amp;file).unwrap();
+        fs::remove_dir_all(&amp;folder).unwrap();
+
+        assert!(text.contains(r#""app": "vscode""#));
+        assert_eq!(again.len(), 1);
+        assert_eq!(again[0].alias, "site");
+    }
+}</pre>
+
+<h3>Step 3. <code>src/main.rs</code></h3>
+<label class="check"><input type="checkbox" id="l7-file"><span>Now both <code>fav ls</code> and <code>fav &lt;alias&gt;</code> need the file. Move the line <code>let path = home.join(".config/fav/projects.json");</code> out of the <code>Run</code> arm, up above <code>match command</code>. Call it <code>file</code> there, because in the <code>List</code> arm <code>path</code> is already the path of the project. Then change <code>path</code> to <code>file</code> in the <code>Run</code> arm too.</span></label>
+<label class="check"><input type="checkbox" id="l7-fns"><span>Write these two functions below <code>main</code>. They do the same as <code>ask_desk</code> and <code>give_desk</code>. At the top, you need these three lines, and <code>add</code> and <code>save</code> in <code>use projects::{…}</code>:</span></label>
+<pre class="rust" data-copy data-check="part" data-of="src/main.rs">use std::error::Error;
+use std::io::{self, Write};
+use std::path::Path;</pre>
+<pre class="rust" data-check="part" data-of="src/main.rs">fn ask_alias() -&gt; io::Result&lt;String&gt; {
+fn save_project(file: &amp;Path, app: App, path: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {</pre>
+<p>If <code>load</code> fails, the message starts with <code>cannot read</code> and the file, as in your <code>Run</code> arm. If <code>save</code> fails, it starts with <code>cannot write</code> and the file. Use <code>map_err</code> for both, as in step 1 of <code>give_desk</code>.</p>
+<label class="check"><input type="checkbox" id="l7-call"><span>In the arm <code>Ok(Some(i))</code>, call <code>save_project</code> where the <code>println!</code> is now. If it returns an error, print <code>fav: {err}</code> with <code>eprintln!</code> and return exit code 1.</span></label>
+<p>Write <code>*app</code> in this call, not <code>app</code>. <code>&amp;found[i]</code> is a reference into <code>found</code>, so <code>app</code> is a reference too: it has the type <code>&amp;App</code>. <code>*app</code> is the <code>App</code> itself. Rust copies it, because you made <code>App</code> <code>Copy</code> in task 6.</p>
+
+<h3>If the compiler stops you</h3>
+<div class="scroll"><table>
+  <thead><tr><th>It says</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td class="wrap"><code>cannot borrow `projects` as mutable, as it is not declared as mutable</code></td><td>Write <code>let mut projects</code> in <code>save_project</code>.</td></tr>
+    <tr><td class="wrap"><code>expected `&amp;mut Vec&lt;Project&gt;`, found `Vec&lt;Project&gt;`</code></td><td>Write <code>add(&amp;mut projects, …)</code>.</td></tr>
+    <tr><td class="wrap"><code>`?` couldn't convert the error: `AddError: StdError` is not satisfied</code></td><td>Add <code>impl Error for AddError {}</code>. <code>StdError</code> is the <code>Error</code> that you know.</td></tr>
+    <tr><td class="wrap"><code>`AddError` doesn't implement `Debug`</code></td><td>Write <code>#[derive(Debug)]</code> above <code>AddError</code>.</td></tr>
+    <tr><td class="wrap"><code>the trait bound `App: serde::Serialize` is not satisfied</code></td><td>Add <code>Serialize</code> to the <code>derive</code> of <code>App</code>.</td></tr>
+    <tr><td class="wrap"><code>no method named `flush` found for struct `Stdout` in the current scope</code></td><td>Add <code>use std::io::{self, Write};</code>. <code>flush</code> belongs to the trait <code>Write</code>, and Rust finds it only when <code>Write</code> is imported.</td></tr>
+    <tr><td class="wrap"><code>expected `App`, found `&amp;App`</code></td><td>Write <code>*app</code>.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Try it</h2>
+<p>fav now changes your real file. Make a copy first:</p>
+<pre data-copy>cp ~/.config/fav/projects.json ~/.config/fav/projects.json.bak</pre>
+<p>Run this for each line of the table, in the terminal from <b>Ctrl+`</b>:</p>
+<pre data-copy>cargo run -q -- ls; echo $?</pre>
+<div class="scroll"><table>
+  <thead><tr><th>Pick</th><th>Alias</th><th>fav prints</th><th>Exit code</th></tr></thead>
+  <tbody>
+    <tr><td>a project that is not saved yet</td><td><code>test1</code></td><td><code>Saved. Open it with: fav test1</code></td><td>0</td></tr>
+    <tr><td>the same project again</td><td><code>test2</code></td><td><code>fav: this project is already saved as "test1"</code></td><td>1</td></tr>
+    <tr><td>another project</td><td><code>test1</code></td><td><code>fav: the alias "test1" is already used</code></td><td>1</td></tr>
+    <tr><td>any project</td><td><code>ls</code></td><td><code>fav: "ls" is a command, not an alias</code></td><td>1</td></tr>
+    <tr><td>any project</td><td>only Enter</td><td><code>fav: an alias is one word, without spaces or special keys</code></td><td>1</td></tr>
+    <tr><td>Esc in the menu</td><td></td><td>nothing</td><td>0</td></tr>
+  </tbody>
+</table></div>
+<label class="check"><input type="checkbox" id="l7-open"><span><code>cargo run -q -- test1</code> opens the project that you saved.</span></label>
+<p><b>If Backspace prints <code>^?</code> at the question:</b> each terminal has a setting <code>erase</code>. It says which key deletes a letter. Emacs starts its terminals without this key. Your <code>~/.zshrc</code> now sets it to Backspace, so a new terminal is fine. In a terminal that was open before, run this once:</p>
+<pre data-copy>stty erase '^?'</pre>
+<p>To remove <code>test1</code>, edit the file, or copy the old one back.</p>
+
+<details><summary>Full solution, only if you want it</summary>
+<p>The new code has comments. <code>src/projects.rs</code>, without the tests:</p>
+<pre class="rust" data-check="project" data-file="src/projects.rs">use std::error::Error;
+use std::{fmt, fs, io::ErrorKind, path::Path};
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum App {
+    Xcode,
+    Emacs,
+    VsCode,
+}
+
+impl App {
+    pub fn name(&amp;self) -&gt; &amp;'static str {
+        match self {
+            App::Xcode =&gt; "Xcode",
+            App::Emacs =&gt; "Emacs",
+            App::VsCode =&gt; "Visual Studio Code",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Project {
+    pub alias: String,
+    pub app: App,
+    pub path: String,
+}
+
+fn from_json(text: &amp;str) -&gt; Result&lt;Vec&lt;Project&gt;, serde_json::Error&gt; {
+    serde_json::from_str(text)
+}
+
+pub fn load(path: &amp;Path) -&gt; Result&lt;Vec&lt;Project&gt;, Box&lt;dyn Error&gt;&gt; {
+    match fs::read_to_string(path) {
+        Ok(text) =&gt; Ok(from_json(&amp;text)?),
+        Err(err) if err.kind() == ErrorKind::NotFound =&gt; Ok(Vec::new()),
+        Err(err) =&gt; Err(err.into()),
+    }
+}
+
+pub fn find&lt;'a&gt;(projects: &amp;'a [Project], alias: &amp;str) -&gt; Option&lt;&amp;'a Project&gt; {
+    projects.iter().find(|project| project.alias == alias)
+}
+
+// The 4 reasons why add says no. Each one keeps the text that its message needs.
+// Debug must be there: Rust allows "impl Error" below only for a type with Debug
+// and Display.
+#[derive(Debug)]
+pub enum AddError {
+    NotOneWord,
+    // The word that you typed: "ls" or "help".
+    IsCommand(String),
+    // The alias that you typed.
+    AliasUsed(String),
+    // The alias that this project has already. It is not the one that you typed.
+    ProjectSaved(String),
+}
+
+// The text that main prints for {err}.
+impl fmt::Display for AddError {
+    fn fmt(&amp;self, f: &amp;mut fmt::Formatter) -&gt; fmt::Result {
+        match self {
+            AddError::NotOneWord =&gt; {
+                write!(f, "an alias is one word, without spaces or special keys")
+            }
+            AddError::IsCommand(word) =&gt; write!(f, "\"{word}\" is a command, not an alias"),
+            AddError::AliasUsed(alias) =&gt; write!(f, "the alias \"{alias}\" is already used"),
+            AddError::ProjectSaved(alias) =&gt; {
+                write!(f, "this project is already saved as \"{alias}\"")
+            }
+        }
+    }
+}
+
+// Without this line, the "?" after add in save_project (in main.rs) cannot put an
+// AddError into a Box&lt;dyn Error&gt;.
+impl Error for AddError {}
+
+// Adds a project to the Vec, or says why it cannot. It does not touch the file.
+pub fn add(projects: &amp;mut Vec&lt;Project&gt;, alias: &amp;str, app: App, path: &amp;str) -&gt; Result&lt;(), AddError&gt; {
+    // "my app" has 2 words, and an empty text has 0.
+    // An arrow key puts a code into the text, for example the 3 characters ESC, [ and D.
+    // ESC is a control character: you cannot see it, and you could not type this alias.
+    if alias.split_whitespace().count() != 1 || alias.contains(char::is_control) {
+        return Err(AddError::NotOneWord);
+    }
+
+    // "fav ls" always shows the list, so a project with the alias "ls" could
+    // never be opened. The same is true for "help".
+    if alias == "ls" || alias == "help" {
+        return Err(AddError::IsCommand(alias.to_string()));
+    }
+
+    if find(projects, alias).is_some() {
+        return Err(AddError::AliasUsed(alias.to_string()));
+    }
+
+    // The same folder in another app is another project, so we compare app and path.
+    // old belongs to the Vec. The error needs its own text, so clone copies the alias.
+    if let Some(old) = projects.iter().find(|p| p.app == app &amp;&amp; p.path == path) {
+        return Err(AddError::ProjectSaved(old.alias.clone()));
+    }
+
+    projects.push(Project {
+        alias: alias.to_string(),
+        app,
+        path: path.to_string(),
+    });
+    Ok(())
+}
+
+// Writes all projects into the file. The old text of the file is replaced.
+pub fn save(path: &amp;Path, projects: &amp;[Project]) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    // On a new Mac there is no folder ~/.config/fav, and fs::write does not make one.
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+
+    let text = serde_json::to_string_pretty(projects)?;
+    fs::write(path, text)?;
+    Ok(())
+}</pre>
+<p><code>src/main.rs</code>:</p>
+<pre class="rust" data-check="project" data-file="src/main.rs">use std::error::Error;
+use std::io::{self, Write};
+use std::path::Path;
+use std::{env, process::ExitCode};
+
+mod ask;
+mod command;
+mod launch;
+mod menu;
+mod projects;
+mod vscode;
+
+use command::{Command, ParseError, parse};
+use launch::launch;
+use projects::{App, add, find, load, save};
+
+use vscode::open_folders;
+
+use crate::ask::{emacs_projects, xcode_projects};
+use menu::pick;
+
+const HELP: &amp;str = "\
+Usage:
+   fav ls        pick an open project and save it
+   fav &lt;alias&gt;   open a saved project";
+
+fn main() -&gt; ExitCode {
+    let words: Vec&lt;String&gt; = env::args().skip(1).collect();
+
+    let command = match parse(&amp;words) {
+        Ok(command) =&gt; command,
+        Err(ParseError::TooManyArguments) =&gt; {
+            eprintln!("fav: too many arguments\n{HELP}");
+            return ExitCode::from(2);
+        }
+    };
+
+    let Some(home) = env::home_dir() else {
+        return ExitCode::FAILURE;
+    };
+
+    // Both arms use this file: "fav ls" saves into it, and "fav &lt;alias&gt;" reads it.
+    let file = home.join(".config/fav/projects.json");
+
+    match command {
+        Command::Help =&gt; println!("{HELP}"),
+        Command::List =&gt; {
+            let projects = [
+                (App::Xcode, xcode_projects()),
+                (App::VsCode, open_folders(&amp;home)),
+                (App::Emacs, emacs_projects()),
+            ];
+
+            let mut found = Vec::new();
+
+            for (app, proj) in projects {
+                match proj {
+                    Ok(items) =&gt; {
+                        for item in items {
+                            found.push((app, item));
+                        }
+                    }
+                    Err(err) =&gt; eprintln!("fav: cannot list {} projects: {err}", app.name()),
+                }
+            }
+
+            if found.is_empty() {
+                eprintln!("fav: no open projects found");
+                return ExitCode::from(1);
+            }
+
+            let lines: Vec&lt;String&gt; = found
+                .iter()
+                .map(|(app, path)| format!("{:&lt;18} {path}", app.name()))
+                .collect();
+
+            println!("Pick a project. Up/Down move  Enter: save  Esc: quit\n");
+
+            match pick(&amp;lines) {
+                Ok(Some(i)) =&gt; {
+                    let (app, path) = &amp;found[i];
+                    // app and path are references into found. App is Copy, so *app is a copy.
+                    if let Err(err) = save_project(&amp;file, *app, path) {
+                        eprintln!("fav: {err}");
+                        return ExitCode::from(1);
+                    }
+                }
+                Ok(None) =&gt; {}
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot show the list: {err}");
+                    return ExitCode::from(1);
+                }
+            }
+        }
+        Command::Run(cmd) =&gt; {
+            let projects = load(&amp;file);
+
+            match projects {
+                Ok(projects) =&gt; {
+                    let Some(project) = find(&amp;projects, &amp;cmd) else {
+                        eprintln!("fav: there is no alias \"{cmd}\"");
+                        return ExitCode::from(1);
+                    };
+
+                    if let Err(err) = launch(project) {
+                        eprintln!("fav: {err}");
+                        return ExitCode::from(1);
+                    }
+                }
+                Err(err) =&gt; {
+                    eprintln!("fav: cannot read {}: {err}", file.display());
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    }
+
+    ExitCode::SUCCESS
+}
+
+// Asks for the alias, and returns it without the Enter at the end.
+fn ask_alias() -&gt; io::Result&lt;String&gt; {
+    // There is no line break after "Alias: ", so without flush you would not see it.
+    print!("\nAlias: ");
+    io::stdout().flush()?;
+
+    let mut line = String::new();
+    io::stdin().read_line(&amp;mut line)?;
+    Ok(line.trim().to_string())
+}
+
+// Runs after you pick a project in the menu. If one step fails, the "?" returns the
+// error to main, and the later steps do not run.
+fn save_project(file: &amp;Path, app: App, path: &amp;str) -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
+    let mut projects =
+        load(file).map_err(|err| format!("cannot read {}: {err}", file.display()))?;
+    let alias = ask_alias()?;
+    add(&amp;mut projects, &amp;alias, app, path)?;
+    save(file, &amp;projects).map_err(|err| format!("cannot write {}: {err}", file.display()))?;
+    println!("Saved. Open it with: fav {alias}");
+    Ok(())
+}</pre></details>
+</main>
+
+<script>
+/* Shared by the Rust course pages: code colors, Copy buttons, saved checkboxes. */
+const esc = t => t.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* comment | text | attribute, macro, lifetime | keyword | number, common type */
+const rustToken = /(\/\/[^\n]*)|(r#"[\s\S]*?"#|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\\n])')|(#!?\[[^\]\n]*\]|\b[a-z_]\w*!(?=[ ([{])|'[a-z]+\b)|\b(as|const|crate|dyn|else|enum|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|return|self|Self|static|struct|super|trait|type|use|where|while|true|false)\b|\b(\d[\d_]*|[iu](?:8|16|32|64|size)|bool|str|String|Vec|Option|Some|None|Result|Ok|Err|Box)\b/g;
+const rustHtml = src => {
+  let html = '', at = 0;
+  for (const m of src.matchAll(rustToken)) {
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'b' : m[4] ? 'k' : 'n';
+    html += esc(src.slice(at, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`;
+    at = m.index + m[0].length;
+  }
+  return html + esc(src.slice(at));
+};
+const store = {
+  get(k) { try { return localStorage.getItem('rust-fav:' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('rust-fav:' + k, v); } catch { /* private window: not saved */ } },
+};
+for (const pre of document.querySelectorAll('pre.rust')) pre.innerHTML = rustHtml(pre.textContent);
+for (const pre of document.querySelectorAll('pre[data-copy]')) {
+  const text = pre.textContent, box = document.createElement('div'), button = document.createElement('button');
+  box.className = 'box'; button.className = 'copy'; button.type = 'button'; button.textContent = 'Copy';
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Selected: press Cmd+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+  };
+  pre.replaceWith(box); box.append(pre, button);
+}
+for (const box of document.querySelectorAll('input[type=checkbox][id]')) {
+  box.checked = store.get(box.id) === '1';
+  box.addEventListener('change', () => store.set(box.id, box.checked ? '1' : '0'));
+}
+</script>
+<script>
+/* ---------- one run of desks, step by step: the same rules and texts as the program ---------- */
+const $ = id => document.getElementById(id);
+/* run:start */
+const ana = { desk:'window', person:'Ana' };
+const runs = [ // saved: what is in the file before the run. null: there is no file
+  { name:'Ana takes window', person:'Ana', types:'window', saved:null },
+  { name:'Bo wants window too', person:'Bo', types:'window', saved:[ana] },
+  { name:'Bo takes door', person:'Bo', types:'door', saved:[ana] },
+];
+/* One entry for each press of Next. at: the row on the left. fresh: which box on the right has just changed. */
+function stepsOf({ person, types, saved }) {
+  const seat = { desk:types, person }, old = (saved ?? []).find(s => s.desk === types), before = saved ?? [], after = [...before, seat];
+  const start = `$ desks ${person}`, asked = `${start}\nDesk: ${types}`;
+  const steps = [
+    { term:start, vec:null, file:saved, say:`You start the program. <code>main</code> calls <code>give_desk</code> with the file and the name ${person}.` },
+    { term:start, vec:before, file:saved, fresh:'vec', result:saved ? 'a Vec with 1 seat' : 'an empty Vec',
+      say:saved ? '<code>load</code> reads the text in the file and makes a Vec with 1 seat from it. From now on, the program works with this Vec in memory.'
+        : 'There is no file yet. <code>load</code> returns an empty Vec, as <code>load</code> in fav does.' },
+    { term:asked, vec:before, file:saved, fresh:'term', result:`<code>"${types}"</code>`, say:`${person} types ${types} and presses Enter. <code>read_line</code> gives <code>"${types}\\n"</code>, and <code>trim</code> makes <code>"${types}"</code> from it.` },
+  ];
+  if (old) return [...steps,
+    { term:asked, vec:before, file:saved, result:`<code>Err(Taken("${old.person}"))</code>`, say:`${old.person} has the desk ${types} already, so <code>add</code> returns an error and does not change the Vec. The <code>?</code> after <code>add</code> ends <code>give_desk</code> here.` },
+    { term:`${asked}\ndesks: ${old.person} sits at this desk already`, vec:null, file:saved, fresh:'term', result:'the same <code>Err</code>', say:`<code>main</code> gets the error and prints it. <code>save</code> did not run, so the file is the same as before.` }];
+  return [...steps,
+    { term:asked, vec:after, file:saved, fresh:'vec', result:'<code>Ok(())</code>', say:'<code>add</code> checks the 3 rules. No rule is broken, so <code>push</code> puts the new seat into the Vec. Look at the file: it has not changed yet.' },
+    { term:asked, vec:after, file:after, fresh:'file', result:'<code>Ok(())</code>', say:`<code>save</code> makes JSON from the whole Vec and writes it into the file.${saved ? ' Ana’s seat is still there, because <code>load</code> put it into the Vec in step 1.' : ' The file did not exist, so <code>save</code> makes it.'}` },
+    { term:`${asked}\nSaved. ${person} sits at ${types}.`, vec:null, file:after, fresh:'term', result:'<code>Ok(())</code>', say:'<code>give_desk</code> prints the last line and returns <code>Ok(())</code>. The program ends, so the Vec is gone. Only the file stays, and the next run reads it.' }];
+}
+const json = seats => JSON.stringify(seats, null, 2);
+/* run:end */
+$('code').innerHTML = rustHtml($('code').textContent);
+let run = 0, at = 0;
+const vecText = seats => seats.length ? seats.map(s => `Seat { desk: "${s.desk}", person: "${s.person}" }`).join('\n') : '(empty)';
+const rows = ['load(file)', 'ask_desk()', 'add(&mut seats, …)', 'save(file, &seats)', 'give_desk returns'];
+
+function show() {
+  const steps = stepsOf(runs[run]), now = steps[at], refused = steps.length === 5;
+  /* A refused run has no step for save, so its last step belongs to the last row. */
+  const stepOfRow = row => !refused ? row + 1 : row === 3 ? null : row === 4 ? 4 : row + 1;
+  $('runs').innerHTML = runs.map((r, i) => `<button type="button" data-run="${i}" aria-pressed="${i === run}">${r.name}</button>`).join('');
+  $('flow').innerHTML = rows.map((code, row) => {
+    const step = stepOfRow(row), skipped = refused && row === 3 && at >= 3, done = step !== null && at >= step;
+    return `<div class="step${step === at ? ' now' : skipped ? ' off' : done ? '' : ' wait'}"><b>${row < 4 ? row + 1 : ''}</b><code>${esc(code)}</code><span>${skipped ? 'does not run' : done ? steps[step].result : ''}</span></div>`;
+  }).join('');
+  /* save writes the whole file again, so all its lines are new. In the other two boxes only the last line is new. */
+  const put = (id, text) => {
+    const lines = text.split('\n'), first = now.fresh !== id ? lines.length : id === 'file' ? 0 : lines.length - 1;
+    $(id).innerHTML = lines.map((line, i) => i < first ? esc(line) : `<span class="on">${esc(line)}</span>`).join('\n');
+  };
+  put('term', now.term);
+  put('vec', now.vec ? vecText(now.vec) : at ? 'gone: give_desk has ended' : 'not made yet');
+  put('file', now.file ? json(now.file) : 'There is no file yet.');
+  $('say').innerHTML = now.say;
+  $('back').disabled = at === 0; $('next').disabled = at === steps.length - 1;
+}
+$('runs').onclick = e => { const i = e.target.dataset.run; if (i === undefined) return; run = Number(i); at = 0; show(); $('runs').children[run].focus(); };
+$('back').onclick = () => { at--; show(); };
+$('next').onclick = () => { at++; show(); };
+show();
+</script>
+</body>
+</html>

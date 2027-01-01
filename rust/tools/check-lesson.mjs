@@ -8,13 +8,16 @@
      example   statements inside main, after the items of the example program, <pre id="code">
      solution  statements inside main, after the items of the solution's src/command.rs
      project   part of the solution: data-file="src/x.rs" is a whole file, data-tests="src/x.rs" is added to it
-     part      lines from the solution: each one must stand in the file data-of="src/x.rs"
+     part      lines from the solution: each one must stand in the file data-of="src/x.rs".
+               data-of="example": lines from the example program
    data-before / data-after: extra code around the block that the page does not show.
    data-expect: "error" (does not compile), "panic" (stops while running) or "warning" (runs, but the compiler warns).
      The next <pre class="out"> must show the real message. Without it, the block must compile and run.
    <pre class="out" data-session>: "$ command" lines and their output, run with the solution.
      Leave data-session out for commands that open apps or wait for keys.
      data-session="Code" runs only when the app Code is open. Otherwise the checker says "skip".
+   <pre class="out" data-example-session="desks">: the same with the example program under the name desks. All its
+     commands run one after the other in one empty folder. <kbd>window</kbd> marks what the reader types, then Enter.
    <pre data-setup>: commands that change the project, such as cargo add. They run before the checks.
    <pre data-put="home:PATH"> or "example:PATH">: a sample file. It is written to the home folder of the
      sessions, or next to the example program and the blocks.
@@ -89,7 +92,7 @@ const checkBlocks = async toml => {
   await Promise.all(blocks.map(async b => {
     const name = `line ${b.line}: ${b.check}${b.expect ? ', expects ' + b.expect : ''}`, bin = `line_${b.line}`;
     if (b.check === 'project') return report(Boolean(b.file || b.tests), name, 'needs data-file or data-tests');
-    if (b.check === 'part') { const real = (files[b.of] ?? '').split('\n'), no = b.code.split('\n').filter(l => l.trim() && !real.includes(l)); return report(!no.length, `${name} of ${b.of}`, `not in that file: ${no.join(' | ')}`); }
+    if (b.check === 'part') { const real = ((b.of === 'example' ? example : files[b.of]) ?? '').split('\n'), no = b.code.split('\n').filter(l => l.trim() && !real.includes(l)); return report(!no.length, `${name} of ${b.of}`, `not in that file: ${no.join(' | ')}`); }
     if (!programs[b.check]) return report(false, `line ${b.line}`, 'data-check is missing or unknown');
     const messages = b.shown.split('\n').filter(Boolean), compiler = said[bin] ?? '';
     const shows = text => { const no = messages.length ? messages.filter(m => !text.includes(m)) : ['(the page shows no message)']; return [!no.length, `not in the real output: ${no.join(' | ')}\n${text}`]; };
@@ -104,6 +107,17 @@ const checkBlocks = async toml => {
   if (!example) return;
   const format = await run('rustfmt', ['--check', '--edition', '2024', 'src/bin/example.rs'], d); report(format.code === 0, 'example: rustfmt', format.all);
   report(ready.has('example') && !said.example, 'example: compiles without warnings', said.example);
+  for (const s of ready.has('example') ? html.matchAll(/<pre class="out" data-example-session="([^"]+)">([\s\S]*?)<\/pre>/g) : []) {
+    const room = folder('session'), bin = folder('session-bin');
+    fs.copyFileSync(path.join(d, 'target/debug/example'), path.join(bin, s[1]));
+    for (const shown of s[2].split(/^\$ /m).filter(p => p.trim())) {
+      const [command, ...rest] = shown.trimEnd().split('\n'), typed = [...shown.matchAll(/<kbd>(.*?)<\/kbd>/g)].map(m => decode(m[1]) + '\\n').join('');
+      /* The typed text comes from printf, not from a keyboard, so the terminal does not repeat it. */
+      const want = decode(rest.join('\n').replace(/<kbd>.*?<\/kbd>\n?/g, ''));
+      const got = (await run('sh', ['-c', `printf '${typed}' | { ${decode(command)}; } 2>&1`], room, { PATH: `${bin}:${process.env.PATH}` })).out.trimEnd();
+      report(got === want, `example: $ ${command}`, `page:\n${want}\nreal:\n${got}`);
+    }
+  }
   const js = html.match(/\/\* example:start \*\/([\s\S]*?)\/\* example:end \*\//)?.[1];
   if (!ready.has('example') || !js) return;
   const stage = vm.createContext({ source: example.replace(/\n$/, '').split('\n') });

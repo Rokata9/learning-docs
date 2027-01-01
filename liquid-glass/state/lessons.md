@@ -97,7 +97,7 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 ## Lesson 14 — Build: the menu’s motion (`B`)
 
 - Gives the Swift type `MenuMotion`: `open(at:)`, `close(at:)`, `shape(at:)` and `amount`. `shape(at:)` returns a `MenuShape` with `center`, `halfSize` and `cornerRadius`: a plain rounded rectangle, without the small circle on the button and without the rounder shape in flight. Lesson 17 adds both.
-- The learner writes `open(at:)` and the size in `shape(at:)`, in the lab’s `lesson14/MenuMotionExercise.swift`. The key and the check of four runs are beside it. Not done yet.
+- The learner writes `open(at:)` and the size in `shape(at:)`, in the lab’s `lesson14/MenuMotionExercise.swift`. The key and the check of four runs are beside it. Done: all four runs pass.
 - The example is a tap on “⋯” 0.175 s (168 steps) after the menu started to close: slow 0.238, quick 0.048, amount 0.475, new quick 0.3235, half sizes 50.109 × 41.422 pt, corner radius 36.596 pt.
 - At the end of the closing, slow goes down to −0.045, and the menu is about 41 pt wide for a moment, less than the button. The page says that we do not know if Safari’s menu does this.
-- Open, for Lesson 15: `run(to:)` makes up for every step since the last frame. One hour without a frame costs about 0.27 s at the next tap (measured in a debug build on the Mac). When the menu rests and the frame clock stops, the step clock must start again.
+- Open, for Lesson 15: `run(to:)` makes up for every step since the last frame. One hour without a frame costs about 0.27 s at the next tap (measured in a debug build on the Mac). Nothing stops the frame clock yet. It can stop when, for both springs, |target − value| and |velocity| are below 0.001 (about 0.54 s after an opening starts, 1.05 s after a closing). Then the step clock must start again at the next tap.
