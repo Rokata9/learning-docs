@@ -26,7 +26,7 @@ In every step: what to look at, why we look at it, the calculation, and what the
 
 ### 3. Give the reason in the same place
 
-No “so” without a line that the reader has already read. When a step chooses, subtracts, squares or limits something, say why right there. A fact from an earlier lesson is said again in one short line. “We need it later” and a lesson number are not reasons.
+No “so” without a line that the reader has already read. When a step chooses, subtracts, squares or limits something, say why right there. Never name an earlier lesson in place of what it showed: say the fact again in one short line, and when it is something you can see, show it in a picture. “We need it later” and a lesson number are not reasons.
 
 > **Before (Lesson 8):** “We choose pixel P at (352.8, 795.6) pt so both circle distances are easy to check.”
 >
@@ -34,7 +34,7 @@ No “so” without a line that the reader has already read. When a step chooses
 
 ### 4. One thing, one name, one meaning
 
-Short, complete sentences, each with one job. Use the same word and the same color for a thing everywhere, and the same word as its name in the code: `slow`, not `travel`. The shape that opens and closes is “the menu”, not “the glass”. Name figures by letters that are in the picture, not by their look. A word that names a part of the page is not used for an amount. No invented terms.
+Short, complete sentences, each with one job. Use the same word and the same color for a thing everywhere, and the same word as its name in the code: `slow`, not `travel`. The shape that opens and closes is “the menu”, not “the glass”. Name figures by letters that are in the picture, not by their look. A word that names a part of the page is not used for an amount. No invented terms. Code does not “want”, “get” or “know” something: a comment says what the line does, and what goes wrong without it.
 
 > **Before (Lesson 6):** “The push shrinks by exactly the step.” The learner looked for it in a step of the stepper.
 >
@@ -52,7 +52,7 @@ Explain with the picture and let the text point into it. Everything the text nam
 
 ### 6. When it is unclear, rewrite or cut. Do not add
 
-Say each fact once, where it helps most. An unclear sentence is replaced, not followed by a second explanation. Before you add a block, name what it shows that the page does not show yet. Leave out side facts, repeated summaries and extra tables. A reminder that some readers need goes into a tooltip, but the page is complete with every tooltip closed.
+Say each fact once, where it helps most. An unclear sentence is replaced, not followed by a second explanation. A lesson has one idea and at most 1,600 words, code and captions included: Lesson 12 has that many. When the learner does not understand something, first ask what can go, in the code too: a function that needs a long comment is often not needed. Before you add a block, name what it shows that the page does not show yet. Leave out side facts, repeated summaries and extra tables. A reminder that some readers need goes into a tooltip, but the page is complete with every tooltip closed.
 
 ## Numbers
 

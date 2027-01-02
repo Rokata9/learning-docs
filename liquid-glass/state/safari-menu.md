@@ -189,7 +189,7 @@ Each layer lists what is seen, what is a guess, what Apple says in public (where
 
 1. **The rim line of the lab model** has one even brightness, unlike the recording. The resting frame is brighter at two opposite corners (57 and 51 against 43 and 39).
 2. **The press of the lab model** still has the scale 1.12 at 0.10 s. The frame at 0.096 s shows a radius of 25 ± 1 pt, which is a scale of 1.
-3. **iOS 17.** `Shader.compile(as:)` needs iOS 18. On iOS 17 the first use of the shader may delay one frame. Lesson 15 must say so.
+3. **iOS 17.** `Shader.compile(as:)` needs iOS 18. Our menu does not need it: the resting button is already drawn by the shader, so it is compiled before the first tap (Lesson 15).
 
 ### What I assumed
 

@@ -31,6 +31,6 @@ It exits with 0 when it finds nothing, 1 when there is something to look at, 2 w
 
 What it does not do: move sliders, press preset buttons, drag points or turn a 3D view. It does not read sums in LaTeX, or a sum whose parts are in separate table cells. Try those by hand.
 
-`arithmetic.mjs` finds the sums and works them out. `verify-lesson.mjs <page> --links-only` checks only the links.
+`arithmetic.mjs` finds the sums and works them out. Write thousands with a narrow no-break space (U+202F), 82 992: it reads a comma as the end of a number. `verify-lesson.mjs <page> --links-only` checks only the links.
 
 `starter.html` is the page that a new lesson starts from. It is a copy of the shared parts, not a lesson.

@@ -129,6 +129,10 @@
   .code .why{color:var(--cap)}
   #live canvas{cursor:pointer}
   .numbers div b:empty{min-width:9.5em}
+/* the colors of Swift and Metal code, from tools/starter.html */
+:root{--cKey:#9b2393;--cType:#0b4f79;--cNumber:#1c00cf;--cString:#c41a16;--cComment:#4f6b52;--cAttribute:#7a5803}
+:root[data-theme=dark]{--cKey:#fc7fb5;--cType:#6fdcff;--cNumber:#d9c97c;--cString:#fc8579;--cComment:#9db8a0;--cAttribute:#d9a066}
+.c-keyword{color:var(--cKey);font-weight:600}.c-type{color:var(--cType)}.c-number{color:var(--cNumber)}.c-string{color:var(--cString)}.c-comment{color:var(--cComment)}.c-attribute{color:var(--cAttribute)}
 </style></head><body>
 <header class="top">
   <span class="crumb">Liquid Glass course</span>
@@ -174,7 +178,7 @@
 
 <h2 id="s1"><span class="tag">Section 1 · the first function</span><code>open(at:)</code>: you tap “⋯”</h2>
 <p>The menu may still be closing when you tap “⋯”. Then it must turn around and open again. This is <code>close(at:)</code> from Lesson 13 in the other direction, so start from its code:</p>
-<pre class="code" id="closeCode">mutating func close(at now: Double) {
+<pre class="code" data-lang="swift" id="closeCode">mutating func close(at now: Double) {
     guard slow.target == 1 else { return }
 
     run(to: now)
@@ -233,7 +237,7 @@
 
 <h2 id="s3"><span class="tag">Section 3 · iOS lab</span>Write the two functions</h2>
 <p>Open <a href="../../../liquid-glass/liquid-glass/lesson14/MenuMotionExercise.swift">MenuMotionExercise.swift</a> in the lab. <code>close(at:)</code>, <code>run(to:)</code>, <code>center(at:)</code> and <code>amount</code> from Lesson 13 are already there. One thing is new: both springs start with the target 0, so the menu rests as the button until you tap.</p>
-<pre class="code" id="starter">/// You tap “⋯”. The menu may be the button, or it may still be closing.
+<pre class="code" data-lang="swift" id="starter">/// You tap “⋯”. The menu may be the button, or it may still be closing.
 mutating func open(at now: Double) {
 }
 
@@ -260,7 +264,7 @@ mutating func shape(at now: Double) -&gt; MenuShape {
 <p>In <b>Check</b>, red marks the places where your menu and the answer key do not cover the same part of the screen.</p>
 <details><summary>Show the two finished functions</summary><div class="body">
 <div class="codebar"><button class="btn" type="button" data-copy="answer">Copy the code</button><span class="small" role="status"></span></div>
-<pre class="code" id="answer">mutating func open(at now: Double) {
+<pre class="code" data-lang="swift" id="answer">mutating func open(at now: Double) {
     guard slow.target == 0 else { return }
 
     run(to: now)
@@ -362,7 +366,7 @@ mutating func shape(at now: Double) -&gt; MenuShape {
 - Lab: ... of 4 runs are the same as the answer key.</pre>
 <div class="codebar"><button class="btn" type="button" data-copy="record">Copy the record</button><span class="small" role="status"></span></div>
 
-<div class="navfoot"><a href="13-a-tap-in-mid-flight.html">← Lesson 13 · A tap in mid-flight: nothing jumps</a><a href="../plan.md">Next · Lesson 15 · One frame at 120 Hz →</a></div>
+<div class="navfoot"><a href="13-a-tap-in-mid-flight.html">← Lesson 13 · A tap in mid-flight: nothing jumps</a><a href="15-one-frame-at-120-hz.html">Next · Lesson 15 · One frame at 120 Hz →</a></div>
 </main>
 <div id="tip" role="dialog" aria-label="Details"><button class="tclose" id="tipClose" type="button" aria-label="Close details">×</button><div id="tipBody"></div></div>
 <script>
@@ -1199,4 +1203,42 @@ choices('q2',choice=>{
 
 /* ---------- everything ---------- */
 startPage(()=>{drawLive();drawView();drawSize();drawSafari();drawQ1();drawQ2()});
-</script></body></html>
+</script>
+<script>
+/* The colors of the code. A copy from tools/starter.html; it runs last, when every code block is filled. */
+(()=>{
+/* colorCode: colors the Swift or Metal code of every <pre class="code" data-lang="swift"> or data-lang="metal">.
+   It only wraps the text in spans, so the Copy button still copies the plain code, and marks such as .why stay. */
+const KEYWORDS={
+  swift:'actor any as async await break case catch class continue default defer do else enum extension false fileprivate final for func get guard if import in init inout internal is lazy let mutating nil nonisolated override private protocol public repeat rethrows return self set some static struct subscript super switch throw throws true try typealias unowned var weak where while',
+  metal:'break case const constant constexpr continue default device do else enum false for if inline namespace return static struct switch thread threadgroup true using while'};
+const METAL_TYPE=/^(?:bool|void|auto|(?:float|half|int|uint|short|ushort|char|uchar)(?:[234](?:x[234])?)?)$/;
+function colorCode(pre){
+  const code=pre.textContent,lang=pre.dataset.lang,keywords=new Set(KEYWORDS[lang].split(' ')),marks=[];
+  const token=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|(?<=#include )<[^>\n]+>)|(@\w+|#\w+|\[\[[^\]\n]*\]\])|((?<![\w.])\d[\d_]*(?:\.\d+)?[fhu]?\b)|([A-Za-z_]\w*)/g;
+  for(const m of code.matchAll(token)){
+    const word=m[5],before=code[m.index-1],after=code[m.index+m[0].length];
+    /* a word after a dot is a member (.default), and one before a colon is a label (in:), not a keyword */
+    const isKeyword=word&&keywords.has(word)&&before!=='.'&&(after!==':'||word==='default');
+    const isType=word&&(/^[A-Z]\w*[a-z]/.test(word)||lang==='metal'&&METAL_TYPE.test(word));
+    const kind=m[1]?'comment':m[2]?'string':m[3]?'attribute':m[4]?'number':isKeyword?'keyword':isType?'type':'';
+    if(kind)marks.push({from:m.index,to:m.index+m[0].length,kind});
+  }
+  const walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  let start=0,first=0;
+  for(const node of nodes){
+    const end=start+node.length,parts=document.createDocumentFragment();let at=start;
+    if(node.parentElement.closest('.kn')){start=end;continue}   /* a known input stays green */
+    while(first<marks.length&&marks[first].to<=start)first++;
+    for(let i=first;i<marks.length&&marks[i].from<end;i++){
+      const from=Math.max(marks[i].from,start),to=Math.min(marks[i].to,end),span=document.createElement('span');
+      parts.append(code.slice(at,from));span.className='c-'+marks[i].kind;span.textContent=code.slice(from,to);parts.append(span);at=to;
+    }
+    parts.append(code.slice(at,end));node.replaceWith(parts);start=end;
+  }
+}
+document.querySelectorAll('pre.code[data-lang]').forEach(colorCode);
+})();
+</script>
+</body></html>

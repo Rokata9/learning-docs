@@ -54,6 +54,7 @@ close can share one card, which names both and marks what comes from which.
   that the list in `frames()` loads. Inside it, write a closing script tag as
   `<\/script>`. The frame tells the page its height. When you copy a picture from
   a lesson, copy the helpers it calls too, and look for empty tooltips.
+- Swift and Metal code is colored: give its `pre.swiftCode` the attribute `data-lang="swift"` or `data-lang="metal"`. The script at the end of the page does the rest, and green known inputs stay green.
 - Light and dark come from the system. Canvas colors go through `C()` and
   `DARKC`: add a row for each new color.
 - The file is large. Change it with a small script that first checks that the old

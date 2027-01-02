@@ -121,6 +121,10 @@
   button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
   @media(max-width:860px){.pair,.exq{grid-template-columns:minmax(0,1fr)}.wrap{max-width:640px}}
   @media(max-width:520px){.wrap{padding-inline:12px}.stepCard{padding:6px;min-height:54px}.numbers b{min-width:0;display:block}.panel{padding:11px}.btn{padding-inline:9px}}
+/* the colors of Swift and Metal code, from tools/starter.html */
+:root{--cKey:#9b2393;--cType:#0b4f79;--cNumber:#1c00cf;--cString:#c41a16;--cComment:#4f6b52;--cAttribute:#7a5803}
+:root[data-theme=dark]{--cKey:#fc7fb5;--cType:#6fdcff;--cNumber:#d9c97c;--cString:#fc8579;--cComment:#9db8a0;--cAttribute:#d9a066}
+.c-keyword{color:var(--cKey);font-weight:600}.c-type{color:var(--cType)}.c-number{color:var(--cNumber)}.c-string{color:var(--cString)}.c-comment{color:var(--cComment)}.c-attribute{color:var(--cAttribute)}
 </style></head><body>
 <header class="top">
   <span class="crumb">Liquid Glass course</span>
@@ -281,7 +285,7 @@
 <h2 id="s5"><span class="tag">Section 5 · Swift</span>The step in code</h2>
 <p>The springs run on the CPU, in Swift, not in the shader. In every frame, the code counts how many steps of 1/960 s are still missing and runs them. The spring’s value is then the f that draws the glass.</p>
 <div class="codebar"><button class="btn" type="button" data-copy="swift">Copy Swift</button><span class="small" role="status"></span></div>
-<pre class="code" id="swift"></pre>
+<pre class="code" data-lang="swift" id="swift"></pre>
 <h3><code>steps(at:)</code>, frame by frame, on a 120 Hz screen</h3>
 <div class="tableWrap"><table class="trace">
   <thead><tr><th>Frame</th><th><code>elapsed</code></th><th><code>due</code>: must be done by now</th><th><code>stepsDone</code>: done before</th><th><code>count</code>: this frame runs</th></tr></thead>
@@ -1223,4 +1227,42 @@ window.onThemeChange=redrawAll;
 let resizeTimer=0;
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeTimer);resizeTimer=requestAnimationFrame(()=>{navigation();redrawAll()})});
 navigation();redrawAll();
-</script></body></html>
+</script>
+<script>
+/* The colors of the code. A copy from tools/starter.html; it runs last, when every code block is filled. */
+(()=>{
+/* colorCode: colors the Swift or Metal code of every <pre class="code" data-lang="swift"> or data-lang="metal">.
+   It only wraps the text in spans, so the Copy button still copies the plain code, and marks such as .why stay. */
+const KEYWORDS={
+  swift:'actor any as async await break case catch class continue default defer do else enum extension false fileprivate final for func get guard if import in init inout internal is lazy let mutating nil nonisolated override private protocol public repeat rethrows return self set some static struct subscript super switch throw throws true try typealias unowned var weak where while',
+  metal:'break case const constant constexpr continue default device do else enum false for if inline namespace return static struct switch thread threadgroup true using while'};
+const METAL_TYPE=/^(?:bool|void|auto|(?:float|half|int|uint|short|ushort|char|uchar)(?:[234](?:x[234])?)?)$/;
+function colorCode(pre){
+  const code=pre.textContent,lang=pre.dataset.lang,keywords=new Set(KEYWORDS[lang].split(' ')),marks=[];
+  const token=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|(?<=#include )<[^>\n]+>)|(@\w+|#\w+|\[\[[^\]\n]*\]\])|((?<![\w.])\d[\d_]*(?:\.\d+)?[fhu]?\b)|([A-Za-z_]\w*)/g;
+  for(const m of code.matchAll(token)){
+    const word=m[5],before=code[m.index-1],after=code[m.index+m[0].length];
+    /* a word after a dot is a member (.default), and one before a colon is a label (in:), not a keyword */
+    const isKeyword=word&&keywords.has(word)&&before!=='.'&&(after!==':'||word==='default');
+    const isType=word&&(/^[A-Z]\w*[a-z]/.test(word)||lang==='metal'&&METAL_TYPE.test(word));
+    const kind=m[1]?'comment':m[2]?'string':m[3]?'attribute':m[4]?'number':isKeyword?'keyword':isType?'type':'';
+    if(kind)marks.push({from:m.index,to:m.index+m[0].length,kind});
+  }
+  const walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  let start=0,first=0;
+  for(const node of nodes){
+    const end=start+node.length,parts=document.createDocumentFragment();let at=start;
+    if(node.parentElement.closest('.kn')){start=end;continue}   /* a known input stays green */
+    while(first<marks.length&&marks[first].to<=start)first++;
+    for(let i=first;i<marks.length&&marks[i].from<end;i++){
+      const from=Math.max(marks[i].from,start),to=Math.min(marks[i].to,end),span=document.createElement('span');
+      parts.append(code.slice(at,from));span.className='c-'+marks[i].kind;span.textContent=code.slice(from,to);parts.append(span);at=to;
+    }
+    parts.append(code.slice(at,end));node.replaceWith(parts);start=end;
+  }
+}
+document.querySelectorAll('pre.code[data-lang]').forEach(colorCode);
+})();
+</script>
+</body></html>

@@ -61,7 +61,8 @@ function ending(piece) {
 export function auditText(text) {
   const results = [];
   for (const raw of text.split(/[\n\t;]+/)) {
-    const line = raw.replace(/\u00a0|\u202f|\u2009/g, ' ').replace(/\s+/g, ' ').trim();
+    /* 82 992, with a thin space for the thousands, is one number */
+    const line = raw.replace(/(?<=\d)\u202f(?=\d{3}(?!\d))/g, '').replace(/\u00a0|\u202f|\u2009/g, ' ').replace(/\s+/g, ' ').trim();
     if (!/[=≈]/.test(line) || /[%°]/.test(line)) continue;
     const pieces = line.split(/([=≈])/);
     for (let k = 1; k < pieces.length; k += 2) {
