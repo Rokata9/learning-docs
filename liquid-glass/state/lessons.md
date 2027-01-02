@@ -13,7 +13,7 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 ## The lab
 
 - `/Users/rosen/Code/liquid-glass`, on the learner's Mac only. It is a project of its own, with the same name as the folder of this course. Its source files are in `liquid-glass/` inside it, and the paths below start there. A lesson with code to run has its own screen: Lessons 3, 4, 7, 9, 14 and 15 so far. Its files are in `liquid-glass/lessonNN/`, with `LessonNNScreen.swift`. In `LabHost.swift` it has a line in the list `screens` and a `case`, and `latestLesson` names the newest one. `shader/` has `ShaderRect` and the check that marks differences from an answer key red. Xcode picks up new files under `liquid-glass/` by itself: never edit `project.pbxproj` for them. `./check-lab.sh 9` builds the lab and takes pictures of the screen of Lesson 9 in light and dark.
-- The learner's finished shader functions are together in `liquid-glass/MenuGlass.h`. The builds up to Lesson 9 are finished. `MenuSprings.swift` holds `GlassSpring` and `StepClock` of Lesson 10, for the lessons and for screen 100.
+- The learner's finished shader functions are in `liquid-glass/`, one file for each topic: `MenuShape.h` (outline, way out, joined outline), `MenuLens.h` (lens) and `MenuLight.h` (rim line, resting menu with shadow). `MenuGlass.h` only includes the three, and a shader includes `MenuGlass.h`. The builds up to Lesson 9 are finished. `MenuSprings.swift` holds `GlassSpring` and `StepClock` of Lesson 10, for the lessons and for screen 100.
 - `liquid-glass/shortcut/` is a finished model of the whole menu, screen 100 in the lesson picker. `SafariMenuMotion.swift` and `SafariMenuGlass.metal` are the answer keys for the builds in Lessons 16–19. Lesson 14 has a key of its own.
 
 ## Lesson 1 — Which way is out? (`C`)
@@ -28,7 +28,7 @@ Everything else is in the page itself. What the recording shows is in [safari-me
 
 ## Lesson 3 — Build: the resting menu’s outline, rim line and shadow (`B`)
 
-- Gives `restingMenuColor` and the geometry functions in the lab’s `MenuGlass.h`, which measure positions from the middle of the menu.
+- Gives `restingMenuColor` (in the lab’s `MenuLight.h`) and the geometry functions (in `MenuShape.h`), which measure positions from the middle of the menu.
 - Starting gray 0.10, page gray 0.16. Shadow: 12 pt wide, shifted 4 pt down, strength 0.24. Coverage is worked out at 3 device px for each pt.
 - The page uses a rim fade of 2.00 and strength 0.25, the lab 1.20 and 0.125. The learner chose to leave the page as it is.
 
